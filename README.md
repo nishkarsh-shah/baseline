@@ -7,8 +7,6 @@
 **A private daily log for food, training, weight and sleep.**<br>
 You write what you ate in plain words. Claude estimates the calories and protein.
 
-[Try the demo](#try-it) · [How it works](docs/how-it-works.md) · [Customize it](#make-it-your-own)
-
 <img src="docs/images/intro.jpg" width="720" alt="The intro page: what you do each day, what happens automatically, and a choice between losing and gaining weight">
 
 <sub>All screenshots show invented data.</sub>
