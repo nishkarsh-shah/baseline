@@ -42,7 +42,7 @@ Both plans start after a week with at least 4 logged days, are checked every Mon
 | Starts at | Your average plus 150 | Your average minus 250 |
 | Moves | Up 150 after a week that came within 150 of it | Down 100, at most every second week, only if weight isn't falling as fast as needed |
 | Holds | If weight rises fast enough | If weight falls fast enough, if there are too few weigh-ins, or if the week was far under the goal |
-| Safety | Stops at `maxKcal` (3,200) | Stops at `minKcal` (1,500), and goes up 150 if weight falls 0.75 kg a week or more |
+| Safety | Stops at `maxKcal` (3,200) | Stops at `minKcal` (1,500), and goes up 150 if weight falls 0.75 kg a week or more, but not two weeks in a row |
 | A good day | At the goal or above | Between 80% of the goal and the goal, once the day is over |
 
 "Fast enough" when losing never means more than 0.5 kg a week, whatever the goal date asks for. The form also refuses a goal weight under the healthy range (BMI 18.5) for the height in Settings.

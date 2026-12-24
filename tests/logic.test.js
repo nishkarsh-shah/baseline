@@ -42,7 +42,7 @@ test('losing: the goal starts a little under the average and only drops when wei
  M=D.build(losing([2300,2050,2050,2050],line(82,-.4)),W4);A.equal(M.target(W4),2050);A.match(M.targets.at(-1).why,/which is enough/);
  M=D.build(losing([2300,2050,2050],[]),W3);A.equal(M.target(W3),2050,'no weigh-ins, no change')});
 test('losing: too fast raises the goal, eating far too little never lowers it',()=>{
- let M=D.build(losing([2300,2050,2050],line(82,-1.2)),W3);A.deepEqual([W1,W2,W3].map(M.target),[2050,2200,2350]);A.match(M.targets.at(-1).why,/is fast\. It went up 150/);
+ let M=D.build(losing([2300,2050,2050],line(82,-1.2)),W3);A.deepEqual([W1,W2,W3].map(M.target),[2050,2200,2200]);A.match(M.targets[2].why,/is fast\. It went up 150/);A.match(M.targets[3].why,/went up a week ago/);
  M=D.build(losing([2300,1200,1200],line(82,0)),W3);A.equal(M.target(W3),2050);A.match(M.targets.at(-1).why,/well under/)});
 test('losing: the goal never passes its floor by itself',()=>{const M=D.build(losing(Array(9).fill(1650),line(60,0,9),lose(55)),'2027-03-01');for(const t of M.targets)A(t.k==null||t.k>=D.MIN_K);A.equal(M.targets.at(-1).k,1500);A.equal(D.MIN_K,1500)});
 test('losing: a day counts between 80% of the goal and the goal, once it is over',()=>{

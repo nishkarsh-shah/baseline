@@ -2,6 +2,8 @@
 const fs=require('fs'),path=require('path'),out=(n,s)=>fs.writeFileSync(path.join(__dirname,'../docs/images',n),s+'\n');
 const F='font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif"',INK='#f5f5f7',DIM='#a5a8b0',GO='#19c37d',OFF='#5d6068';
 const txt=(x,y,s,size=15,fill=INK,w=400,a='start')=>`<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" font-weight="${w}" text-anchor="${a}">${s}</text>`;
+/* A number and its unit in one text, so they never overlap in another font */
+const num=(x,n,size,u,a='start')=>`<text x="${x}" y="116" text-anchor="${a}" fill="${INK}" font-size="${size}" font-weight="650">${n}<tspan dx="6" font-size="14" font-weight="400" fill="${DIM}">${u}</tspan></text>`;
 const card=(x,y,w,h)=>`<rect x="${x+.5}" y="${y+.5}" width="${w-1}" height="${h-1}" rx="24" fill="url(#g)" stroke="rgba(255,255,255,.16)"/>`;
 const defs='<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b2d31"/><stop offset="1" stop-color="#141517"/></linearGradient></defs>';
 const svg=(w,h,label,s)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${label}" ${F}>${defs}${s}</svg>`;
@@ -14,8 +16,8 @@ const arrow=x=>`<path d="M${x} 105h16m-6-6 6 6-6 6" fill="none" stroke="${OFF}" 
 out('flow.svg',svg(960,210,'You write what you ate, Claude estimates it, and every Monday your calorie goal is checked against your weigh-ins',
  card(0,0,290,210)+card(335,0,290,210)+card(670,0,290,210)+arrow(304)+arrow(639)
  +txt(24,40,'You write',14,DIM)+`<rect x="24" y="78" width="242" height="54" rx="27" fill="rgba(255,255,255,.08)" stroke="rgba(255,255,255,.16)"/>`+txt(44,111,'chicken rice and a banana',15)+txt(24,178,'Rough words are fine',14,DIM)
- +txt(359,40,'Claude estimates',14,DIM)+txt(359,116,'690',46,INK,650)+txt(456,116,'kcal',16,DIM)+txt(508,116,'39',28,INK,650)+txt(546,116,'g protein',14,DIM)+txt(359,178,'Probably between 560 and 850',14,DIM)
- +txt(694,40,'Every Monday',14,DIM)+txt(694,116,'2,150',46,INK,650)+txt(824,116,'kcal a day',16,DIM)+txt(694,178,'Checked against your weigh-ins',14,DIM)));
+ +txt(359,40,'Claude estimates',14,DIM)+num(359,'690',46,'kcal')+num(605,'39',28,'g protein','end')+txt(359,178,'Probably between 560 and 850',14,DIM)
+ +txt(694,40,'Every Monday',14,DIM)+num(694,'2,150',46,'kcal a day')+txt(694,178,'Checked against your weigh-ins',14,DIM)));
 /* Two plans, two meanings of green */
 const plan=(x,name,l1,l2,goal,low,v)=>{const B=232,h=k=>k*.066,W=52;let s=card(x,0,470,340)+txt(x+28,44,name,22,INK,650);
  if(low)s+=`<rect x="${x+28}" y="${B-h(goal)}" width="376" height="${h(goal)-h(low)}" fill="rgba(25,195,125,.13)"/>`;

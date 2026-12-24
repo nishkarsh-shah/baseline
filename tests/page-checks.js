@@ -78,4 +78,5 @@ window.loseChecks=async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),q=s=>do
  q('[data-act=plan][data-p=gain]').click();await w(400);T('switched',App.M.plan==='gain'&&App.M.goal.kg===null);T('earlier weeks kept',JSON.stringify(App.M.targets.filter(t=>t.m<m))===old1);
  App.go('weight');await w(300);T('asks for a goal',/Set a weight goal/.test(q('#app').innerText));App.go('setup');await w(300);
  q('[data-act=plan][data-p=lose]').click();await w(400);T('back',App.M.target(today)===K0&&App.M.goal.kg===75);T('history the same',old.length>10);
+ for(const v of ['today','week-'+DL.add(m,-7),'month-'+DL.addMonth(today.slice(0,7),-1)]){App.go(v);await w(300);const b=q('#view [data-act=write]');T('review on '+v,b||MOCK.data()['reviews/'+v]?.body||v==='today'&&DL.dow(today)<3);b?.click();await w(700);T('review fits losing on '+v,!/milk|gap|food was up|food rose/i.test(q('#view').innerText))}
  App.go('today');return {pages:N,problems:R,errors:ERR,size:innerWidth}};

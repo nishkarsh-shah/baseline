@@ -121,6 +121,7 @@ The real app runs as a private [Claude artifact](https://support.claude.com/en/a
 
 - Losing weight is new and has only been tested with invented data.
 - The starting numbers, such as the lowest automatic goal of 1,500 kcal, are general and don't suit everyone. They can be changed in `app/me.js`.
+- "Too fast" is 0.75 kg (1.7 lb) a week for everyone, whatever their size.
 - Calorie estimates can be well off, most of all for restaurant or shared food.
 - Written recaps keep the weight unit they were written in.
 - Tested mainly in Chrome, at computer and phone width.

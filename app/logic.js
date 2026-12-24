@@ -101,8 +101,8 @@ function checkWeight(M,rawText,d,skip){
 /* ---- Weekly calorie target: small steps, only after a week that got close ---- */
 const r50=n=>Math.round(n/50)*50, F=n=>Math.round(n).toLocaleString('en-US');
 /* Losing. Food is only lowered when weigh-ins show it is needed, and it goes back up when weight drops too fast. */
-function losing(e,L,prev,pc,nd,fresh){
- const p=pc==null?'':`${wn(Math.abs(pc),2)} ${unit()} a week`,up=t=>{e.k=Math.min(MAX_K,prev+STEP);e.why=`${t} It went up ${F(e.k-prev)}.`};
+function losing(e,L,prev,pc,nd,before){
+ const fresh=before!==prev,p=pc==null?'':`${wn(Math.abs(pc),2)} ${unit()} a week`,up=t=>{if(before&&prev>before){e.why=`${t} The goal went up a week ago, so it stayed the same.`;return}e.k=Math.min(MAX_K,prev+STEP);e.why=`${t} It went up ${F(e.k-prev)}.`};
  if(prev==null){e.k=Math.max(MIN_K,Math.min(MAX_K,r50(L.k-LESS)));e.why=e.k===MIN_K?`You averaged ${F(L.k)}. The goal never goes below ${F(MIN_K)} by itself.`:`You averaged ${F(L.k)}. This is about ${LESS} less.`}
  else if(pc!=null&&pc<=-MAX_PACE)up(`Weight was going down ${p}, which is fast.`);
  else if(pc!=null&&nd!=null&&nd>=0){if(pc<-.1)up('You reached your weight goal and it is still going down.');else e.why='You’re at your weight goal. It stayed the same.'}
@@ -121,7 +121,7 @@ function targets(M){
   const lose=planAt(m,M.cfg)==='lose';if(o.length&&lose!==(planAt(add(m,-7),M.cfg)==='lose'))e.k=prev=null;
   if(set?.k){e.k=set.k;e.why='Set by you.'}
   else if(L.n<NEED_DAYS)e.why=prev==null?`Starts after a week with ${NEED_DAYS} logged days.`:`Only ${L.n} ${L.n===1?'day was':'days were'} logged the week before, so it stayed the same.`;
-  else if(lose)losing(e,L,prev,pc,nd,o[o.length-2]?.k!==prev);
+  else if(lose)losing(e,L,prev,pc,nd,o[o.length-2]?.k);
   else if(prev==null){e.k=Math.min(MAX_K,r50(L.k+STEP));e.why=`You averaged ${F(L.k)}. This is about ${STEP} more.`}
   else if(pc!=null&&nd!=null&&pc>=Math.min(nd,MAX_PACE))e.why=`Weight was going up ${wn(pc,2)} ${unit()} a week, which is enough. It stayed the same.`;
   else if(L.k>=prev-STEP){e.k=Math.min(MAX_K,prev+STEP);e.why=e.k===prev?`This is the highest it goes without you setting it.`:`You averaged ${F(L.k)}, close to ${F(prev)}. It went up ${F(e.k-prev)}.`}
