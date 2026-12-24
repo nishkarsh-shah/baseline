@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BaseLine</title>
+<meta name="claude:search" content="A private daily log for food, training, weight, sleep and recovery. Food is typed in plain words and Claude estimates calories and protein. Has Today, Week and Month screens, with detail views for each day, food, training, weight and sleep. Dark monochrome look with frosted glass panels over a dune image.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app" id="app">
+  <main class="view" id="view"></main>
+  <div class="fade" id="fade"></div>
+  <header class="top"><h1><button type="button" data-go="about" aria-label="BaseLine, about this app">BaseLine</button></h1><nav class="seg lens nav" id="nav1" aria-label="Screens"></nav><div class="when" id="when"></div></header>
+  <div class="dock lens" id="dock" hidden>
+    <div class="pre" id="pre" role="group" aria-label="Preset meals"></div>
+    <button class="tog" id="pmb" type="button" data-act="pmenu" aria-expanded="false" aria-controls="pre"></button>
+    <form id="food" data-form="eat"><label class="sr" for="eat" id="eatl">What did you eat?</label><input id="eat" name="t" autocomplete="off" maxlength="400" enterkeyhint="done" placeholder="What did you eat?"><button class="go" aria-label="Add food"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg></button></form>
+  </div>
+  <nav class="seg lens nav botnav" id="nav2" aria-label="Screens"></nav>
+  <div class="scrim" id="scrim"></div>
+  <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="stitle" tabindex="-1"><header class="shd" id="shd"></header><div class="sbody" id="sbody"></div></section>
+  <div class="toast lens" id="toast" role="status"></div>
+</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+<script src="me.js"></script>
+<script src="logic.js"></script>
+<script src="store.js"></script>
+<script src="charts.js"></script>
+<script src="prompts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

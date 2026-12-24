@@ -1,0 +1,28 @@
+// The rules, tested without a page.  Run: node --test tests/*.test.js
+const test=require('node:test'),A=require('node:assert/strict');
+global.ME={goal:{kg:70,by:'2027-06-30'},startKg:64,proteinMin:75,sessions:3,maxKcal:3200,presets:[]};
+const D=require('../app/logic.js');
+const log=()=>({foods:new Map,days:new Map,weights:new Map,nights:new Map,reviews:new Map,config:new Map});
+const food=(r,d,k,p=60)=>r.foods.set('f'+r.foods.size,{d,t:'x',k,p,st:'ok',at:1}),weigh=(r,d,kg)=>r.weights.set('w'+r.weights.size,{d,kg,at:r.weights.size});
+const week=(r,m,k,days=7)=>{for(let i=0;i<days;i++)food(r,D.add(m,i),k)};
+
+test('dates: weeks start on Monday, a day runs until 4 am',()=>{
+ A.equal(D.monday('2026-12-23'),'2026-12-21');A.equal(D.add('2026-12-31',1),'2027-01-01');A.equal(D.addMonth('2027-01',-1),'2026-12');A.equal(D.monthDays('2027-02').length,28);A(!D.isDate('2027-02-30'));
+ A.equal(D.todayAt(new Date(2026,11,24,2,30)),'2026-12-23');A.equal(D.todayAt(new Date(2026,11,24,4,1)),'2026-12-24')});
+test('an empty log gives no goals and no sentences',()=>{const M=D.build(log(),'2026-12-23');A.equal(M.targets.length,0);A.equal(M.target('2026-12-23'),null);A.equal(D.need(M),null);A.deepEqual(D.weekText(M,'2026-12-21'),[]);A.equal(M.st('2026-12-22'),null);A.equal(M.st('2026-12-24'),0)});
+test('an unanswered day stays unanswered, never missed',()=>{const r=log();food(r,'2026-12-23',1500);const M=D.build(r,'2026-12-26');A.equal(M.st('2026-12-24'),'?');A.equal(D.stats(M,'2026-12-21','2026-12-27').un,3)});
+test('the calorie goal moves in small steps, only after a week that got close',()=>{const r=log();week(r,'2026-12-28',1600);week(r,'2027-01-04',1700);week(r,'2027-01-11',1500);week(r,'2027-01-18',1900,3);week(r,'2027-01-25',1900);
+ A.deepEqual(D.build(r,'2027-02-01').targets.map(t=>t.k),[null,1750,1900,1900,1900,2050])});
+test('the goal holds when weight already rises fast enough',()=>{const r=log();week(r,'2026-12-28',2000);week(r,'2027-01-04',2000);[64,64.3,64.7,65,65.4,65.7].forEach((k,i)=>weigh(r,D.add('2026-12-28',i*2+1),k));const M=D.build(r,'2027-01-11');A.equal(M.targets[2].k,M.targets[1].k);A.match(M.targets[2].why,/enough/)});
+test('the goal never passes its limit by itself',()=>{const r=log();week(r,'2026-12-28',3300,70);A.equal(D.build(r,'2027-03-08').target('2027-03-08'),3200)});
+test('a new calorie goal leaves earlier weeks as they were',()=>{const r=log();week(r,'2027-01-04',1900,56);const k=c=>{r.config.set('main',c);return D.build(r,'2027-02-28').targets.map(x=>x.k)};
+ const a=k({targets:[{m:'2027-01-18',k:2200}]}),b=k({targets:[{m:'2027-01-18',k:2200},{m:'2027-02-15',k:2800}]});A.deepEqual(a.slice(0,6),b.slice(0,6));A.equal(b[6],2800)});
+test('a new gym goal leaves earlier weeks as they were',()=>{const c={gym:[{m:'2027-01-25',n:3},{m:'2027-02-15',n:5}]};A.deepEqual(['2027-01-27','2027-02-14','2027-02-15'].map(d=>D.trainGoal(d,c)),[3,3,5]);A.equal(D.trainGoal('2027-01-27',{gym:'x'}),3)});
+test('no weight goal yet: nothing is judged against one',()=>{const old=ME.goal;ME.goal={kg:null,by:null};try{const r=log();for(let i=0;i<20;i++)weigh(r,D.add('2026-12-01',i),64+i*.03);const M=D.build(r,'2026-12-21');A.equal(M.goal.kg,null);A.equal(D.need(M),null);A.equal(D.path(M),null);A.equal(D.pathText(null),'')}finally{ME.goal=old}});
+test('typing mistakes in weights are caught',()=>{const r=log();let M=D.build(r,'2026-12-23');A.equal(D.checkWeight(M,'64,2','2026-12-23').ok,64.2);A.equal(D.checkWeight(M,'141','2026-12-23').lb,64);A(D.checkWeight(M,'95','2026-12-23').text);A(D.checkWeight(M,'abc','2026-12-23').bad);weigh(r,'2026-12-23',64.2);M=D.build(r,'2026-12-24');A.equal(D.checkWeight(M,'65kg','2026-12-24').ok,65);A.equal(D.checkWeight(M,'69','2026-12-24').kg,69)});
+test('"500 kcal 30g protein" needs no estimate',()=>{A.deepEqual(D.explicit('shake 1,500 kcal 30g protein'),{k:1500,p:30});A.equal(D.explicit('2 eggs'),null)});
+test('an estimate is checked before it is saved',()=>{const e=D.readEstimate({items:[{name:'<b>x',kcal:300,protein:10}],low:500,high:100},true);A(e.lo<e.k&&e.hi>e.k);A.equal(D.readEstimate({items:[]}).st,'none');A.throws(()=>D.readEstimate({}));A.throws(()=>D.readEstimate({items:[{name:'a',kcal:'lots'}]}))});
+test('damaged records are ignored',()=>{const r=log();r.foods.set('a',{d:'nope',k:5});r.foods.set('b',null);r.weights.set('c',{d:'2026-12-23',kg:'x'});r.days.set('2026-12-23',{t:'Z'});r.nights.set('2026-12-23',{r:'<b>',w:'x'});const e=D.build(r,'2026-12-23').get('2026-12-23');A.equal(e.k,null);A.equal(e.t,null);A.equal(e.r,null)});
+test('a night is in only when all four numbers are there',()=>{const r=log(),d='2026-12-23';r.nights.set(d,{s:8,r:null,h:1,b:50});A(!D.nightIn(r,d));r.nights.set(d,{s:8,r:0,h:100,b:50});A(D.nightIn(r,d))});
+test('only weightlifting counts as possible training',()=>{for(const n of ['weightlifting','Weight Lifting','strength_trainer'])A(D.isLift({n}),n);for(const n of ['activity','soccer','powerwalking',null])A(!D.isLift({n}),String(n))});
+test('sleep reads as people say it',()=>{A.equal(D.hm(6.4166),'6h 25m');A.equal(D.gap(.5),'30 min')});
