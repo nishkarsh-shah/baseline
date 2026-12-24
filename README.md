@@ -104,9 +104,9 @@ I chose prompts over building everything in because it keeps the app small. Ther
 
 ## Try it
 
-Download the repository and open `index.html` in a browser. It has the live demo with buttons to switch between losing and gaining, kg and lb, sleep sources, and computer and phone.
+**[Open the live demo](https://nishkarsh-shah.github.io/baseline/)**. It has made-up data and buttons to switch between losing and gaining, kg and lb, sleep sources, and computer and phone.
 
-The demo also opens by itself from `demo/index.html`. It uses 60 invented days and a short built-in list of food estimates. Add these to the end of the address:
+To run it on your own computer, download the repository and open `demo/index.html` in a browser. It uses 60 invented days and a short built-in list of food estimates. Add these to the end of the address:
 
 | | |
 |---|---|
