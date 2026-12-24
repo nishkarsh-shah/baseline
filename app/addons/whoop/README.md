@@ -2,7 +2,9 @@
 
 Reads sleep, recovery, HRV and resting heart rate from your own WHOOP account, through a small script on your Mac.
 
-**Set it up:** use the WHOOP prompt on the Customize page, or in [docs/prompts.md](../../docs/prompts.md).
+It is here because that is the band I wear, and it doubles as an [example for other devices](../../../docs/how-it-works.md#adding-a-sleep-source). The standard app does not load it.
+
+**Set it up:** use the WHOOP prompt on the Customize page, or in [docs/prompts.md](../../../docs/prompts.md).
 
 **What it can access**
 

@@ -95,7 +95,7 @@ This version has no diet, device or personal goal in it. For bigger changes, the
 | Where sleep data comes from | What you get |
 |---|---|
 | You type it in | A prompt that adds it |
-| A watch, ring or band | A prompt that plans it with you first. One add-on is [already written](addons). |
+| A watch, ring or band | A prompt that plans it with you first. One add-on is [already written](app/addons/whoop). |
 | Nowhere | A prompt that removes the section |
 
 Claude still has to build what a prompt asks for, so expect to check the result. All of them are in [docs/prompts.md](docs/prompts.md).
@@ -104,13 +104,15 @@ I chose prompts over building everything in because it keeps the app small. Ther
 
 ## Try it
 
-Download the repository and open `demo/index.html` in a browser. It runs on its own with 60 invented days and placeholder food estimates. Add these to the end of the address:
+**[Open the live demo](https://nishkarsh-shah.github.io/baseline/)**. It has made-up data and three things to try, including switching between losing and gaining, kg and lb, and sleep sources.
+
+To run it on your own computer, download the repository and open `demo/index.html` in a browser. It uses 60 invented days and a short built-in list of food estimates. Add these to the end of the address:
 
 | | |
 |---|---|
 | `?lose` | Someone losing weight. The default is gaining. |
 | `?unit=lb` | Pounds |
-| `?sleep` | With sleep data |
+| `?sleep` | With sleep data. `?sleep=typed` shows hours only, `?sleep=watch` has no recovery score. |
 | `?lose&unit=lb&sleep&reset` | All of them, starting fresh. Add `reset` whenever you switch. |
 
 The real app runs as a private [Claude artifact](https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them), so it needs a Claude account. To set one up, open this folder in Claude Code and paste the **Set it up** prompt from [docs/prompts.md](docs/prompts.md).

@@ -83,7 +83,7 @@ h1,h2,h3,p,ul{margin:0;padding:0}
 .ask p{display:flex;align-items:center;gap:8px;font-weight:500}
 .ask p::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mark)}
 
-.three{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin-top:16px}
+.three{display:grid;grid-template-columns:repeat(var(--n,4),1fr);gap:22px;margin-top:16px}
 .three .sub{margin-top:2px}
 .wk{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;font-size:13px;color:var(--ink3);text-align:center;margin-top:5px}
 .wk .now{color:var(--mark)}
@@ -290,3 +290,7 @@ summary{user-select:none;-webkit-user-select:none;border-radius:10px}
 .oh{margin-top:22px}.oh+.czo{margin-top:10px}.ptx{margin-top:16px;padding:16px 18px;border-radius:18px;background:rgba(0,0,0,.28);white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.55;color:var(--ink2);user-select:text}
 .sheet:focus-visible{outline:none}
 .pick{display:flex;align-items:center;justify-content:center;gap:12px;margin:22px 0 0;color:var(--ink2)}
+/* Weeks where a sleep source records only sleep or only recovery */
+.stack.half2{grid-column:span 2;grid-template-columns:1fr 1fr;grid-template-rows:auto}
+@container (max-width:1000px){.stack.half2{grid-column:auto;grid-template-columns:minmax(0,1fr)}}
+.wgrid>.two0:has(>:only-child){grid-template-columns:minmax(0,1fr)}

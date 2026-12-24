@@ -57,3 +57,7 @@ test('switching between losing and gaining leaves earlier weeks as they were',()
  r.config.set('main',{goal:{kg:70,by:'2027-08-30'},plans:[{m:W4,a:'lose'}]});const b=D.build(r,W4);
  A.deepEqual(b.targets.filter(t=>t.m<W4),before);A.deepEqual(D.range(W0,D.add(W4,-1)).map(b.met),green);A.equal(b.goal.kg,null);A.equal(b.target(W4),2050);A(!b.loseAt(W3)&&b.loseAt(W4))});
 test('losing: pounds change only how weight is written',()=>{const f=u=>{const M=D.build(losing([2300,2050,2050],line(82,-1.2),{...lose(),unit:u}),W3);return [M.targets.map(t=>t.k),M.targets.at(-1).why]},a=f('kg'),b=f('lb');D.build(log(),'2026-12-23');A.deepEqual(a[0],b[0]);A.match(a[1],/1\.2\d* kg/);A.match(b[1],/2\.6\d* lb/)});
+
+test('a sleep number that was never saved is left out',()=>{const f=n=>{const r=log();for(let i=0;i<7;i++)r.nights.set(D.add('2026-12-14',i),n);return D.build(r,'2026-12-23')};
+ A.deepEqual(f({s:7.5}).mets,['s']);A.deepEqual(f({s:7,h:50,b:55}).mets,['s','h','b']);A.deepEqual(f({s:7,r:60,h:50,b:55}).mets,['r','s','h','b']);A.deepEqual(D.build(log(),'2026-12-23').mets.length,4);
+ const say=n=>D.weekText(f(n),'2026-12-14').join(' ');A.match(say({s:7.5}),/Sleep averaged 7h 30m\./);A.match(say({s:7,h:50,b:55}),/Sleep averaged 7h 0m, HRV 50 ms and resting HR 55 bpm\./);A(!/NaN|null|0%/.test(say({s:7.5})))});

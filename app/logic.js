@@ -62,6 +62,8 @@ function build(raw,today){
   get:d=>D[d]||blank(d),
   /* T, M, R, or '?' for not answered, 0 for upcoming, null for before the first day */
   st:d=>d>today?0:D[d]?.t||(d===today||(own.length&&d>=start)?'?':null)};
+ /* Which sleep numbers this person's source records. A number that was never saved is left out of every page. */
+ const all4=['r','s','h','b'];M.mets=all4.filter(q=>Object.values(D).some(e=>e[q]!=null));if(!M.mets.length)M.mets=all4;
  M.targets=targets(M);M.target=d=>M.targets.find(t=>t.m===monday(d))?.k??null;
  /* hit: does this number meet that day's goal? met: the same for the day itself. While losing, today stays open until it is over. */
  M.loseAt=d=>planAt(d,cfg)==='lose';M.hit=(d,k)=>meets(k,M.target(d),M.loseAt(d));M.met=d=>M.hit(d,M.get(d).k)&&!(d>=today&&M.loseAt(d));
@@ -71,7 +73,7 @@ const ONE=(M,a,b)=>range(a,b).map(M.get);
 function stats(M,a,b){
  const all=ONE(M,a,b),v=all.filter(x=>x.d<=M.today),c=q=>v.map(x=>x[q]).filter(x=>x!=null),done=v.filter(x=>x.k!=null&&(x.d<M.today)),W=v.filter(x=>x.w!=null);
  return {from:a,to:b,days:v,n:done.length,k:mean(done.map(x=>x.k)),p:mean(done.map(x=>x.p)),T:v.filter(x=>x.t==='T').length,Mi:v.filter(x=>x.t==='M').length,R:v.filter(x=>x.t==='R').length,
-  un:v.filter(x=>x.d<M.today&&M.st(x.d)==='?').length,s:mean(c('s')),r:mean(c('r')),h:mean(c('h')),b:mean(c('b')),nights:c('r').length,w:mean(W.map(x=>x.w)),wd:W.length,readings:W.reduce((m,x)=>m+x.wn,0),pOK:done.filter(x=>x.p>=MIN_P).length}}
+  un:v.filter(x=>x.d<M.today&&M.st(x.d)==='?').length,s:mean(c('s')),r:mean(c('r')),h:mean(c('h')),b:mean(c('b')),nights:c('r').length||c('s').length,w:mean(W.map(x=>x.w)),wd:W.length,readings:W.reduce((m,x)=>m+x.wn,0),pOK:done.filter(x=>x.p>=MIN_P).length}}
 
 /* ---- Weight ---- */
 const onScale=(M,at=M.today)=>M.W.filter(x=>x.d<=at&&scaleOf(x.d)===scaleOf(at));
@@ -164,7 +166,7 @@ function weekText(M,m){
  const A=stats(M,m,add(m,6)),B=stats(M,add(m,-7),add(m,-1)),o=[];
  if(A.n){let t=`Food averaged ${F(A.k)} kcal a day over ${A.n} logged ${A.n===1?'day':'days'}`;if(B.n>=3)t+=Math.abs(A.k-B.k)<30?', about the same as the week before':`, ${A.k>B.k?'up':'down'} from ${F(B.k)} the week before`;o.push(t+`. Protein averaged ${Math.round(A.p)} g${A.pOK?` and reached ${MIN_P} g on ${A.pOK} ${A.pOK===1?'day':'days'}`:`, below ${MIN_P} g every day`}.`)}
  if(A.T+A.Mi+A.R)o.push(`Training: ${A.T>trainGoal(m,M.cfg)?`${A.T} sessions, above the minimum of ${trainGoal(m,M.cfg)}`:`${A.T} of ${trainGoal(m,M.cfg)} sessions`}${A.Mi?`, ${A.Mi} missed`:''}${A.un?`, ${A.un} ${A.un===1?'day':'days'} not answered`:''}.`);
- if(A.nights>=3)o.push(`Sleep averaged ${hm(A.s)}, recovery ${Math.round(A.r)}%, HRV ${Math.round(A.h)} ms and resting HR ${Math.round(A.b)} bpm.`);
+ if(A.nights>=3){const v=[A.s!=null&&`sleep averaged ${hm(A.s)}`,A.r!=null&&`recovery ${Math.round(A.r)}%`,A.h!=null&&`HRV ${Math.round(A.h)} ms`,A.b!=null&&`resting HR ${Math.round(A.b)} bpm`].filter(Boolean),t=v.length>1?v.slice(0,-1).join(', ')+' and '+v[v.length-1]:v[0];o.push(t.charAt(0).toUpperCase()+t.slice(1)+'.')};
  if(A.w!=null){const same=A.wd>=3&&B.wd>=3&&scaleOf(m)===scaleOf(add(m,-1)),g=B.w==null?0:rd(wn(A.w)-wn(B.w));o.push(same?`Weight averaged ${wtu(A.w)}, ${Math.abs(g)<.1?'the same as':Math.abs(g).toFixed(1)+' '+unit()+' '+(g>0?'above':'below')} the week before.`:`Weight averaged ${wtu(A.w)}. ${B.w!=null&&scaleOf(m)===scaleOf(add(m,-1))?'Comparing weeks needs 3 weigh-ins in each.':'There is no earlier week on this scale to compare with.'}`)}
  return o}
 /* ---- One plain finding per screen or chart. Each says the comparison, not just the number. ---- */
