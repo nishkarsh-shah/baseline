@@ -35,6 +35,21 @@ Let me type my sleep in by hand in my BaseLine app.
 For every change: read docs/how-it-works.md first, change only what this needs, and run "node --test tests/*.test.js". Then update my private BaseLine artifact, never a shared one, and tell me what you couldn't check.
 ```
 
+### Apple Watch
+
+Not built yet. Claude plans it with you first.
+
+```text
+I want sleep, HRV and resting heart rate from my Apple Watch in my BaseLine app.
+
+- First check what is possible today without a paid service: for example an iPhone Shortcut that saves Health data to a file, which the BaseLine Mac app then reads. Show me a short plan with the pros and cons, and wait for my OK.
+- Build it as one new file that defines Source(api), like addons/whoop/whoop.js, and save every night through saveNights.
+- Apple has no recovery score. Leave recovery out instead of making one up.
+- My health data may only go to my own devices and my private artifact.
+
+For every change: read docs/how-it-works.md first, change only what this needs, and run "node --test tests/*.test.js". Then update my private BaseLine artifact, never a shared one, and tell me what you couldn't check.
+```
+
 ### WHOOP
 
 Syncs by itself through a Mac. The code is already in addons/whoop.
@@ -49,21 +64,6 @@ Connect my WHOOP to my BaseLine app with the add-on in addons/whoop. It needs a 
 5. Walk me through making my own app on developer-dashboard.whoop.com, one step at a time. Redirect address: http://localhost:8765/callback. Scopes: read:recovery, read:sleep, read:workout, and offline if it is listed.
 6. I run "python3 whoop.py setup" from that folder in Terminal and enter my Client ID and Secret there. Never ask me to paste them into this chat.
 7. I install BaseLine as a Mac app from its Settings and press Sync now. Check that one real night came in.
-
-For every change: read docs/how-it-works.md first, change only what this needs, and run "node --test tests/*.test.js". Then update my private BaseLine artifact, never a shared one, and tell me what you couldn't check.
-```
-
-### Apple Watch
-
-Not built yet. Claude plans it with you first.
-
-```text
-I want sleep, HRV and resting heart rate from my Apple Watch in my BaseLine app.
-
-- First check what is possible today without a paid service: for example an iPhone Shortcut that saves Health data to a file, which the BaseLine Mac app then reads. Show me a short plan with the pros and cons, and wait for my OK.
-- Build it as one new file that defines Source(api), like addons/whoop/whoop.js, and save every night through saveNights.
-- Apple has no recovery score. Leave recovery out instead of making one up.
-- My health data may only go to my own devices and my private artifact.
 
 For every change: read docs/how-it-works.md first, change only what this needs, and run "node --test tests/*.test.js". Then update my private BaseLine artifact, never a shared one, and tell me what you couldn't check.
 ```
@@ -106,7 +106,7 @@ Better estimates, and goals that fit you.
 ```text
 Fill in app/me.js of my BaseLine app. Ask me these in one message, then use my answers:
 
-1. My weight now, my goal weight and the date I want to reach it.
+1. If I want to lose or gain weight, my weight now, my goal weight and the date I want to reach it.
 2. What I eat and don't eat, and any allergies.
 3. Where I usually eat, and in which country.
 4. Training sessions a week.
@@ -114,21 +114,21 @@ Fill in app/me.js of my BaseLine app. Ask me these in one message, then use my a
 6. Meals I have often, with calories and protein if I know them.
 7. Anything that affects my eating or sleep, such as shifts or travel.
 
-Pick a sensible maxKcal for my size and tell me why. If my goal looks unhealthy for my height, say so before changing anything.
+Pick a sensible minKcal and maxKcal for my size and tell me why. If my goal looks unhealthy for my height, say so before changing anything.
 
 For every change: read docs/how-it-works.md first, change only what this needs, and run "node --test tests/*.test.js". Then update my private BaseLine artifact, never a shared one, and tell me what you couldn't check.
 ```
 
-### Lose or keep weight
+### Keep my weight
 
-The standard version is built for gaining.
+Losing and gaining are built in. This adds a third plan.
 
 ```text
-Change my BaseLine app from gaining weight to [losing / keeping] weight.
+Add a "Keep" plan to my BaseLine app, next to Lose and Gain in Settings.
 
-- It now starts the calorie goal about 150 above my average and raises it, and green means "reached the goal or more". Change that in targets, need, path and the sentences in logic.js, in the weight page in app.js, and in the bar colors in charts.js.
-- Use a range for calories, so eating too little never counts as a success.
-- Keep changes gradual. If my goal looks unhealthy for my height, tell me first.
+- Keep the calorie goal near my own average, and move it by at most 100 when the weekly weight average drifts by more than 1 kg.
+- Green means within 150 of the goal, above or below. Eating far too little never counts as a success.
+- Follow planAt, meets, targets and path in logic.js, and check every place that uses M.lose.
 - Add tests for the new rules to tests/logic.test.js.
 
 For every change: read docs/how-it-works.md first, change only what this needs, and run "node --test tests/*.test.js". Then update my private BaseLine artifact, never a shared one, and tell me what you couldn't check.

@@ -32,3 +32,28 @@ test('pounds: typing mistakes are caught the other way round',()=>{const r=log()
  const s=log();weigh(s,'2026-12-20',50);s.config.set('main',{unit:'lb'});const S=D.checkWeight(D.build(s,'2026-12-23'),'50','2026-12-23');A.equal(S.alt,50);A.equal(S.kg,0);D.build(log(),'2026-12-23')});
 test('switching to pounds changes only how weight is written',()=>{const mk=u=>{const r=log();week(r,'2026-12-07',2000,64);week(r,'2026-12-14',2100,64.4);for(const [d,k] of [['2026-12-07',64],['2026-12-09',64.1],['2026-12-11',64.2],['2026-12-14',64.4],['2026-12-16',64.5],['2026-12-18',64.6]])weigh(r,d,k);r.config.set('main',{unit:u});const M=D.build(r,'2026-12-23');return {k:M.targets.map(x=>x.k),p:D.pace(M),t:D.weekText(M,'2026-12-14').join(' ')}};
  const a=mk('kg'),b=mk('lb');D.build(log(),'2026-12-23');A.deepEqual(a.k,b.k);A.equal(a.p,b.p);A.match(a.t,/ kg/);A(!/ lb/.test(a.t));A.match(b.t,/ lb/);A(!/ kg/.test(b.t));A.equal(D.unit(),'kg')});
+
+/* ---- Losing ---- */
+const lose=(kg=74)=>({plans:[{m:'2026-12-28',a:'lose'}],goal:{kg,by:'2027-08-30',a:'lose'}}),W0='2026-12-28',W1='2027-01-04',W2='2027-01-11',W3='2027-01-18',W4='2027-01-25';
+const losing=(k,kgs,cfg=lose())=>{const r=log();r.config.set('main',cfg);k.forEach((x,i)=>week(r,D.add(W0,7*i),x));kgs.forEach(([d,x])=>weigh(r,d,x));return r};
+const line=(from,perWeek,weeks=4)=>[...Array(weeks*2)].map((_,i)=>{const n=Math.floor(i/2)*7+(i%2?3:0);return [D.add(W0,n),from+perWeek*n/7]});
+test('losing: the goal starts a little under the average and only drops when weigh-ins show it is needed',()=>{
+ let M=D.build(losing([2300,2050,2050,2050],line(82,0)),W4);A.equal(M.target(W0),null);A.equal(M.target(W1),2050);A.equal(M.target(W2),2050,'changed a week ago');A.match(M.targets[2].why,/every second week/);A.equal(M.target(W3),1950);A.equal(M.target(W4),1950);
+ M=D.build(losing([2300,2050,2050,2050],line(82,-.4)),W4);A.equal(M.target(W4),2050);A.match(M.targets.at(-1).why,/which is enough/);
+ M=D.build(losing([2300,2050,2050],[]),W3);A.equal(M.target(W3),2050,'no weigh-ins, no change')});
+test('losing: too fast raises the goal, eating far too little never lowers it',()=>{
+ let M=D.build(losing([2300,2050,2050],line(82,-1.2)),W3);A.deepEqual([W1,W2,W3].map(M.target),[2050,2200,2200]);A.match(M.targets[2].why,/is fast\. It went up 150/);A.match(M.targets[3].why,/went up a week ago/);
+ M=D.build(losing([2300,1200,1200],line(82,0)),W3);A.equal(M.target(W3),2050);A.match(M.targets.at(-1).why,/well under/)});
+test('losing: the goal never passes its floor by itself',()=>{const M=D.build(losing(Array(9).fill(1650),line(60,0,9),lose(55)),'2027-03-01');for(const t of M.targets)A(t.k==null||t.k>=D.MIN_K);A.equal(M.targets.at(-1).k,1500);A.equal(D.MIN_K,1500)});
+test('losing: a day counts between 80% of the goal and the goal, once it is over',()=>{
+ const r=losing([2300],[]);for(const [d,k] of [['2027-01-04',2050],['2027-01-05',2060],['2027-01-06',1650],['2027-01-07',900],['2027-01-08',1800]])food(r,d,k);
+ const M=D.build(r,'2027-01-08');A.deepEqual(D.range('2027-01-04','2027-01-08').map(M.met),[true,false,true,false,false]);A.equal(D.build(r,'2027-01-09').met('2027-01-08'),true);A.equal(D.catchUp(M,W1),null)});
+test('losing: sentences say over or well under, never short',()=>{const s=k=>{const r=losing([2300,k],[]);return D.plain(D.weekLead(D.build(r,W2),W1))};A.match(s(2300),/250 kcal a day over goal/);A.match(s(1200),/well under goal/);A.match(s(1950),/was at goal/)});
+test('losing: ahead of the path means lighter than the path',()=>{const M=D.build(losing([2000,2000,2000],line(82,-1)),W3),q=D.path(M);A(q.off>0);A.match(D.pathText(q),/ahead of/);A.match(D.pathText(D.path(D.build(losing([2000,2000,2000],line(82,.5)),W3))),/behind/)});
+test('losing: reaching the goal stops it, and it goes back up if weight keeps falling',()=>{let M=D.build(losing([2300,2050,2050],line(74,0)),W3);A.equal(M.target(W3),2050);A.match(M.targets.at(-1).why,/at your weight goal/);M=D.build(losing([2300,2050,2050],line(74,-.4)),W2);A.equal(M.target(W2),2200)});
+test('switching between losing and gaining leaves earlier weeks as they were',()=>{
+ const r=log();r.config.set('main',{goal:{kg:70,by:'2027-08-30'}});[2000,2100,2250,2300].forEach((k,i)=>week(r,D.add(W0,7*i),k));line(64,.35).forEach(([d,x])=>weigh(r,d,x));
+ const a=D.build(r,W4),before=a.targets.filter(t=>t.m<W4),green=D.range(W0,D.add(W4,-1)).map(a.met);
+ r.config.set('main',{goal:{kg:70,by:'2027-08-30'},plans:[{m:W4,a:'lose'}]});const b=D.build(r,W4);
+ A.deepEqual(b.targets.filter(t=>t.m<W4),before);A.deepEqual(D.range(W0,D.add(W4,-1)).map(b.met),green);A.equal(b.goal.kg,null);A.equal(b.target(W4),2050);A(!b.loseAt(W3)&&b.loseAt(W4))});
+test('losing: pounds change only how weight is written',()=>{const f=u=>{const M=D.build(losing([2300,2050,2050],line(82,-1.2),{...lose(),unit:u}),W3);return [M.targets.map(t=>t.k),M.targets.at(-1).why]},a=f('kg'),b=f('lb');D.build(log(),'2026-12-23');A.deepEqual(a[0],b[0]);A.match(a[1],/1\.2\d* kg/);A.match(b[1],/2\.6\d* lb/)});
