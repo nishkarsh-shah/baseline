@@ -134,21 +134,6 @@ Change my BaseLine app from gaining weight to [losing / keeping] weight.
 For every change: read docs/how-it-works.md first, change only what this needs, and run "node --test tests/*.test.js". Then update my private BaseLine artifact, never a shared one, and tell me what you couldn't check.
 ```
 
-### Pounds
-
-Weight in lb on every screen.
-
-```text
-Show and accept weight in pounds in my BaseLine app.
-
-- Keep saving kilograms, and convert only when showing or typing a number, so old entries stay right.
-- Cover the weight box, the goal, charts, summary sentences, and the texts sent to Claude for reviews.
-- The check for typing mistakes now warns when a number looks like pounds. Turn it around.
-- Add tests to tests/logic.test.js.
-
-For every change: read docs/how-it-works.md first, change only what this needs, and run "node --test tests/*.test.js". Then update my private BaseLine artifact, never a shared one, and tell me what you couldn't check.
-```
-
 ### A new look
 
 Colors and background.

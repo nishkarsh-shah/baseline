@@ -71,14 +71,6 @@ Pick a sensible maxKcal for my size and tell me why. If my goal looks unhealthy 
 - Keep changes gradual. If my goal looks unhealthy for my height, tell me first.
 - Add tests for the new rules to tests/logic.test.js.`},
 
-{id:'pounds',g:'Make it yours',n:'Pounds',s:'Weight in lb on every screen.',p:
-`Show and accept weight in pounds in my BaseLine app.
-
-- Keep saving kilograms, and convert only when showing or typing a number, so old entries stay right.
-- Cover the weight box, the goal, charts, summary sentences, and the texts sent to Claude for reviews.
-- The check for typing mistakes now warns when a number looks like pounds. Turn it around.
-- Add tests to tests/logic.test.js.`},
-
 {id:'look',g:'Make it yours',n:'A new look',s:'Colors and background.',p:
 `Change the look of my BaseLine app to [describe it, or attach a picture].
 
