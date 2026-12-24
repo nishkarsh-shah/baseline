@@ -30,31 +30,32 @@ function pick(el,s,n,x0,st,h,say,key,tap){
  s.onclick=e=>{const i=at(e);if(i>=0&&(tap||e.pointerType!=='touch')&&key(i))App.go(to(key(i)))};clear()}
 
 const dayLine=(M,d,nar)=>{const x=M.get(d),n={T:'trained',M:'missed',R:'planned rest'}[x.t]||(M.st(d)==='?'?'training not answered':'');
- return nar?`${D.short(d)}: ${x.k!=null?f(x.k)+' kcal, '+Math.round(x.p)+' g':'no food'}`:[D.short(d)+': '+(x.k!=null?f(x.k)+' kcal, '+Math.round(x.p)+' g':'no food logged'),n,x.s!=null?D.hm(x.s)+' sleep':'',x.r!=null?Math.round(x.r)+'% recovery':'',x.w!=null&&D.scaleOf(d)===D.scaleOf(M.today)?D.rd(x.w).toFixed(1)+' kg':''].filter(Boolean).join(', ')};
+ return nar?`${D.short(d)}: ${x.k!=null?f(x.k)+' kcal, '+Math.round(x.p)+' g':'no food'}`:[D.short(d)+': '+(x.k!=null?f(x.k)+' kcal, '+Math.round(x.p)+' g':'no food logged'),n,x.s!=null?D.hm(x.s)+' sleep':'',x.r!=null?Math.round(x.r)+'% recovery':'',x.w!=null&&D.scaleOf(d)===D.scaleOf(M.today)?D.wtu(x.w):''].filter(Boolean).join(', ')};
 
 /* Today: the weigh-ins against the straight path to the goal, so it shows ahead or behind and not only up or down. */
 function mini(el,M,at){
  const W=el.clientWidth,H=Math.max(104,Math.min(260,el.clientHeight)),p=D.daily(M,at);if(!W)return;if(!p.length){el.innerHTML='<p class="sub">Three weigh-ins a week show if you’re eating enough.</p>';return}
  const q=p.slice(-24),P=D.path(M,at),d0=q[0].d,n=Math.max(D.diff(at,d0),6),ps=P?[P.on(d0),P.on(at)]:[],[lo,hi]=span(q.map(x=>x.kg).concat(ps),1.6),T=10,B=H-30,R=W-46,L=6,x=d=>L+D.diff(d,d0)/n*(R-L),y=v=>B-(v-lo)/(hi-lo)*(B-T),e=q[q.length-1];
  let o='';if(P){const a=[x(d0),y(ps[0])],b=[x(at),y(ps[1])];o=`<path d="M${a} L${b} ${q.slice().reverse().map(v=>'L'+x(v.d)+','+y(v.kg)).join(' ')} Z" fill="rgba(255,255,255,.07)"/><line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${GO}" stroke-width="2" stroke-dasharray="1 6" stroke-linecap="round"/>`+txt(W,y(ps[1])+4,'Path','end','fill:#4fe3a1')}
- if(!P||Math.abs(y(e.kg)-y(ps[1]))>16)o+=txt(W,y(e.kg)+4,D.rd(e.kg).toFixed(1),'end','fill:var(--ink)');
- svg(el,W,H,`Weight, ${p.length} days, latest ${D.rd(e.kg).toFixed(1)} kg. ${D.pathText(P)}`,o+line(q.map(v=>[x(v.d),y(v.kg)]),.9,2.2)+`<circle cx="${x(e.d)}" cy="${y(e.kg)}" r="4.5" fill="var(--mark)"/>`+txt(0,H-4,D.scaleName(at))+txt(R,H-4,'Since '+D.short(d0),'end'))}
+ if(!P||Math.abs(y(e.kg)-y(ps[1]))>16)o+=txt(W,y(e.kg)+4,D.wt(e.kg),'end','fill:var(--ink)');
+ svg(el,W,H,`Weight, ${p.length} days, latest ${D.wtu(e.kg)}. ${D.pathText(P)}`,o+line(q.map(v=>[x(v.d),y(v.kg)]),.9,2.2)+`<circle cx="${x(e.d)}" cy="${y(e.kg)}" r="4.5" fill="var(--mark)"/>`+txt(0,H-4,D.scaleName(at))+txt(R,H-4,'Since '+D.short(d0),'end'))}
 
+/* Drawn in the chosen unit, so the grid lines land on round numbers. */
 /* One chart: every weigh-in, the weekly average, the way to the goal, and where the current pace leads. */
 function weight(el,M){
- const W=el.clientWidth,H=W<560?250:300,p=D.daily(M);if(!W)return;if(!p.length)return nothing(el,'No weigh-ins on this scale yet');
- const goal=M.goal.by>M.today,c=D.current(M),pc=D.pace(M),d0=p[0].d,end=goal?M.goal.by:(M.today>D.add(d0,13)?M.today:D.add(d0,13)),vals=p.map(x=>x.kg);
- let proj=null;if(goal){vals.push(M.goal.kg,c);if(pc!=null){proj=c+pc*D.diff(end,M.today)/7;proj=Math.max(c-6,Math.min(M.goal.kg+4,proj));vals.push(proj)}}
- const [lo,hi]=span(vals,2,.1),T=14,B=H-30,L=4,R=W-44,n=D.diff(end,d0)||1,x=d=>L+D.diff(d,d0)/n*(R-L),y=v=>B-(v-lo)/(hi-lo)*(B-T),e=p[p.length-1];
+ const W=el.clientWidth,H=W<560?250:300,V=x=>x==null?null:D.wn(x,3),one=V(1),u=D.unit(),p=D.daily(M).map(x=>({...x,kg:V(x.kg)})),aim=V(M.goal.kg);if(!W)return;if(!p.length)return nothing(el,'No weigh-ins on this scale yet');
+ const goal=M.goal.by>M.today,c=V(D.current(M)),pc=V(D.pace(M)),d0=p[0].d,end=goal?M.goal.by:(M.today>D.add(d0,13)?M.today:D.add(d0,13)),vals=p.map(x=>x.kg);
+ let proj=null;if(goal){vals.push(aim,c);if(pc!=null){proj=c+pc*D.diff(end,M.today)/7;proj=Math.max(c-6*one,Math.min(aim+4*one,proj));vals.push(proj)}}
+ const [lo,hi]=span(vals,2*one,.1),T=14,B=H-30,L=4,R=W-44,n=D.diff(end,d0)||1,x=d=>L+D.diff(d,d0)/n*(R-L),y=v=>B-(v-lo)/(hi-lo)*(B-T),e=p[p.length-1];
  const step=[.5,1,2,5,10,20,50].find(s=>(hi-lo)/s<=6)||50;let o='';for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step)o+=`<line x1="${L}" x2="${R}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.08)"/>`+txt(W,y(v)+4,D.rd(v),'end');
  const days=D.range(d0,end),ms=days.filter(d=>d.slice(8)==='01'),mk=ms.length?ms:[d0];mk.forEach(d=>{const X=x(d);if(X<R-24)o+=txt(Math.max(L,X),H-6,ms.length?D.MON[+d.slice(5,7)-1].slice(0,3):D.short(d))});
  const wk=new Map();p.forEach(v=>{const m=D.monday(v.d);wk.has(m)?wk.get(m).push(v):wk.set(m,[v])});const avg=[...wk].map(([m,v])=>[x(D.iso(new Date(D.mean(v.map(q=>+D.parse(q.d)))))),y(D.mean(v.map(q=>q.kg)))]);
- if(goal){const gx=x(end),gy=y(M.goal.kg),up=proj==null||proj<=M.goal.kg,put=(X,Y,s,hi)=>txt(X-10,Math.max(T+4,Math.min(B-5,Y+(hi?-11:26))),s,'end','fill:var(--ink);paint-order:stroke;stroke:#1f2023;stroke-width:7px;stroke-linejoin:round');
-  o+=`<line x1="${x(d0)}" y1="${y(D.mean(p.slice(0,3).map(q=>q.kg)))}" x2="${gx}" y2="${gy}" stroke="${GO}" stroke-width="2" stroke-dasharray="1 6" stroke-linecap="round"/><circle cx="${gx}" cy="${gy}" r="5.5" fill="${GO}"/>`+put(gx,gy,`Goal ${D.rd(M.goal.kg)} kg`,up);
+ if(goal){const gx=x(end),gy=y(aim),up=proj==null||proj<=aim,put=(X,Y,s,hi)=>txt(X-10,Math.max(T+4,Math.min(B-5,Y+(hi?-11:26))),s,'end','fill:var(--ink);paint-order:stroke;stroke:#1f2023;stroke-width:7px;stroke-linejoin:round');
+  o+=`<line x1="${x(d0)}" y1="${y(D.mean(p.slice(0,3).map(q=>q.kg)))}" x2="${gx}" y2="${gy}" stroke="${GO}" stroke-width="2" stroke-dasharray="1 6" stroke-linecap="round"/><circle cx="${gx}" cy="${gy}" r="5.5" fill="${GO}"/>`+put(gx,gy,`Goal ${D.rd(aim)} ${u}`,up);
   if(proj!=null)o+=`<line x1="${x(M.today)}" y1="${y(c)}" x2="${gx}" y2="${y(proj)}" stroke="rgba(255,255,255,.6)" stroke-width="1.5" stroke-dasharray="5 5"/>`+put(gx,y(proj),'At this pace',!up)}
  o+=line(p.map(v=>[x(v.d),y(v.kg)]),.3,1.5)+line(avg,.95,2.5)+`<circle cx="${x(e.d)}" cy="${y(e.kg)}" r="5" fill="${NOW}"/>`;
- const s=svg(el,W,H,`Weight on one scale from ${D.short(d0)}, latest ${D.rd(e.kg).toFixed(1)} kg${goal?`, goal ${D.rd(M.goal.kg)} kg by ${D.short(end)}`:''}`,o),st=(R-L)/n,m=new Map(p.map(v=>[v.d,v]));
- pick(el,s,days.length,L-st/2,st,B,i=>m.has(days[i])?`${D.short(days[i])}: ${D.rd(m.get(days[i]).kg).toFixed(1)} kg`:D.short(days[i])+': no weigh-in',i=>m.has(days[i])?days[i]:null)}
+ const s=svg(el,W,H,`Weight on one scale from ${D.short(d0)}, latest ${D.rd(e.kg).toFixed(1)} ${u}${goal?`, goal ${D.rd(aim)} ${u} by ${D.short(end)}`:''}`,o),st=(R-L)/n,m=new Map(p.map(v=>[v.d,v]));
+ pick(el,s,days.length,L-st/2,st,B,i=>m.has(days[i])?`${D.short(days[i])}: ${D.rd(m.get(days[i]).kg).toFixed(1)} ${u}`:D.short(days[i])+': no weigh-in',i=>m.has(days[i])?days[i]:null)}
 
 /* Dates under a chart: every seventh day back from today, or closer when there are few days. */
 const dates=(ds,x,H,R,today)=>{const t=ds.indexOf(today),s=ds.length<=10?(R<420?2:1):7;return ds.map((d,i)=>(t-i)%s?'':txt(Math.max(20,Math.min(R-16,x(i))),H-6,i===t?'Today':D.short(d),'middle',i===t?'fill:var(--mark)':'')).join('')};

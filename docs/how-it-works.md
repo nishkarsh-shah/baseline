@@ -28,6 +28,8 @@ Entries live in the artifact's own private database, which only its owner can re
 
 A day runs until 4 am, so a midnight snack belongs to the evening before.
 
+Weights are always saved and calculated in kilograms, whatever unit is chosen in Settings (`unit` in `config/main`). `wt`, `wtu` and `goalText` in `logic.js` turn them into text, and `toKg` reads what was typed. Use these for any new weight on a page, and never write "kg" by hand.
+
 ## The calorie goal
 
 1. After a week with at least 4 logged days, the goal starts about 150 kcal above that week's average.

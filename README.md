@@ -22,7 +22,7 @@ It was also a way to practice taking one idea through design, code, testing and 
 | **Food** | Rough words in, calories and protein out. Repeated meals reuse the earlier number. |
 | **Calorie goal** | Set from your own average, then moved in small steps once a week. |
 | **Training** | One question a day: trained, missed or planned rest. |
-| **Weight** | A trend line toward your goal. Catches typing mistakes, such as pounds typed as kilograms. |
+| **Weight** | A trend line toward your goal, in kilograms or pounds. Catches typing mistakes, such as a number typed in the other unit. |
 | **Week and month** | What changed, in one sentence and a few charts. |
 | **Sleep and recovery** | Off until you choose a source. |
 
@@ -48,7 +48,7 @@ The standard version has no device, no diet and no personal goals in it. Instead
 | Another device | Prompt, not built yet |
 | Leave it out | Prompt |
 
-There are also prompts for your food and routine, losing or keeping weight, pounds, and a new look. All of them are in [docs/prompts.md](docs/prompts.md). "Prompt" means Claude still has to build that part, so expect to check the result.
+There are also prompts for your food and routine, losing or keeping weight, and a new look. All of them are in [docs/prompts.md](docs/prompts.md). "Prompt" means Claude still has to build that part, so expect to check the result.
 
 **Why prompts?** I compared three setups:
 
@@ -69,7 +69,8 @@ More detail: [docs/how-it-works.md](docs/how-it-works.md)
 ## Known limits
 
 - Built for gaining weight. Losing or keeping weight needs a change to the rules.
-- Weight is in kilograms, and calorie estimates can be well off for restaurant or shared food.
+- Calorie estimates can be well off for restaurant or shared food.
+- Written recaps keep the weight unit they were written in.
 - Tested mainly in Chrome, at computer and phone width, with invented data. The WHOOP add-on here is a renamed copy of the one I use, and hasn't been run against a real account in this form.
 - Only the tests in `tests/*.test.js` run on their own. The page tests are started by hand.
 
