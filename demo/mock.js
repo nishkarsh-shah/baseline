@@ -17,16 +17,16 @@ const sample=()=>{};sample.json=async p=>{F.calls.push(p);await new Promise(r=>s
  const t=JSON.parse(/Entry .*?: (".*")\n/.exec(p)[1]);if(/asdf/.test(t))return {items:[]};const ps=t.split(/,| and /).map(s=>s.trim()).filter(Boolean),items=ps.map(n=>({name:n,kcal:120+n.length*9,protein:4+n.length%9})),k=items.reduce((a,x)=>a+x.kcal,0);
  const nm=x=>x.replace(/^(\d+|one|a)\s+/i,'').replace(/^./,c=>c.toUpperCase());items.forEach(x=>x.name=nm(x.name));return {...(/noname/.test(t)?{}:{title:/<b>/.test(t)?t:items.map(x=>x.name).join(', '),amount:/^12/.test(t)?'12 cookies':'1'}),items,low:Math.round(k*.8),high:Math.round(k*1.3),question:/lasagna/.test(t)&&!/Keep "question" null/.test(p)?{q:'How big was the plate?',options:[{label:'Small',kcal:400,protein:15},{label:'Full plate',kcal:750,protein:28}]}:null}};
 window.claude={use:async n=>n==='db'?(P.has('nodb')?null:db):n==='sample'?sample:n==='desktop'&&P.has('desk')?F.desk:n==='downloads'?{save:async f=>{F.file=f}}:null};
-/* 60 invented days: someone going from 64 kg toward 70 kg. */
+/* 60 invented days: someone going from 64 kg toward 70 kg. ?lose: from 82 kg toward 74 kg. ?unit=lb shows pounds. */
 if(seed!=='none'&&!Object.keys(S).length){const today=DL.todayAt(Date.now());let s=11;const r=()=>(s=(s*16807)%2147483647)/2147483647,n=+seed;
  const foods=[['Chicken rice bowl',640,38],['Pasta with tomato sauce',560,18],['Greek yogurt and granola',390,22],['Bean burrito',520,21],['Scrambled eggs on toast',430,24],['Salmon, potatoes and greens',610,36],['Peanut butter sandwich',420,15],['Lentil soup and bread',450,20]],pre={id:'shake',n:'Protein shake',k:320,p:27};
- for(let i=n;i>=0;i--){const q=DL.add(today,-i),up=(n-i)*3.2;
+ for(let i=n;i>=0;i--){const q=DL.add(today,-i),up=P.has('lose')?(n-i<9?150:75-(n-i)*.5):(n-i)*3.2;
   if(i<6||r()>.05){if(r()>.35)S['foods/pre-shake-'+q]={d:q,t:pre.n,pre:true,k:pre.k,p:pre.p,st:'ok',items:[],lo:null,hi:null,at:1,at0:1};const c=i?3:1;let at=Math.floor(r()*8);for(let j=0;j<c;j++){const [t,k0,p0]=foods[(at+j*3)%8],k=Math.round(k0+up+(r()-.5)*160),p=Math.round(p0+(r()-.5)*8);S['foods/'+q+j]={d:q,t:t.toLowerCase(),n:t,k,p,lo:Math.round(k*.82),hi:Math.round(k*1.2),st:'ok',items:[],at:2+j,at0:2+j}}}
   if(i&&(i<9||r()>.06))S['days/'+q]={t:[0,2,4].includes(DL.dow(q))?(r()<.82?'T':'M'):(r()<.12?'T':'R'),at:1};
-  if([0,2,5].includes(DL.dow(q)))S['weights/'+q]={d:q,kg:DL.rd(64+(n-i)*.04+(r()-.5)*.7),at:1};
+  if([0,2,5].includes(DL.dow(q)))S['weights/'+q]={d:q,kg:DL.rd((P.has('lose')?82-(n-i)*.055:64+(n-i)*.04)+(r()-.5)*.7),at:1};
   if(P.has('sleep')||P.has('whoop')){const sl=Math.round((5.6+r()*2.9)*60)/60,rc=Math.round(Math.min(98,Math.max(18,20+(sl-5.4)*21+r()*22)));S['nights/'+q]={s:sl,r:rc,h:Math.round(48+rc*.28+r()*9),b:Math.round(62-rc*.09+r()*3),w:[],at:1}}}
  if(P.has('sleep')||P.has('whoop'))S['config/nights']={at:Date.now()-6e5,exact:1};
- S['config/main']={goal:{kg:70,by:DL.add(today,75)},presets:[pre],height:{cm:178,u:'ft'}};save()}
+ S['config/main']={...(P.has('lose')?{plans:[{m:DL.monday(DL.add(today,-n)),a:'lose'}],goal:{kg:74,by:DL.add(today,90),a:'lose'}}:{goal:{kg:70,by:DL.add(today,75),a:'gain'}}),...(P.get('unit')==='lb'?{unit:'lb'}:{}),presets:[pre],height:{cm:178,u:'ft'}};save()}
 F.exec=[];F.perm=P.get('perm')||'granted';F.out={days:{}};F.desk={permissions:{state:async()=>F.perm},childProcess:{exec:async c=>{F.exec.push(c);F.perm='granted';await new Promise(r=>setTimeout(r,50));return {stdout:typeof F.out==='string'?F.out:JSON.stringify(F.out),code:0}}}};
 window.ERR=[];addEventListener('error',e=>ERR.push(e.message+' '+(e.filename||'').split('/').pop()+':'+e.lineno));addEventListener('unhandledrejection',e=>ERR.push('rej '+(e.reason?.message||JSON.stringify(e.reason))));
 })();

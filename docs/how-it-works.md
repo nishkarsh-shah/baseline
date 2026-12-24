@@ -10,8 +10,9 @@ Plain HTML, CSS and JavaScript. No framework, no build step, no packages.
 | `app/store.js` | Saving and syncing |
 | `app/prompts.js` | The prompts on the Customize page |
 | `app/me.js` | Optional details about the person. Blank here. |
-| `addons/whoop/` | The WHOOP add-on. Not loaded by default. |
+| `addons/` | Optional device add-ons. Not loaded by default. |
 | `demo/` | A stand-in for Claude with invented data |
+| `tools/` | Scripts that make the background, the README graphics and `docs/prompts.md` |
 
 ## Saving
 
@@ -32,10 +33,21 @@ Weights are always saved and calculated in kilograms, whatever unit is chosen in
 
 ## The calorie goal
 
-1. After a week with at least 4 logged days, the goal starts about 150 kcal above that week's average.
-2. It is checked every Monday. If the week came within 150 kcal of the goal, it goes up by 150.
-3. It stays the same if weight already rises fast enough, or if too few days were logged.
-4. It stops at a limit, and a goal set by hand always wins.
+The plan, lose or gain, is saved with the week it starts (`plans` in `config/main`), so earlier weeks keep their rules. A weight goal belongs to the plan it was set for. After a switch it is ignored until a new one is entered.
+
+Both plans start after a week with at least 4 logged days, are checked every Monday, and stay the same if too few days were logged. A goal set by hand always wins.
+
+| | Gain | Lose |
+|---|---|---|
+| Starts at | Your average plus 150 | Your average minus 250 |
+| Moves | Up 150 after a week that came within 150 of it | Down 100, at most every second week, only if weight isn't falling as fast as needed |
+| Holds | If weight rises fast enough | If weight falls fast enough, if there are too few weigh-ins, or if the week was far under the goal |
+| Safety | Stops at `maxKcal` (3,200) | Stops at `minKcal` (1,500), and goes up 150 if weight falls 0.75 kg a week or more |
+| A good day | At the goal or above | Between 80% of the goal and the goal, once the day is over |
+
+"Fast enough" when losing never means more than 0.5 kg a week, whatever the goal date asks for. The form also refuses a goal weight under the healthy range (BMI 18.5) for the height in Settings.
+
+`meets` in `logic.js` decides whether a day was good. Every page and chart asks it through `M.met` or `M.hit`, so use those and never compare calories with the goal by hand.
 
 ## Adding a sleep source
 
@@ -58,4 +70,4 @@ function Source({Store, D, saveNights, changed}) {
 
 - The standard app runs nothing on the computer and asks for no access to it.
 - What is typed, saved or received is escaped before it is shown. A second filter then removes any element or attribute that could run code or load something.
-- With the WHOOP add-on, the page needs full access to the Mac. It reads the script once, compares it with a fingerprint in the code, and runs that same text, so a swapped file is refused. The script sends the WHOOP login only to WHOOP, and follows no redirects.
+- An add-on for a device may need more access. The one included explains what it uses in [its own notes](../addons/whoop/README.md).

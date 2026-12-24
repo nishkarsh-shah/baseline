@@ -289,3 +289,4 @@ summary{user-select:none;-webkit-user-select:none;border-radius:10px}
 .czo{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.czb{height:40px;padding:0 16px;border-radius:999px;background:var(--fill);color:var(--ink);transition:background .15s}.czb:hover{background:rgba(255,255,255,.16)}.czb[aria-pressed=true]{background:#f5f5f7;color:#141517}
 .oh{margin-top:22px}.oh+.czo{margin-top:10px}.ptx{margin-top:16px;padding:16px 18px;border-radius:18px;background:rgba(0,0,0,.28);white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.55;color:var(--ink2);user-select:text}
 .sheet:focus-visible{outline:none}
+.pick{display:flex;align-items:center;justify-content:center;gap:12px;margin:22px 0 0;color:var(--ink2)}
