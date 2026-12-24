@@ -13,7 +13,7 @@ const PROMPTS=[
 `Let me type my sleep in by hand in my BaseLine app.
 
 - Replace the device options in the Sleep card with one number box for hours slept last night. "7.5", "7h 30m" and "7:30" should all work.
-- Save it through saveNights in app.js, as {s: hours}. Leave recovery, HRV and resting heart rate out of every screen instead of showing dashes.
+- Save it through saveNights in app.js, as {s: hours}. The app hides recovery, HRV and resting heart rate by itself when they were never saved. Set sleepFrom in me.js to 'Typed in'.
 - Let me fix or delete a night from that day's page.`},
 
 {id:'watch',g:'Sleep and recovery',n:'Apple Watch',s:'Not built yet. Claude plans it with you first.',p:
@@ -21,7 +21,7 @@ const PROMPTS=[
 
 - First check what is possible today without a paid service: for example an iPhone Shortcut that saves Health data to a file, which the BaseLine Mac app then reads. Show me a short plan with the pros and cons, and wait for my OK.
 - Build it as one new file that defines Source(api), like addons/whoop/whoop.js, and save every night through saveNights.
-- Apple has no recovery score. Leave recovery out instead of making one up.
+- Apple has no recovery score. Leave recovery out instead of making one up. The app hides it by itself when it was never saved.
 - My health data may only go to my own devices and my private artifact.`},
 
 {id:'whoop',g:'Sleep and recovery',n:'WHOOP',s:'Syncs by itself through a Mac. The code is already in addons/whoop.',p:

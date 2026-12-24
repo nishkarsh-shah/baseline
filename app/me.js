@@ -9,6 +9,7 @@ const ME={
  minKcal:1500,                    // losing: the calorie goal never goes below this by itself (1200 at the least)
  maxKcal:3200,                    // the calorie goal never rises above this by itself
  presets:[],                      // meals you have often, e.g. [{name:'Bean burrito',kcal:480,protein:32}]. Also in Settings
+ sleepFrom:'',                    // shown next to your sleep, e.g. 'Typed in' or 'My watch'
  where:'',                        // for food estimates, e.g. 'Mostly home cooking, in the Netherlands.'
  eats:'',                         // e.g. 'They eat everything except pork.'
  about:'',                        // for the written reviews, e.g. 'Works late shifts.'
