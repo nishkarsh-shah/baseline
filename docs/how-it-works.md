@@ -10,9 +10,11 @@ Plain HTML, CSS and JavaScript. No framework, no build step, no packages.
 | `app/store.js` | Saving and syncing |
 | `app/prompts.js` | The prompts on the Customize page |
 | `app/me.js` | Optional details about the person. Blank here. |
-| `addons/` | Optional device add-ons. Not loaded by default. |
+| `app/addons/` | Optional device add-ons. Not loaded by default. |
 | `demo/` | A stand-in for Claude with invented data |
-| `tools/` | Scripts that make the background, the README graphics and `docs/prompts.md` |
+| `docs/make-prompts.js` | Writes `docs/prompts.md` from `app/prompts.js` |
+
+The web page around the live demo is on the `gh-pages` branch, with a copy of `app/` and `demo/`.
 
 ## Saving
 
@@ -70,4 +72,4 @@ function Source({Store, D, saveNights, changed}) {
 
 - The standard app runs nothing on the computer and asks for no access to it.
 - What is typed, saved or received is escaped before it is shown. A second filter then removes any element or attribute that could run code or load something.
-- An add-on for a device may need more access. The one included explains what it uses in [its own notes](../addons/whoop/README.md).
+- An add-on for a device may need more access. The one included explains what it uses in [its own notes](../app/addons/whoop/README.md).

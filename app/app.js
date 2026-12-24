@@ -355,7 +355,7 @@ async function reviews(){
  try{const l=await Store.db.doc('locks/'+id).acquire({holder:uid(),ttlMs:180000});if(l.acquired)await write(id)}catch{}auto=false;changed()}
 
 /* ---------- Sleep and recovery: empty until a source is added ----------
-   A source is one extra file, loaded before this one, that defines Source(api). See addons/whoop/whoop.js.
+   A source is one extra file, loaded before this one, that defines Source(api). See addons/whoop/whoop.js in this folder.
    Whatever it reads goes through saveNights, which keeps only the expected numbers. */
 const RANGE={s:[0,24],r:[0,100],h:[0,400],b:[20,200]};
 function tidyNight(x){

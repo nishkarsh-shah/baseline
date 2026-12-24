@@ -31,7 +31,7 @@
 <script src="../app/prompts.js"></script>
 <script>
 /* ?whoop loads the add-on, ?checks loads the page tests. */
-for(const [k,f] of [['whoop','../addons/whoop/whoop.js'],['checks','../tests/page-checks.js']])if(new URLSearchParams(location.search).has(k))document.write('<script src="'+f+'"></'+'script>');
+for(const [k,f] of [['whoop','../app/addons/whoop/whoop.js'],['checks','../tests/page-checks.js']])if(new URLSearchParams(location.search).has(k))document.write('<script src="'+f+'"></'+'script>');
 </script>
 <script src="../app/app.js"></script>
 </body>

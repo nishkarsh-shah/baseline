@@ -95,7 +95,7 @@ This version has no diet, device or personal goal in it. For bigger changes, the
 | Where sleep data comes from | What you get |
 |---|---|
 | You type it in | A prompt that adds it |
-| A watch, ring or band | A prompt that plans it with you first. One add-on is [already written](addons). |
+| A watch, ring or band | A prompt that plans it with you first. One add-on is [already written](app/addons/whoop). |
 | Nowhere | A prompt that removes the section |
 
 Claude still has to build what a prompt asks for, so expect to check the result. All of them are in [docs/prompts.md](docs/prompts.md).

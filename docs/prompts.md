@@ -14,7 +14,7 @@ Puts the standard version in your own Claude account.
 Set up BaseLine for me from this folder.
 
 1. Read README.md and all the code first. Tell me in plain words what the app can access and where my data is kept.
-2. Create a new private artifact called "BaseLine" from the files in app/. Declare only these capabilities:
+2. Create a new private artifact called "BaseLine" from the files in app/, leaving out app/addons/. Declare only these capabilities:
    {"db":{"rules":[{"path":"","read":"owner","write":"owner"}]},"sample":{},"downloads":{}}
 3. Compare the SHA-256 of every uploaded file with the local one, then give me the link.
 ```
@@ -43,7 +43,7 @@ Not built yet. Claude plans it with you first.
 I want sleep, HRV and resting heart rate from my Apple Watch in my BaseLine app.
 
 - First check what is possible today without a paid service: for example an iPhone Shortcut that saves Health data to a file, which the BaseLine Mac app then reads. Show me a short plan with the pros and cons, and wait for my OK.
-- Build it as one new file that defines Source(api), like addons/whoop/whoop.js, and save every night through saveNights.
+- Build it as one new file that defines Source(api), like app/addons/whoop/whoop.js, and save every night through saveNights.
 - Apple has no recovery score. Leave recovery out instead of making one up. The app hides it by itself when it was never saved.
 - My health data may only go to my own devices and my private artifact.
 
@@ -52,10 +52,10 @@ For every change: read docs/how-it-works.md first, change only what this needs, 
 
 ### WHOOP
 
-Syncs by itself through a Mac. The code is already in addons/whoop.
+Syncs by itself through a Mac. The code is already in app/addons/whoop.
 
 ```text
-Connect my WHOOP to my BaseLine app with the add-on in addons/whoop. It needs a Mac and an active WHOOP membership, so ask me about both first.
+Connect my WHOOP to my BaseLine app with the add-on in app/addons/whoop. It needs a Mac and an active WHOOP membership, so ask me about both first.
 
 1. Read whoop.py and whoop.js. Tell me what they can access. The page needs full access to my Mac to run the script, so wait for my OK.
 2. Copy whoop.js into app/ and load it in index.html before app.js. Add this line to the head: <script type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access"]}</script>
@@ -76,7 +76,7 @@ Oura, Garmin, Fitbit and others. Not built yet.
 I want sleep and recovery from my [device name] in my BaseLine app.
 
 - First look up the maker's current official ways to get my own data: an API, or a file export. Don't use unofficial logins or scraping. Show me a short plan with the pros and cons, and wait for my OK.
-- Build it as one new file that defines Source(api), like addons/whoop/whoop.js, and save every night through saveNights.
+- Build it as one new file that defines Source(api), like app/addons/whoop/whoop.js, and save every night through saveNights.
 - Leave out any number the device doesn't measure instead of making one up.
 - Keys and passwords stay in my computer's own password store, never in the code or this chat.
 
