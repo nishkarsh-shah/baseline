@@ -34,7 +34,7 @@ I also wanted the numbers to tell me something. I went through many versions and
 
 | | |
 |---|---|
-| **Food** | Rough words in, calories and protein out, with a likely range. |
+| **Food** | Rough words in, calories and protein out, with a likely range. You can change any estimate or enter your own numbers. |
 | **Training** | One question a day: trained, missed or planned rest. |
 | **Weight** | A few weigh-ins a week, shown against the path to your goal. Kilograms or pounds. |
 | **Sleep and recovery** | Optional. Off until you choose a source. |
@@ -62,7 +62,7 @@ You can switch at any time. Earlier weeks keep the rules they had.
 ## Decisions I'd point to
 
 **Estimates instead of exact amounts.**
-Every entry is an estimate, and the app says so by showing a likely range. Asking for grams would be more precise, but I wouldn't keep doing it.
+Every entry is an estimate, and the app says so by showing a likely range. Asking for grams would be more precise, but I wouldn't keep doing it. When an estimate looks off, I can open the entry and type the right number.
 
 **Unanswered days stay unanswered.**
 If I forget to say whether I trained, the day never turns into a missed session. Forgetting to log and not training are different things.
@@ -119,12 +119,10 @@ The real app runs as a private [Claude artifact](https://support.claude.com/en/a
 
 ## Known limits
 
-- Losing weight is new and has only been tested with invented data.
 - The starting numbers, such as the lowest automatic goal of 1,500 kcal, are general and don't suit everyone. They can be changed in `app/me.js`.
 - "Too fast" is 0.75 kg (1.7 lb) a week for everyone, whatever their size.
-- Calorie estimates can be well off, most of all for restaurant or shared food.
+- Calorie estimates can be well off, most of all for restaurant or shared food. If one looks wrong, you can correct it by hand.
 - Written recaps keep the weight unit they were written in.
-- Tested mainly in Chrome, at computer and phone width.
 
 ## Tests
 
