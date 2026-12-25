@@ -94,16 +94,9 @@ I chose prompts over building everything in because it keeps the app small. Ther
 
 ## Try it
 
-The [live demo](https://nishkarsh-shah.github.io/baseline/) has made-up data and three things to try, including switching between losing and gaining, kg and lb, and sleep sources.
+The [live demo](https://nishkarsh-shah.github.io/baseline/) has made-up data, so you can click around freely. Buttons above it switch the goal, the units and the sleep source.
 
-To run it on your own computer, download the repository and open `demo/index.html` in a browser. It uses 60 invented days and a short built-in list of food estimates. Add these to the end of the address:
-
-| | |
-|---|---|
-| `?lose` | Someone losing weight. The default is gaining. |
-| `?unit=lb` | Pounds |
-| `?sleep` | With sleep data. `?sleep=typed` shows hours only, `?sleep=watch` has no recovery score. |
-| `?lose&unit=lb&sleep&reset` | All of them, starting fresh. Add `reset` whenever you switch. |
+To run it on your own computer, download the repository and open `demo/index.html` in a browser.
 
 The real app runs as a private [Claude artifact](https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them), so it needs a Claude account. To set one up, open this folder in Claude Code and paste the **Set it up** prompt from [docs/prompts.md](docs/prompts.md).
 
