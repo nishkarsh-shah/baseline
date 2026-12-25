@@ -1,5 +1,5 @@
 /* Page tests. Open demo/index.html?whoop&desk&checks&reset, then run in the console:
-   await runAll(), await setupChecks(), await unitChecks(), await attack().  Each lists its problems; empty means it passed. */
+   await runAll(), await setupChecks(), await unitChecks(), await nightChecks(), await attack().  Each lists its problems; empty means it passed. */
 window.runAll=async()=>{const R=[],ok=(n,v)=>{if(!v)R.push('FAIL '+n)},w=ms=>new Promise(r=>setTimeout(r,ms)),q=(s,r=document)=>r.querySelector(s),qa=s=>[...document.querySelectorAll(s)];let N=0;const T=(n,v)=>{N++;ok(n,v)};
 const add=async t=>{const i=q('#eat');i.value=t;q('#food').requestSubmit();await w(700)};const today=DL.todayAt(Date.now());
 const row=o=>qa('.items .row').find(r=>r.textContent.includes(o)),of=t=>Object.entries(MOCK.data()).filter(([k,v])=>k.startsWith('foods/')&&v.t===t).map(([k,v])=>({id:k.slice(6),...v}));
@@ -80,3 +80,10 @@ window.loseChecks=async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),q=s=>do
  q('[data-act=plan][data-p=lose]').click();await w(400);T('back',App.M.target(today)===K0&&App.M.goal.kg===75);T('history the same',old.length>10);
  for(const v of ['today','week-'+DL.add(m,-7),'month-'+DL.addMonth(today.slice(0,7),-1)]){App.go(v);await w(300);const b=q('#view [data-act=write]');T('review on '+v,b||MOCK.data()['reviews/'+v]?.body||v==='today'&&DL.dow(today)<3);b?.click();await w(700);T('review fits losing on '+v,!/milk|gap|food was up|food rose/i.test(q('#view').innerText))}
  App.go('today');return {pages:N,problems:R,errors:ERR,size:innerWidth}};
+/* Nights from before the log began: every Month row opens the day and marks it in all rows, and no goal means no goal line. */
+window.nightChecks=async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),R=[],ok=(n,v)=>{if(!v)R.push(n)},now=DL.todayAt(Date.now());App.go('month');await w(400);
+ const rows=()=>[...document.querySelectorAll('.mr .cv svg')],n=DL.monthDays(now.slice(0,7)).length;let tried=0;
+ for(let day=1;day<=+now.slice(8);day++)for(let r=0;r<rows().length;r++){const s=rows()[r],b=s.getBoundingClientRect(),o={clientX:b.left+(day-.5)*b.width/n,clientY:b.top+30,bubbles:true,pointerType:'mouse'};
+  s.dispatchEvent(new PointerEvent('pointermove',o));const t=document.querySelector('.grp [data-read]').textContent;if(/no night/.test(t))break;ok('marked in every row '+day,document.querySelectorAll('.grp rect.cur[visibility=visible]').length===rows().length);
+  s.dispatchEvent(new PointerEvent('click',o));await w(60);tried++;ok(`row ${r+1} opens day ${day}`,location.hash==='#day-'+now.slice(0,8)+String(day).padStart(2,'0'));App.go('month');await w(60)}
+ App.go('today');await w(300);const j=document.querySelector('.jars');if(j?.classList.contains('nog'))ok('no goal line without a goal',getComputedStyle(j,'::after').display==='none');return {tried,problems:R}};
