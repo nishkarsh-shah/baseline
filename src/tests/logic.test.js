@@ -1,4 +1,4 @@
-// The rules, tested without a page.  Run: node --test tests/*.test.js
+// The rules, tested without a page.  Run: node --test src/tests/*.test.js
 const test=require('node:test'),A=require('node:assert/strict');
 global.ME={goal:{kg:70,by:'2027-06-30'},startKg:64,proteinMin:75,sessions:3,maxKcal:3200,presets:[]};
 const D=require('../app/logic.js');

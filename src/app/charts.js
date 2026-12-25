@@ -21,11 +21,14 @@ const nothing=(el,t)=>{el.innerHTML=`<div class="none-yet"><p>${t}</p></div>`};
 const span=(v,min,pad=0)=>{let lo=Math.min(...v),hi=Math.max(...v);if(hi-lo<min){const m=(hi+lo)/2;lo=m-min/2;hi=m+min/2}const p=(hi-lo)*pad;return [lo-p,hi+p]};
 /* Follow the pointer over days. A mouse click opens the day; on a phone the first tap reads it and the line above opens it. */
 const to=k=>k.startsWith('week-')?k:'day-'+k;
-function pick(el,s,n,x0,st,h,say,key,tap){
+/* A day opens once the log has begun, and before that if there is a night to show. */
+const canOpen=(M,d)=>d>M.today||d<M.start&&['s','r','h','b'].every(q=>M.get(d)[q]==null)?null:d;
+/* all: charts that share the same days, so the marked day runs through every one of them. */
+function pick(el,s,n,x0,st,h,say,key,tap,all){
  const read=el.closest('section,.pane')?.querySelector('[data-read]'),rest=read?.dataset.rest||'',c=document.createElementNS('http://www.w3.org/2000/svg','rect');
- c.setAttribute('width',st);c.setAttribute('height',h);c.setAttribute('rx',4);c.setAttribute('fill','rgba(255,255,255,.1)');c.setAttribute('visibility','hidden');s.prepend(c);
- const clear=()=>{c.setAttribute('visibility','hidden');if(read){read.textContent=rest;read.disabled=true;delete read.dataset.go}};
- const at=e=>{const i=Math.floor((e.clientX-s.getBoundingClientRect().left-x0)/st);if(i<0||i>=n){return -1}c.setAttribute('x',x0+i*st);c.setAttribute('visibility','visible');if(read){read.textContent=say(i)+(key(i)?' ›':'');read.disabled=!key(i);if(key(i))read.dataset.go=to(key(i));else delete read.dataset.go}return i};
+ c.setAttribute('width',st);c.setAttribute('height',h);c.setAttribute('rx',4);c.setAttribute('fill','rgba(255,255,255,.1)');c.setAttribute('visibility','hidden');c.setAttribute('class','cur');s.prepend(c);const marks=()=>all?[...all.querySelectorAll('rect.cur')]:[c];
+ const clear=()=>{marks().forEach(c=>c.setAttribute('visibility','hidden'));if(read){read.textContent=rest;read.disabled=true;delete read.dataset.go}};
+ const at=e=>{const i=Math.floor((e.clientX-s.getBoundingClientRect().left-x0)/st);if(i<0||i>=n){return -1}marks().forEach(c=>{c.setAttribute('x',x0+i*st);c.setAttribute('visibility','visible')});if(read){read.textContent=say(i)+(key(i)?' ›':'');read.disabled=!key(i);if(key(i))read.dataset.go=to(key(i));else delete read.dataset.go}return i};
  s.style.cursor='pointer';s.onpointermove=e=>{if(e.pointerType==='mouse'&&at(e)<0)clear()};s.onpointerleave=e=>{if(e.pointerType==='mouse')clear()};
  s.onclick=e=>{const i=at(e);if(i>=0&&(tap||e.pointerType!=='touch')&&key(i))App.go(to(key(i)))};clear()}
 
@@ -58,20 +61,25 @@ function weight(el,M){
  pick(el,s,days.length,L-st/2,st,B,i=>m.has(days[i])?`${D.short(days[i])}: ${D.rd(m.get(days[i]).kg).toFixed(1)} ${u}`:D.short(days[i])+': no weigh-in',i=>m.has(days[i])?days[i]:null)}
 
 /* Dates under a chart: every seventh day back from today, or closer when there are few days. */
-const dates=(ds,x,H,R,today)=>{const t=ds.indexOf(today),s=ds.length<=10?(R<420?2:1):7;return ds.map((d,i)=>(t-i)%s?'':txt(Math.max(20,Math.min(R-16,x(i))),H-6,i===t?'Today':D.short(d),'middle',i===t?'fill:var(--mark)':'')).join('')};
+const dates=(ds,x,H,R,today)=>{const t=ds.indexOf(today),s=ds.length<=10?(R<420?2:1):7;return ds.map((d,i)=>(t-i)%s?'':txt(Math.max(20,Math.min(R-16,x(i))),H-6,i===t?'Today':D.short(d),'middle',i===t?'fill:var(--mark)':d>today?'opacity:.5':'')).join('')};
 
-/* Which way is eating going, and is it reaching the goal? Days are quiet, the 7-day average is the message. */
-function food(el,M){
- const W=el.clientWidth;if(!W)return;const from=D.add(M.today,-29)>M.start?D.add(M.today,-29):M.start,to=D.add(from,6)>M.today?D.add(from,6):M.today,ds=D.range(from,to),n=ds.length,R=W-46,st=R/n,bw=Math.max(3,Math.min(44,st-(W<560?3:7))),x=i=>(i+.5)*st,v=ds.map(M.get),h0=24,h1=184,h2=84,g=50;
- if(!v.some(q=>q.k!=null))return nothing(el,'Nothing logged in the last 30 days');
- const tg=ds.map(M.target),last=M.target(M.today),mk=Math.max(1800,...v.map(q=>q.k||0),...tg.map(q=>q||0))*1.04,mp=Math.max(D.MIN_P,...v.map(q=>q.p||0))*1.06,y1=q=>h1-q/mk*(h1-h0-6),b2=h1+g+h2,y2=q=>b2-q/mp*(h2-6);
- const avg=q=>{let s=[],o='';const end=()=>{if(s.length>1)o+=line(s,1,7).replace('rgba(255,255,255,1)','#1f2023')+line(s,1,2.6);s=[]};ds.forEach((d,i)=>{if(d>=M.today)return;const z=D.range(D.add(d,-6),d).map(k=>M.get(k)[q]).filter(k=>k!=null);z.length<4?end():s.push([x(i),(q==='k'?y1:y2)(D.mean(z))])});end();return o};
- let o=txt(0,13,'Calories','start','fill:var(--ink)')+txt(0,h1+g-12,'Protein','start','fill:var(--ink)');
- v.forEach((q,i)=>{if(ds[i]>M.today)return;const X=x(i)-bw/2,now=ds[i]===M.today;if(q.k==null){o+=box(X,h1-2,bw,2,NONE)+box(X,b2-2,bw,2,NONE);return}
-  const a=Math.max(3,h1-y1(q.k)),b=Math.max(3,b2-y2(q.p));o+=box(X,h1-a,bw,a,M.met(ds[i])?GO:now?NOW:OFF)+box(X,b2-b,bw,b,q.p>=D.MIN_P?GO:now?NOW:OFF)});
- let a=0;tg.forEach((q,i)=>{if(i===n-1||tg[i+1]!==q){if(q)o+=dots(x(a)-st/2+2,x(i)+st/2-2,y1(q));a=i+1}});
- o+=dots(0,R,y2(D.MIN_P))+avg('k')+avg('p');if(last)o+=txt(W,y1(last)+4,f(last),'end');o+=txt(W,y2(D.MIN_P)+4,D.MIN_P+' g','end')+dates(ds,x,b2+26,R,M.today);
- pick(el,svg(el,W,b2+26,`Calories and protein by day with the 7-day average. ${D.plain(D.foodLead(M))}`,o),n,0,st,b2,i=>ds[i]>M.today?'':dayLine(M,ds[i],W<520),i=>ds[i]<M.start||ds[i]>M.today?null:ds[i])}
+/* The 7-day average, as unbroken runs. It needs 4 logged days in the week behind it. */
+const avg7=(M,ds,q)=>{const r=[];let s=[];ds.forEach((d,i)=>{const z=d<M.today?D.range(D.add(d,-6),d).map(k=>M.get(k)[q]).filter(k=>k!=null):[];if(z.length>3)s.push([i,D.mean(z)]);else if(s.length){r.push(s);s=[]}});if(s.length)r.push(s);return r.filter(a=>a.length>1)};
+/* The days on the food page: the last 30, or since the start. Never fewer than a week, so a new log is not one wide bar. */
+const foodDays=M=>{const a=D.add(M.today,-29),from=a>M.start?a:M.start,w=D.add(from,6);return D.range(from,w>M.today?w:M.today)};
+/* Food by day, one measure per row. Bars stand on a line, against a labeled scale. With few days each bar carries its number,
+   with many the 7-day average is the message. */
+function food(el,M,arg){
+ const [q,last]=arg.split(':'),W=el.clientWidth;if(!W)return;const K=q==='k',ds=foodDays(M),n=ds.length,R=W-46,st=R/n,bw=Math.max(3,Math.min(44,st-(st>=40?12:W<560?3:7))),x=i=>(i+.5)*st,v=ds.map(d=>M.get(d)[q]),T=22,h=K?132:84,B=T+h,H=B+(last?28:6);
+ const tg=ds.map(d=>K?M.target(d):D.MIN_P),g=K?M.target(M.today):D.MIN_P,hi=Math.max(K?2200:100,...v.map(z=>z||0),...tg.map(z=>z||0)),y=z=>B-z/hi*h,num=st>=40;let o='';
+ if(K)for(let z=1000;z<hi;z+=1000)if(!g||Math.abs(y(z)-y(g))>16)o+=`<line x1="0" x2="${R}" y1="${y(z)}" y2="${y(z)}" stroke="rgba(255,255,255,.07)"/>`+txt(W,y(z)+4,f(z),'end');
+ v.forEach((z,i)=>{if(z==null)return;const b=Math.max(3,B-y(z)),X=x(i)-bw/2,c=Math.min(num?8:4,b,bw/2);o+=`<path d="M${X} ${B}V${B-b+c}Q${X} ${B-b} ${X+c} ${B-b}H${X+bw-c}Q${X+bw} ${B-b} ${X+bw} ${B-b+c}V${B}Z" fill="${(K?M.met(ds[i]):z>=D.MIN_P)?GO:ds[i]===M.today?NOW:OFF}"/>`});
+ o+=`<line x1="0" x2="${R}" y1="${B}" y2="${B}" stroke="rgba(255,255,255,.22)"/>`;
+ let a=0;tg.forEach((z,i)=>{if(i===n-1||tg[i+1]!==z){if(z)o+=dots(a*st+2,(i+1)*st-2,y(z));a=i+1}});if(g)o+=txt(W,y(g)+4,f(g)+(K?'':' g'),'end','fill:var(--ink)');
+ avg7(M,ds,q).forEach(r=>{const s=r.map(([i,z])=>[x(i),y(z)]);o+=line(s,1,7).replace('rgba(255,255,255,1)','#1f2023')+line(s,1,2.6)});
+ if(num)v.forEach((z,i)=>{if(ds[i]>M.today)return;if(z==null){o+=txt(x(i),B-8,'–','middle');return}const t=tg[i]?y(tg[i]):null;let Y=Math.min(B-3,y(z))-7;if(t!=null&&t>Y-14&&t<Y+4)Y=t-7;o+=txt(x(i),Y,K?f(z):Math.round(z)+' g','middle','fill:var(--ink);font-weight:600')});
+ if(last)o+=dates(ds,x,H,R,M.today);
+ pick(el,svg(el,W,H,`${K?'Calories':'Protein'} by day. ${D.plain(D.foodLead(M))}`,o),n,0,st,last?H:B,i=>ds[i]>M.today?D.short(ds[i])+': still to come':dayLine(M,ds[i],W<520),i=>ds[i]<M.start||ds[i]>M.today?null:ds[i],0,el.closest('.grp'))}
 
 /* One line through every night. Where it leaves the usual range (u) the gap is filled: green on the good side, white on the other.
    Missing nights are bridged by a faint dotted line, so the line never pretends to know them. */
@@ -104,6 +112,8 @@ function sleep(el,M,q){
  pick(el,svg(el,W,H,`${MET[q][0]} for 30 nights`,o),n,0,st,B,i=>`${D.short(ds[i])}: ${v[i]==null?'no data':q==='s'?D.hm(v[i]):D.rd(v[i],MET[q][2])+' '+MET[q][1]}`,i=>ds[i]<M.start&&v[i]==null?null:ds[i])}
 
 
+/* One night in words, for the line above the Month rows */
+const nightLine=(M,d,nar)=>{const x=M.get(d),t=D.WDL[D.dow(d)].slice(0,3)+' '+D.short(d),v=[x.s==null?'':D.hm(x.s)+(nar?'':' sleep'),x.r==null?'':Math.round(x.r)+(nar?'%':'% recovery'),x.h==null||nar?'':'HRV '+Math.round(x.h)+' ms',x.b==null||nar?'':Math.round(x.b)+' bpm'].filter(Boolean);return t+': '+(v.join(', ')||(d>M.today?'still to come':'no night recorded'))};
 /* The month, one measure per row. Every row shares the same days and week lines, so days line up from section to section. */
 function month(el,M,arg){
  const [q,m,last]=arg.split(':'),W=el.clientWidth;if(!W)return;const J=D.monthDays(m).map(d=>({...M.get(d),d,st:M.st(d)})),N=J.length,nar=W<520,st=W/N,x=i=>(i+.5)*st,bw=Math.min(16,Math.max(4,st-(nar?3:7))),h=52,T=8,B=T+h,H=B+(last?26:8),val=J.map(v=>v[q]),ok=val.filter(v=>v!=null),now=J.findIndex(v=>v.d===M.today);let o='';
@@ -113,8 +123,11 @@ function month(el,M,arg){
  if(q==='r')o+=bars(100,v=>tint('r',v.r));
  if(q==='h'||q==='b'){const u=D.usualNight(M,q,D.add(J[N-1].d<M.today?J[N-1].d:M.today,1)),[lo,hi]=span(ok.concat(u?[u.m-u.sd,u.m+u.sd]:[]),q==='h'?8:5),Y=z=>B-4-(z-lo)/(hi-lo)*(h-8);
   if(u)o+=`<rect x="0" width="${W}" y="${Y(u.m+u.sd)}" height="${Math.max(2,Y(u.m-u.sd)-Y(u.m+u.sd))}" rx="6" fill="rgba(255,255,255,.08)"/>`;o+=nights(J.map((v,i)=>[x(i),v[q]]),u,Y,q,nar?1.6:2)}
- if(last)o+=[0,7,14,21,28].filter(i=>i<N&&!(now>=0&&Math.abs(i-now)<(nar?4:2))).map(i=>txt(x(i),H-4,i+1,'middle')).join('')+(now>=0?txt(x(now),H-4,now+1,'middle','fill:var(--mark)'):'');
- pick(el,svg(el,W,H,{s:'Sleep',r:'Recovery',h:'HRV',b:'Resting heart rate'}[q]+' for each day of the month',o),N,0,st,B,i=>dayLine(M,J[i].d,nar),i=>J[i].d>M.today||J[i].d<M.start?null:J[i].d)}
+ /* Weeks start on Monday, marked by the same faint line in every row. Dates: every day where there is room, else the first of each week. */
+ const all=st>=17,wk=J.map((v,i)=>i&&!D.dow(v.d)?i:0).filter(Boolean),near=i=>!all&&now>=0&&i!==now&&Math.abs(i-now)<2;
+ o=wk.map(i=>`<line x1="${(i*st).toFixed(1)}" x2="${(i*st).toFixed(1)}" y1="0" y2="${B+(last?4:8)}" stroke="rgba(255,255,255,.1)"/>`).join('')+o;
+ if(last)o+=J.map((v,i)=>!(all||!i||i===now||wk.includes(i))||near(i)?'':txt(x(i),H-5,i+1,'middle',i===now?'fill:var(--mark);font-weight:600':v.d>M.today?'opacity:.5':'')).join('');
+ pick(el,svg(el,W,H,{s:'Sleep',r:'Recovery',h:'HRV',b:'Resting heart rate'}[q]+' for each day of the month',o),N,0,st,last?H:B,i=>nightLine(M,J[i].d,nar),i=>canOpen(M,J[i].d),0,el.closest('.grp'))}
 
 /* Month, food: the average day of each week, so a change shows as bars that climb or fall. A bar opens its week. */
 function mfood(el,M,m){
@@ -158,11 +171,11 @@ function wfood(el,M,arg){
 function wsleep(el,M,m){
  const W=el.clientWidth,H=Math.max(190,Math.min(320,el.clientHeight));if(!W)return;const ds=D.range(m,D.add(m,6)),v=ds.map(d=>M.get(d).s),ok=v.filter(z=>z!=null);if(!ok.length)return nothing(el,'No nights yet this week');
  const L=30,st=(W-L)/7,x=i=>L+(i+.5)*st,T=8,B=H-26,hi=Math.max(9,...ok),bw=Math.min(42,st-6),h=z=>Math.max(4,z/hi*(B-T));
- pick(el,svg(el,W,H,'Hours of sleep each night, with a line at 7 hours',ds.map((d,i)=>{const z=v[i];if(z==null)return d<=M.today&&d>=M.start?box(x(i)-bw/2,B-2,bw,2,NONE):'';const a=h(z),low=a<48;return box(x(i)-bw/2,B-a,bw,a,tint('s',z))+D.hm(z).split(' ').map((t,k)=>txt(x(i),(low?B-a-20:B-22)+k*14,t,'middle',`fill:${!low&&z>=SLEEP?'#141517':'#fff'}`+(k?'':';font-weight:600'))).join('')}).join('')+dots(L,W,B-h(SLEEP))+txt(0,B-h(SLEEP)+4,'7 h')+wkAxis(M,ds,x,H)),7,L,st,H-20,()=>'',i=>ds[i]>M.today||ds[i]<M.start?null:ds[i],1)}
+ pick(el,svg(el,W,H,'Hours of sleep each night, with a line at 7 hours',ds.map((d,i)=>{const z=v[i];if(z==null)return d<=M.today&&d>=M.start?box(x(i)-bw/2,B-2,bw,2,NONE):'';const a=h(z),low=a<48;return box(x(i)-bw/2,B-a,bw,a,tint('s',z))+D.hm(z).split(' ').map((t,k)=>txt(x(i),(low?B-a-20:B-22)+k*14,t,'middle',`fill:${!low&&z>=SLEEP?'#141517':'#fff'}`+(k?'':';font-weight:600'))).join('')}).join('')+dots(L,W,B-h(SLEEP))+txt(0,B-h(SLEEP)+4,'7 h')+wkAxis(M,ds,x,H)),7,L,st,H-20,()=>'',i=>canOpen(M,ds[i]),1)}
 /* Week, recovery: each morning sits in the high, medium or low zone */
 function wrec(el,M,m){
  const W=el.clientWidth,H=Math.max(190,Math.min(320,el.clientHeight));if(!W)return;const ds=D.range(m,D.add(m,6)),v=ds.map(d=>M.get(d).r);if(!v.some(z=>z!=null))return nothing(el,'No mornings yet this week');
  const L=0,st=W/7,x=i=>(i+.5)*st,T=0,B=H-24,rr=Math.min(17,st/2-3),y=z=>B-rr-3-z/100*(B-T-2*rr-6),zone=(a,b,c)=>`<rect x="0" width="${W}" y="${a===0?y(b):b===100?T:y(b)}" height="${(a===0?B:y(a))-(b===100?T:y(b))-3}" rx="10" fill="${c}" opacity=".13"/>`;let s=[],ln='';const e=()=>{ln+=line(s,.3,2);s=[]};v.forEach((z,i)=>z==null?e():s.push([x(i),y(z)]));e();
- pick(el,svg(el,W,H,'Recovery each morning in its zone',zone(67,100,GO)+zone(34,67,MID)+zone(0,34,LOW)+ln+v.map((z,i)=>z==null?'':`<circle cx="${x(i)}" cy="${y(z)}" r="${rr}" fill="${tint('r',z)}"/>`+txt(x(i),y(z)+4.5,Math.round(z),'middle',`font-weight:600;fill:${z>=34?'#141517':'#fff'}`)).join('')+wkAxis(M,ds,x,H)),7,L,st,H-20,()=>'',i=>ds[i]>M.today||ds[i]<M.start?null:ds[i],1)}
-return {day,mini,weight,food,sleep,month,mfood,wfood,wsleep,wrec,dayLine,MET,tint,SLEEP}
+ pick(el,svg(el,W,H,'Recovery each morning in its zone',zone(67,100,GO)+zone(34,67,MID)+zone(0,34,LOW)+ln+v.map((z,i)=>z==null?'':`<circle cx="${x(i)}" cy="${y(z)}" r="${rr}" fill="${tint('r',z)}"/>`+txt(x(i),y(z)+4.5,Math.round(z),'middle',`font-weight:600;fill:${z>=34?'#141517':'#fff'}`)).join('')+wkAxis(M,ds,x,H)),7,L,st,H-20,()=>'',i=>canOpen(M,ds[i]),1)}
+return {avg7,foodDays,day,mini,weight,food,sleep,month,mfood,wfood,wsleep,wrec,dayLine,MET,tint,SLEEP}
 })();

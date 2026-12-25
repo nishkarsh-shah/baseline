@@ -1,11 +1,11 @@
 /* The prompts that turn this standard version into someone's own. The Customize page shows them, and
-   docs/prompts.md is made from this file (node docs/make-prompts.js), so there is only one copy to edit. */
+   docs/prompts.md is made from this file (node src/make-prompts.js), so there is only one copy to edit. */
 const PROMPTS=[
 {id:'start',g:'',n:'Set it up',s:'Puts the standard version in your own Claude account.',p:
 `Set up BaseLine for me from this folder.
 
 1. Read README.md and all the code first. Tell me in plain words what the app can access and where my data is kept.
-2. Create a new private artifact called "BaseLine" from the files in app/, leaving out app/addons/. Declare only these capabilities:
+2. Create a new private artifact called "BaseLine" from the files in src/app/, leaving out src/app/addons/. Declare only these capabilities:
    {"db":{"rules":[{"path":"","read":"owner","write":"owner"}]},"sample":{},"downloads":{}}
 3. Compare the SHA-256 of every uploaded file with the local one, then give me the link.`},
 
@@ -20,15 +20,15 @@ const PROMPTS=[
 `I want sleep, HRV and resting heart rate from my Apple Watch in my BaseLine app.
 
 - First check what is possible today without a paid service: for example an iPhone Shortcut that saves Health data to a file, which the BaseLine Mac app then reads. Show me a short plan with the pros and cons, and wait for my OK.
-- Build it as one new file that defines Source(api), like app/addons/whoop/whoop.js, and save every night through saveNights.
+- Build it as one new file that defines Source(api), like src/app/addons/whoop/whoop.js, and save every night through saveNights.
 - Apple has no recovery score. Leave recovery out instead of making one up. The app hides it by itself when it was never saved.
 - My health data may only go to my own devices and my private artifact.`},
 
-{id:'whoop',g:'Sleep and recovery',n:'WHOOP',s:'Syncs by itself through a Mac. The code is already in app/addons/whoop.',p:
-`Connect my WHOOP to my BaseLine app with the add-on in app/addons/whoop. It needs a Mac and an active WHOOP membership, so ask me about both first.
+{id:'whoop',g:'Sleep and recovery',n:'WHOOP',s:'Syncs by itself through a Mac. The code is already in src/app/addons/whoop.',p:
+`Connect my WHOOP to my BaseLine app with the add-on in src/app/addons/whoop. It needs a Mac and an active WHOOP membership, so ask me about both first.
 
 1. Read whoop.py and whoop.js. Tell me what they can access. The page needs full access to my Mac to run the script, so wait for my OK.
-2. Copy whoop.js into app/ and load it in index.html before app.js. Add this line to the head: <script type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access"]}</script>
+2. Copy whoop.js into src/app/ and load it in index.html before app.js. Add this line to the head: <script type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access"]}</script>
 3. Copy whoop.py to ~/Library/Application Support/BaseLine/. Set the folder to 700 and the file to 400, and check that its SHA-256 equals PIN in whoop.js.
 4. Add the "desktop" capability to my artifact.
 5. Walk me through making my own app on developer-dashboard.whoop.com, one step at a time. Redirect address: http://localhost:8765/callback. Scopes: read:recovery, read:sleep, read:workout, and offline if it is listed.
@@ -39,7 +39,7 @@ const PROMPTS=[
 `I want sleep and recovery from my [device name] in my BaseLine app.
 
 - First look up the maker's current official ways to get my own data: an API, or a file export. Don't use unofficial logins or scraping. Show me a short plan with the pros and cons, and wait for my OK.
-- Build it as one new file that defines Source(api), like app/addons/whoop/whoop.js, and save every night through saveNights.
+- Build it as one new file that defines Source(api), like src/app/addons/whoop/whoop.js, and save every night through saveNights.
 - Leave out any number the device doesn't measure instead of making one up.
 - Keys and passwords stay in my computer's own password store, never in the code or this chat.`},
 
@@ -51,7 +51,7 @@ const PROMPTS=[
 - Keep any nights that are already saved, so I can bring it back later.`},
 
 {id:'me',g:'Make it yours',n:'My food and routine',s:'Better estimates, and goals that fit you.',p:
-`Fill in app/me.js of my BaseLine app. Ask me these in one message, then use my answers:
+`Fill in src/app/me.js of my BaseLine app. Ask me these in one message, then use my answers:
 
 1. If I want to lose or gain weight, my weight now, my goal weight and the date I want to reach it.
 2. What I eat and don't eat, and any allergies.
@@ -69,7 +69,7 @@ Pick a sensible minKcal and maxKcal for my size and tell me why. If my goal look
 - Keep the calorie goal near my own average, and move it by at most 100 when the weekly weight average drifts by more than 1 kg.
 - Green means within 150 of the goal, above or below. Eating far too little never counts as a success.
 - Follow planAt, meets, targets and path in logic.js, and check every place that uses M.lose.
-- Add tests for the new rules to tests/logic.test.js.`},
+- Add tests for the new rules to src/tests/logic.test.js.`},
 
 {id:'look',g:'Make it yours',n:'A new look',s:'Colors and background.',p:
 `Change the look of my BaseLine app to [describe it, or attach a picture].
@@ -81,6 +81,6 @@ Pick a sensible minKcal and maxKcal for my size and tell me why. If my goal look
 /* Added to every change, so each prompt stays short and still ends in a checked app. */
 const PROMPT_END=`
 
-For every change: read docs/how-it-works.md first, change only what this needs, and run "node --test tests/*.test.js". Then update my private BaseLine artifact, never a shared one, and tell me what you couldn't check.`;
+For every change: read docs/how-it-works.md first, change only what this needs, and run "node --test src/tests/*.test.js". Then update my private BaseLine artifact, never a shared one, and tell me what you couldn't check.`;
 const promptText=x=>x.p+(x.g?PROMPT_END:'');
 if(typeof module!=='undefined')module.exports={PROMPTS,promptText};
