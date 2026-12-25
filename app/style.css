@@ -294,3 +294,8 @@ summary{user-select:none;-webkit-user-select:none;border-radius:10px}
 .stack.half2{grid-column:span 2;grid-template-columns:1fr 1fr;grid-template-rows:auto}
 @container (max-width:1000px){.stack.half2{grid-column:auto;grid-template-columns:minmax(0,1fr)}}
 .wgrid>.two0:has(>:only-child){grid-template-columns:minmax(0,1fr)}
+/* Result under a number, before its bar */
+.jars.nog::after{display:none}
+.vl{color:var(--ink2)}.vd{font-weight:600;color:var(--ink)}.vd.g{color:#45aaff}.vd.l{color:#ff6b5e}
+.slp .three{align-items:stretch}.slp .three .m{display:flex;flex-direction:column}.slp .three .vl{margin:6px 0 14px}.slp .three .gz{margin-top:auto;margin-bottom:26px}
+.mrow .gz{margin-top:8px}
