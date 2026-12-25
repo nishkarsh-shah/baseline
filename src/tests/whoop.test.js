@@ -1,4 +1,4 @@
-// The WHOOP add-on when the app's window is hidden.  Run: node --test tests/*.test.js
+// The WHOOP add-on when the app's window is hidden.  Run: node --test src/tests/*.test.js
 const test=require('node:test'),A=require('node:assert/strict'),fs=require('fs'),path=require('path');
 const Source=new Function(fs.readFileSync(path.join(__dirname,'../app/addons/whoop/whoop.js'),'utf8')+';return Source')();
 /* fails: how many runs are refused before one works. */

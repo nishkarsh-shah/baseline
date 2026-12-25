@@ -1,4 +1,4 @@
-/* Page tests. Open demo/index.html?whoop&desk&checks&reset, then run in the console:
+/* Page tests. Open src/demo/index.html?whoop&desk&checks&reset, then run in the console:
    await runAll(), await setupChecks(), await unitChecks(), await nightChecks(), await attack().  Each lists its problems; empty means it passed. */
 window.runAll=async()=>{const R=[],ok=(n,v)=>{if(!v)R.push('FAIL '+n)},w=ms=>new Promise(r=>setTimeout(r,ms)),q=(s,r=document)=>r.querySelector(s),qa=s=>[...document.querySelectorAll(s)];let N=0;const T=(n,v)=>{N++;ok(n,v)};
 const add=async t=>{const i=q('#eat');i.value=t;q('#food').requestSubmit();await w(700)};const today=DL.todayAt(Date.now());

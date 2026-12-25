@@ -4,17 +4,17 @@ Plain HTML, CSS and JavaScript. No framework, no build step, no packages.
 
 | File | What it holds |
 |---|---|
-| `app/logic.js` | All rules: days, goals, trends, sentences. No page code, so Node can test it. |
-| `app/app.js` | Screens and actions |
-| `app/charts.js` | Charts, drawn as SVG |
-| `app/store.js` | Saving and syncing |
-| `app/prompts.js` | The prompts on the Customize page |
-| `app/me.js` | Optional details about the person. Blank here. |
-| `app/addons/` | Optional device add-ons. Not loaded by default. |
-| `demo/` | A stand-in for Claude with invented data |
-| `tools/make-prompts.js` | Writes `docs/prompts.md` from `app/prompts.js` |
+| `src/app/logic.js` | All rules: days, goals, trends, sentences. No page code, so Node can test it. |
+| `src/app/app.js` | Screens and actions |
+| `src/app/charts.js` | Charts, drawn as SVG |
+| `src/app/store.js` | Saving and syncing |
+| `src/app/prompts.js` | The prompts on the Customize page |
+| `src/app/me.js` | Optional details about the person. Blank here. |
+| `src/app/addons/` | Optional device add-ons. Not loaded by default. |
+| `src/demo/` | A stand-in for Claude with invented data |
+| `src/make-prompts.js` | Writes `docs/prompts.md` from `src/app/prompts.js` |
 
-The web page around the live demo is on the `gh-pages` branch, with a copy of `app/` and `demo/`.
+The web page around the live demo is on the `gh-pages` branch, with a copy of `src/app/` and `src/demo/`.
 
 ## Saving
 
@@ -72,4 +72,4 @@ function Source({Store, D, saveNights, changed}) {
 
 - The standard app runs nothing on the computer and asks for no access to it.
 - What is typed, saved or received is escaped before it is shown. A second filter then removes any element or attribute that could run code or load something.
-- An add-on for a device may need more access. The one included explains what it uses in [its own notes](../app/addons/whoop/README.md).
+- An add-on for a device may need more access. The one included explains what it uses in [its own notes](../src/app/addons/whoop/README.md).

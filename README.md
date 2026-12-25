@@ -85,7 +85,7 @@ This version has no diet, device or personal goal in it. For bigger changes, the
 | Where sleep data comes from | What you get |
 |---|---|
 | You type it in | A prompt that adds it |
-| A watch, ring or band | A prompt that plans it with you first. One add-on is [already written](app/addons/whoop). |
+| A watch, ring or band | A prompt that plans it with you first. One add-on is [already written](src/app/addons/whoop). |
 | Nowhere | A prompt that removes the section |
 
 Claude still has to build what a prompt asks for, so expect to check the result. All of them are in [docs/prompts.md](docs/prompts.md).
@@ -96,13 +96,13 @@ I chose prompts over building everything in because it keeps the app small. Ther
 
 The [live demo](https://nishkarsh-shah.github.io/baseline/) has made-up data, so you can click around freely. Buttons above it switch the goal, the units and the sleep source.
 
-To run it on your own computer, download the repository and open `demo/index.html` in a browser.
+To run it on your own computer, download the repository and open `src/demo/index.html` in a browser.
 
 The real app runs as a private [Claude artifact](https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them), so it needs a Claude account. To set one up, open this folder in Claude Code and paste the **Set it up** prompt from [docs/prompts.md](docs/prompts.md).
 
 ## Known limits
 
-- The starting numbers, such as the lowest automatic goal of 1,500 kcal, are general and don't suit everyone. They can be changed in `app/me.js`.
+- The starting numbers, such as the lowest automatic goal of 1,500 kcal, are general and don't suit everyone. They can be changed in `src/app/me.js`.
 - "Too fast" is 0.75 kg (1.7 lb) a week for everyone, whatever their size.
 - Calorie estimates can be well off, most of all for restaurant or shared food. If one looks wrong, you can correct it by hand.
 - Written recaps keep the weight unit they were written in.
@@ -110,10 +110,10 @@ The real app runs as a private [Claude artifact](https://support.claude.com/en/a
 ## Tests
 
 ```bash
-node --test tests/*.test.js
+node --test src/tests/*.test.js
 ```
 
-Needs Node 22 or newer. They cover the rules. The page tests are started by hand, see the top of [tests/page-checks.js](tests/page-checks.js).
+Needs Node 22 or newer. They cover the rules. The page tests are started by hand, see the top of [src/tests/page-checks.js](src/tests/page-checks.js).
 
 ## License
 
