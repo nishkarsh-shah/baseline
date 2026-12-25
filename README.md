@@ -7,6 +7,8 @@
 **A private daily log for food, training, weight and sleep.**<br>
 You write what you ate in plain words. Claude estimates the calories and protein.
 
+**[Open the live demo](https://nishkarsh-shah.github.io/baseline/)**
+
 <img src="docs/images/intro.jpg" width="720" alt="The intro page: what you do each day, what happens automatically, and a choice between losing and gaining weight">
 
 <sub>All screenshots show invented data.</sub>
@@ -59,23 +61,11 @@ You can switch at any time. Earlier weeks keep the rules they had.
 
 ## Decisions I'd point to
 
-**Estimates instead of exact amounts.**
-Every entry is an estimate, and the app says so by showing a likely range. Asking for grams would be more precise, but I wouldn't keep doing it. When an estimate looks off, I can open the entry and type the right number.
+- **Estimates instead of exact amounts.** Asking for grams would be more precise, but I wouldn't keep doing it. Every entry shows a likely range, and I can type the right number when one looks off.
+- **Unanswered days stay unanswered.** "Missed" is something I choose. If I just forget to log, the day stays open and I can answer it later.
+- **Eating too little never counts as a good day.** When losing weight, a day far under the goal is not green, and the goal rises again if weight falls too fast.
 
-**Unanswered days stay unanswered.**
-"Missed" is something I choose, for a day I meant to train and didn't. If I just forget to log, the day stays open, and I can go back and answer it later.
-
-**Eating too little never counts as a good day.**
-When losing weight, a day far under the goal is not green, and Claude is told never to suggest skipping meals. The goal also rises again if weight falls too fast.
-
-**A new goal only counts from that week on.**
-This goes for the calorie goal, the gym goal and the plan. Earlier weeks are still judged by what I was aiming for then.
-
-**Colors that work with red-green color blindness.**
-The green, yellow and red were picked so they stay apart, and checked in simulations. Goal lines, rings and labels back them up.
-
-**No pep talk.**
-Claude is told to write recaps in plain sentences, use only the numbers in the log, and say when there is too little data.
+The rest are in [docs/decisions.md](docs/decisions.md).
 
 ## Make it your own
 
@@ -104,16 +94,9 @@ I chose prompts over building everything in because it keeps the app small. Ther
 
 ## Try it
 
-**[Open the live demo](https://nishkarsh-shah.github.io/baseline/)**. It has made-up data and three things to try, including switching between losing and gaining, kg and lb, and sleep sources.
+The [live demo](https://nishkarsh-shah.github.io/baseline/) has made-up data, so you can click around freely. Buttons above it switch the goal, the units and the sleep source.
 
-To run it on your own computer, download the repository and open `demo/index.html` in a browser. It uses 60 invented days and a short built-in list of food estimates. Add these to the end of the address:
-
-| | |
-|---|---|
-| `?lose` | Someone losing weight. The default is gaining. |
-| `?unit=lb` | Pounds |
-| `?sleep` | With sleep data. `?sleep=typed` shows hours only, `?sleep=watch` has no recovery score. |
-| `?lose&unit=lb&sleep&reset` | All of them, starting fresh. Add `reset` whenever you switch. |
+To run it on your own computer, download the repository and open `demo/index.html` in a browser.
 
 The real app runs as a private [Claude artifact](https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them), so it needs a Claude account. To set one up, open this folder in Claude Code and paste the **Set it up** prompt from [docs/prompts.md](docs/prompts.md).
 
@@ -131,6 +114,10 @@ node --test tests/*.test.js
 ```
 
 Needs Node 22 or newer. They cover the rules. The page tests are started by hand, see the top of [tests/page-checks.js](tests/page-checks.js).
+
+## License
+
+[MIT](LICENSE)
 
 ---
 

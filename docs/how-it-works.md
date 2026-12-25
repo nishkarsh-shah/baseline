@@ -12,7 +12,7 @@ Plain HTML, CSS and JavaScript. No framework, no build step, no packages.
 | `app/me.js` | Optional details about the person. Blank here. |
 | `app/addons/` | Optional device add-ons. Not loaded by default. |
 | `demo/` | A stand-in for Claude with invented data |
-| `docs/make-prompts.js` | Writes `docs/prompts.md` from `app/prompts.js` |
+| `tools/make-prompts.js` | Writes `docs/prompts.md` from `app/prompts.js` |
 
 The web page around the live demo is on the `gh-pages` branch, with a copy of `app/` and `demo/`.
 
