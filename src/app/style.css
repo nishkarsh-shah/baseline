@@ -302,3 +302,9 @@ summary{user-select:none;-webkit-user-select:none;border-radius:10px}
 .gap>.grp{margin-top:0}.grp>.lead{margin-bottom:8px}
 /* An empty day: the message sits where the first food will, and the week uses the free height */
 .nolog{margin-top:27px;font-size:15px;color:var(--ink2)}.nil0 .sofar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;margin-top:0;padding-top:28px}.nil0 .jars{flex:1;min-height:92px;max-height:170px}
+
+/* On and off switch. The knob's side shows the state, so it never depends on the color alone. */
+.sw{width:52px;height:32px;padding:3px;border-radius:16px;background:rgba(255,255,255,.18);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.16);transition:background .2s}.sw i{display:block;width:26px;height:26px;border-radius:50%;background:#f5f5f7;transition:transform .2s}.sw[aria-checked=true]{background:var(--go)}.sw[aria-checked=true] i{transform:translateX(20px)}
+.srow.one{padding:0;border:0;flex-wrap:nowrap}.srow.one>div:first-child{flex:1 1 0}
+@media (prefers-reduced-motion:reduce){.sw,.sw i{transition:none}}
+.view .seg.inset button{white-space:nowrap;padding-inline:0}

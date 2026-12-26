@@ -1,5 +1,6 @@
 /* Page tests. Open src/demo/index.html?whoop&desk&checks&reset, then run in the console:
-   await runAll(), await setupChecks(), await unitChecks(), await nightChecks(), await attack().  Each lists its problems; empty means it passed. */
+   await runAll(), await setupChecks(), await unitChecks(), await nightChecks(), await attack().
+   Also: ?checks&reset for await sleepChecks(), and ?lose&checks&reset for await loseChecks().  Each lists its problems; empty means it passed. */
 window.runAll=async()=>{const R=[],ok=(n,v)=>{if(!v)R.push('FAIL '+n)},w=ms=>new Promise(r=>setTimeout(r,ms)),q=(s,r=document)=>r.querySelector(s),qa=s=>[...document.querySelectorAll(s)];let N=0;const T=(n,v)=>{N++;ok(n,v)};
 const add=async t=>{const i=q('#eat');i.value=t;q('#food').requestSubmit();await w(700)};const today=DL.todayAt(Date.now());
 const row=o=>qa('.items .row').find(r=>r.textContent.includes(o)),of=t=>Object.entries(MOCK.data()).filter(([k,v])=>k.startsWith('foods/')&&v.t===t).map(([k,v])=>({id:k.slice(6),...v}));
@@ -89,3 +90,14 @@ window.nightChecks=async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),R=[],o
   s.dispatchEvent(new PointerEvent('pointermove',o));const t=document.querySelector('.grp [data-read]').textContent;if(/no night/.test(t))break;ok('marked in every row '+day,document.querySelectorAll('.grp rect.cur[visibility=visible]').length===rows().length);
   s.dispatchEvent(new PointerEvent('click',o));await w(60);tried++;ok(`row ${r+1} opens day ${day}`,location.hash==='#day-'+now.slice(0,8)+String(day).padStart(2,'0'));App.go('month');await w(60)}
  App.go('today');await w(300);const j=document.querySelector('.jars');if(j?.classList.contains('nog'))ok('no goal line without a goal',getComputedStyle(j,'::after').display==='none');return {tried,problems:R}};
+
+/* The sleep switch: off by default, prompts only while on, and nothing about sleep left anywhere while off. */
+window.sleepChecks=async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),q=s=>document.querySelector(s),R=[],T=(n,v)=>{if(!v)R.push(n)},t=DL.todayAt(Date.now()),y=DL.add(t,-1),cfg=()=>MOCK.data()['config/main'];
+ const flip=async()=>{App.go('custom');await w(250);q('.sw').click();await w(400)},sees=async(n,want)=>{for(const v of ['today','week','month','day-'+y]){App.go(v);await w(250);T(n+' '+v,/sleep|recovery|HRV|resting/i.test(q(v[0]==='d'?'#sheet':'#view').innerText)===want(v));if(document.documentElement.scrollWidth>innerWidth+1)R.push(v+' sideways');App.go('today');await w(80)}};
+ await sees('off at first',()=>false);App.go('custom-whoop');await w(250);T('no sleep prompt while off',!q('#ptx')&&q('.sw').getAttribute('aria-checked')==='false'&&!/Type it in/.test(q('#sheet').innerText));
+ App.go('sleep-r');await w(250);T('sleep page says off',/Turned off/.test(q('#sheet').innerText));const rest=()=>JSON.stringify({...cfg(),sleep:0,at:0},Object.keys({...cfg(),sleep:0,at:0}).sort()),keep=rest();
+ await flip();T('on',cfg().sleep===true&&q('.sw').getAttribute('aria-checked')==='true'&&rest()===keep);const c=[...document.querySelectorAll('#sheet .czb')].map(b=>b.textContent);T('four sources',c.slice(0,4).join()==='Type it in,Apple Watch,WHOOP,Oura or another device'&&!c.includes('Leave it out'));
+ for(const b of [...document.querySelectorAll('#sheet .czb')].map(b=>b.dataset.swap)){q('#sheet [data-swap='+b+']').click();await w(150);T('prompt '+b,q('#ptx')?.textContent.length>200&&document.querySelectorAll('#ptx').length===1)}
+ await sees('on, no data',v=>v==='today');MOCK.set('nights/'+t,{s:7.2,r:60,h:60,b:55,w:[]});MOCK.set('nights/'+y,{s:7,r:61,h:60,b:55,w:[]});await w(200);await sees('on, with data',()=>true);
+ await flip();T('off again, nights kept',cfg().sleep===false&&!!MOCK.data()['nights/'+t]);await sees('off with data',()=>false);await flip();await sees('back on',()=>true);
+ return {problems:R,errors:ERR,size:innerWidth}};

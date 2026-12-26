@@ -53,12 +53,14 @@ function build(raw,today){
  W.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.at-b.at);
  for(const x of W){const e=day(x.d);e.w=((e.w||0)*e.wn+x.kg)/(e.wn+1);e.wn++}
  const own=Object.keys(D).filter(d=>d<=today).sort();
- for(const [d,x] of raw.nights)if(isDate(d)){const e=day(d);e.s=num(x?.s,0,24);e.r=num(x?.r,0,100);e.h=num(x?.h,0,400);e.b=num(x?.b,20,200);e.lift=(Array.isArray(x?.w)?x.w:[]).find(isLift)||null}
+ /* Sleep and recovery is off until it is turned on, or until a night is saved. While off, saved nights are kept but not used anywhere. */
+ const cfg=raw.config.get('main')||{},sleep=typeof cfg.sleep==='boolean'?cfg.sleep:raw.nights.size>0;
+ if(sleep)for(const [d,x] of raw.nights)if(isDate(d)){const e=day(d);e.s=num(x?.s,0,24);e.r=num(x?.r,0,100);e.h=num(x?.h,0,400);e.b=num(x?.b,20,200);e.lift=(Array.isArray(x?.w)?x.w:[]).find(isLift)||null}
  for(const e of Object.values(D))e.items.sort((a,b)=>(num(a.at0??a.at)||0)-(num(b.at0??b.at)||0));
- const start=own[0]||today, cfg=raw.config.get('main')||{};lbs=cfg.unit==='lb';
+ const start=own[0]||today;lbs=cfg.unit==='lb';
  const blank=d=>({d,k:null,p:null,lo:0,hi:0,items:[],pend:0,t:null,w:null,wn:0,s:null,r:null,h:null,b:null});
  const plan=planAt(today,cfg),set={kg:num(cfg.goal?.kg,25,250)??(ME.goal.kg||null),by:isDate(cfg.goal?.by)?cfg.goal.by:ME.goal.by||null,a:cfg.goal?.a};
- const M={D,W,start,today,cfg,plan,lose:plan==='lose',has:own.length>0,nights:raw.nights.size>0,goal0:set,goal:fits(set,plan)?set:NONE,
+ const M={D,W,start,today,cfg,plan,lose:plan==='lose',has:own.length>0,sleep,nights:sleep&&raw.nights.size>0,goal0:set,goal:fits(set,plan)?set:NONE,
   get:d=>D[d]||blank(d),
   /* T, M, R, or '?' for not answered, 0 for upcoming, null for before the first day */
   st:d=>d>today?0:D[d]?.t||(d===today||(own.length&&d>=start)?'?':null)};

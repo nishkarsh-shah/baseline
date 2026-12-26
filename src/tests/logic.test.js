@@ -61,3 +61,7 @@ test('losing: pounds change only how weight is written',()=>{const f=u=>{const M
 test('a sleep number that was never saved is left out',()=>{const f=n=>{const r=log();for(let i=0;i<7;i++)r.nights.set(D.add('2026-12-14',i),n);return D.build(r,'2026-12-23')};
  A.deepEqual(f({s:7.5}).mets,['s']);A.deepEqual(f({s:7,h:50,b:55}).mets,['s','h','b']);A.deepEqual(f({s:7,r:60,h:50,b:55}).mets,['r','s','h','b']);A.deepEqual(D.build(log(),'2026-12-23').mets.length,4);
  const say=n=>D.weekText(f(n),'2026-12-14').join(' ');A.match(say({s:7.5}),/Sleep averaged 7h 30m\./);A.match(say({s:7,h:50,b:55}),/Sleep averaged 7h 0m, HRV 50 ms and resting HR 55 bpm\./);A(!/NaN|null|0%/.test(say({s:7.5})))});
+test('sleep is off until it is turned on or a night is saved, and turning it off keeps the nights',()=>{const r=log(),d='2026-12-22';food(r,d,1500);const b=()=>D.build(r,'2026-12-23');A.equal(b().sleep,false);
+ r.config.set('main',{sleep:true});A.equal(b().sleep,true);A.equal(b().nights,false);
+ r.config.delete('main');r.nights.set(d,{s:7});A.equal(b().nights,true);A.equal(b().get(d).s,7);
+ r.config.set('main',{sleep:false});A.equal(b().nights,false);A.equal(b().get(d).s,null);A.equal(D.stats(b(),d,d).s,null);A.equal(r.nights.size,1)});

@@ -16,15 +16,13 @@ You write what you ate in plain words. Claude estimates the calories and protein
 </div>
 
 > [!IMPORTANT]
-> **A personal project, not a finished product.** I made BaseLine because I wanted to track my food, training, weight and sleep in one place and be more consistent with them. It is not production ready: there is no support and no guarantee that it works for you. The numbers are estimates, not medical or nutrition advice.
+> **A personal project, not production ready.** There is no support and no guarantee that it works for you. The numbers are estimates, not medical or nutrition advice.
 
 ## Why I built it
 
-I wanted to be more consistent, and to see whether what I was doing was working. For me, tracking only helps if it becomes a habit, and that only happens if it takes about a minute a day.
+I wanted to see whether my food and training were working, without spending more than a minute a day on it.
 
-Food was the hard part. I usually don't know how many calories are in what I eat, least of all in a restaurant or a shared meal. But I can always say roughly what was on the plate, so that is all BaseLine asks for.
-
-I also wanted the numbers to tell me something. I went through many versions and took out every chart that needed explaining. What stayed is meant to answer a simple question: am I eating enough or too much, am I training as often as I planned, and is my weight going the right way?
+Food was the hard part. I rarely know the calories in a meal, but I can always say roughly what was on the plate, so that is all BaseLine asks for. I also took out every chart that needed explaining. What stayed answers three questions: am I eating the right amount, am I training as often as I planned, and is my weight going the right way?
 
 **Built with Claude.** I decided what it should do and how it should look, reviewed each version and sent back what didn't work. Claude wrote the code.
 
@@ -37,10 +35,10 @@ I also wanted the numbers to tell me something. I went through many versions and
 | **Food** | Rough words in, calories and protein out, with a likely range. You can change any estimate or enter your own numbers. |
 | **Training** | One question a day: trained, missed or planned rest. |
 | **Weight** | A few weigh-ins a week, shown against the path to your goal. Kilograms or pounds. |
-| **Sleep and recovery** | Optional. Off until you choose a source. |
+| **Sleep and recovery** | Optional. Off until you turn it on under Customize. |
 | **Week and month** | What changed, in one sentence and a few charts. |
 
-<img src="docs/images/today.jpg" alt="The Today page: food, training, weight and the options for sleep">
+<img src="docs/images/today.jpg" alt="The Today page: food, training, weight and a suggestion">
 
 ## Lose or gain
 
@@ -69,28 +67,22 @@ The rest are in [docs/decisions.md](docs/decisions.md).
 
 ## Make it your own
 
-<table>
-<tr>
-<td width="50%" valign="top"><img src="docs/images/settings.jpg" alt="Settings: lose or gain, weight goal, kilograms or pounds, calorie goal, height and gym goal"></td>
-<td width="50%" valign="top"><img src="docs/images/customize.jpg" alt="Customize: options at the top, the prompt to copy below"></td>
-</tr>
-<tr>
-<td align="center"><b>Settings</b> for what most people change</td>
-<td align="center"><b>Customize</b> for everything else</td>
-</tr>
-</table>
+<img src="docs/images/settings.jpg" alt="Settings on the left: weight plan, weight goal, unit, calorie goal and gym goal. Customize on the right: the switch for sleep and recovery, and other changes">
 
-This version has no diet, device or personal goal in it. For bigger changes, the **Customize** page has prompts: pick one, copy it, and Claude makes that change in your copy. There are prompts for your food and routine, keeping your weight, a new look, and sleep:
+**Settings** has what most people change: lose or gain, the weight goal, kilograms or pounds, the calorie goal, gym days and preset meals.
 
-| Where sleep data comes from | What you get |
+**Customize** is for bigger changes. Pick one, copy its prompt, and Claude makes that change in your copy:
+
+| Change | What it does |
 |---|---|
-| You type it in | A prompt that adds it |
-| A watch, ring or band | A prompt that plans it with you first. One add-on is [already written](src/app/addons/whoop). |
-| Nowhere | A prompt that removes the section |
+| **My food and routine** | Asks what you eat, where and how often you train, so estimates and goals fit you |
+| **Keep my weight** | Adds a third plan next to Lose and Gain |
+| **A new look** | Changes the colors and background |
+| **Sleep and recovery** | Off by default. Switch it on, then choose to type it in or use a watch, ring or band. One device add-on is [already written](src/app/addons/whoop). |
 
 Claude still has to build what a prompt asks for, so expect to check the result. All of them are in [docs/prompts.md](docs/prompts.md).
 
-I chose prompts over building everything in because it keeps the app small. There is one version to maintain, and nobody has to carry code for a device they don't own.
+I chose prompts over building everything in because it keeps the app small, and nobody has to carry code for a device they don't own.
 
 ## Try it
 

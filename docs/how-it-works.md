@@ -53,6 +53,8 @@ Both plans start after a week with at least 4 logged days, are checked every Mon
 
 ## Adding a sleep source
 
+Sleep and recovery is off until someone turns it on under Customize, or a source is added. While it is off, the pages leave it out, nothing is sent to Claude about it and the device is not read. Nights that were already saved are kept.
+
 A source is one file, loaded in `index.html` before `app.js`, that defines one function:
 
 ```js

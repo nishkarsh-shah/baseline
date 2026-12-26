@@ -28,7 +28,7 @@ One number each morning. No device needed.
 ```text
 Let me type my sleep in by hand in my BaseLine app.
 
-- Replace the device options in the Sleep card with one number box for hours slept last night. "7.5", "7h 30m" and "7:30" should all work.
+- Add one number box for hours slept last night to the Sleep and recovery card on Today. "7.5", "7h 30m" and "7:30" should all work.
 - Save it through saveNights in app.js, as {s: hours}. The app hides recovery, HRV and resting heart rate by itself when they were never saved. Set sleepFrom in me.js to 'Typed in'.
 - Let me fix or delete a night from that day's page.
 
@@ -68,9 +68,9 @@ Connect my WHOOP to my BaseLine app with the add-on in src/app/addons/whoop. It 
 For every change: read docs/how-it-works.md first, change only what this needs, and run "node --test src/tests/*.test.js". Then update my private BaseLine artifact, never a shared one, and tell me what you couldn't check.
 ```
 
-### Another device
+### Oura or another device
 
-Oura, Garmin, Fitbit and others. Not built yet.
+Garmin, Fitbit and others too. Not built yet. Claude plans it with you first.
 
 ```text
 I want sleep and recovery from my [device name] in my BaseLine app.
@@ -79,20 +79,6 @@ I want sleep and recovery from my [device name] in my BaseLine app.
 - Build it as one new file that defines Source(api), like src/app/addons/whoop/whoop.js, and save every night through saveNights.
 - Leave out any number the device doesn't measure instead of making one up.
 - Keys and passwords stay in my computer's own password store, never in the code or this chat.
-
-For every change: read docs/how-it-works.md first, change only what this needs, and run "node --test src/tests/*.test.js". Then update my private BaseLine artifact, never a shared one, and tell me what you couldn't check.
-```
-
-### Leave it out
-
-Removes the section, for food, training and weight only.
-
-```text
-Remove sleep and recovery from my BaseLine app.
-
-- Take it out of Today, Week, Month, the day page and the intro page, and close the gaps it leaves in the layout.
-- Take it out of what the app sends to Claude for the weekly and monthly reviews.
-- Keep any nights that are already saved, so I can bring it back later.
 
 For every change: read docs/how-it-works.md first, change only what this needs, and run "node --test src/tests/*.test.js". Then update my private BaseLine artifact, never a shared one, and tell me what you couldn't check.
 ```

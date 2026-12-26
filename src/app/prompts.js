@@ -12,7 +12,7 @@ const PROMPTS=[
 {id:'manual',g:'Sleep and recovery',n:'Type it in',s:'One number each morning. No device needed.',p:
 `Let me type my sleep in by hand in my BaseLine app.
 
-- Replace the device options in the Sleep card with one number box for hours slept last night. "7.5", "7h 30m" and "7:30" should all work.
+- Add one number box for hours slept last night to the Sleep and recovery card on Today. "7.5", "7h 30m" and "7:30" should all work.
 - Save it through saveNights in app.js, as {s: hours}. The app hides recovery, HRV and resting heart rate by itself when they were never saved. Set sleepFrom in me.js to 'Typed in'.
 - Let me fix or delete a night from that day's page.`},
 
@@ -35,20 +35,13 @@ const PROMPTS=[
 6. I run "python3 whoop.py setup" from that folder in Terminal and enter my Client ID and Secret there. Never ask me to paste them into this chat.
 7. I install BaseLine as a Mac app from its Settings and press Sync now. Check that one real night came in.`},
 
-{id:'device',g:'Sleep and recovery',n:'Another device',s:'Oura, Garmin, Fitbit and others. Not built yet.',p:
+{id:'device',g:'Sleep and recovery',n:'Oura or another device',s:'Garmin, Fitbit and others too. Not built yet. Claude plans it with you first.',p:
 `I want sleep and recovery from my [device name] in my BaseLine app.
 
 - First look up the maker's current official ways to get my own data: an API, or a file export. Don't use unofficial logins or scraping. Show me a short plan with the pros and cons, and wait for my OK.
 - Build it as one new file that defines Source(api), like src/app/addons/whoop/whoop.js, and save every night through saveNights.
 - Leave out any number the device doesn't measure instead of making one up.
 - Keys and passwords stay in my computer's own password store, never in the code or this chat.`},
-
-{id:'nosleep',g:'Sleep and recovery',n:'Leave it out',s:'Removes the section, for food, training and weight only.',p:
-`Remove sleep and recovery from my BaseLine app.
-
-- Take it out of Today, Week, Month, the day page and the intro page, and close the gaps it leaves in the layout.
-- Take it out of what the app sends to Claude for the weekly and monthly reviews.
-- Keep any nights that are already saved, so I can bring it back later.`},
 
 {id:'me',g:'Make it yours',n:'My food and routine',s:'Better estimates, and goals that fit you.',p:
 `Fill in src/app/me.js of my BaseLine app. Ask me these in one message, then use my answers:
