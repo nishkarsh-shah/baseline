@@ -1,8 +1,8 @@
 # Prompts
 
-The standard version is the starting point. Each prompt below changes one thing. Open the BaseLine folder in Claude Code, paste a prompt, and Claude makes the change in your own copy.
+One prompt sets the app up. The others connect a source for sleep and recovery. Open the BaseLine folder in Claude Code and paste the one you need.
 
-The same prompts are in the app under **Settings → Customize**.
+The sleep prompts are also in the app: turn on **Sleep and recovery** in Settings and pick a source.
 
 ## Start here
 
@@ -28,8 +28,8 @@ One number each morning. No device needed.
 ```text
 Let me type my sleep in by hand in my BaseLine app.
 
-- Replace the device options in the Sleep card with one number box for hours slept last night. "7.5", "7h 30m" and "7:30" should all work.
-- Save it through saveNights in app.js, as {s: hours}. The app hides recovery, HRV and resting heart rate by itself when they were never saved. Set sleepFrom in me.js to 'Typed in'.
+- Add one number box for hours slept last night to the Sleep and recovery card on Today. "7.5", "7h 30m" and "7:30" should all work.
+- Save it through saveNights in app.js, as {s: hours}. The app hides recovery, HRV and resting heart rate by itself when they were never saved. Set sleepFrom in profile.js to 'Typed in'.
 - Let me fix or delete a night from that day's page.
 
 For every change: read docs/how-it-works.md first, change only what this needs, and run "node --test src/tests/*.test.js". Then update my private BaseLine artifact, never a shared one, and tell me what you couldn't check.
@@ -68,9 +68,9 @@ Connect my WHOOP to my BaseLine app with the add-on in src/app/addons/whoop. It 
 For every change: read docs/how-it-works.md first, change only what this needs, and run "node --test src/tests/*.test.js". Then update my private BaseLine artifact, never a shared one, and tell me what you couldn't check.
 ```
 
-### Another device
+### Oura or another device
 
-Oura, Garmin, Fitbit and others. Not built yet.
+Garmin, Fitbit and others too. Not built yet. Claude plans it with you first.
 
 ```text
 I want sleep and recovery from my [device name] in my BaseLine app.
@@ -79,71 +79,6 @@ I want sleep and recovery from my [device name] in my BaseLine app.
 - Build it as one new file that defines Source(api), like src/app/addons/whoop/whoop.js, and save every night through saveNights.
 - Leave out any number the device doesn't measure instead of making one up.
 - Keys and passwords stay in my computer's own password store, never in the code or this chat.
-
-For every change: read docs/how-it-works.md first, change only what this needs, and run "node --test src/tests/*.test.js". Then update my private BaseLine artifact, never a shared one, and tell me what you couldn't check.
-```
-
-### Leave it out
-
-Removes the section, for food, training and weight only.
-
-```text
-Remove sleep and recovery from my BaseLine app.
-
-- Take it out of Today, Week, Month, the day page and the intro page, and close the gaps it leaves in the layout.
-- Take it out of what the app sends to Claude for the weekly and monthly reviews.
-- Keep any nights that are already saved, so I can bring it back later.
-
-For every change: read docs/how-it-works.md first, change only what this needs, and run "node --test src/tests/*.test.js". Then update my private BaseLine artifact, never a shared one, and tell me what you couldn't check.
-```
-
-## Make it yours
-
-### My food and routine
-
-Better estimates, and goals that fit you.
-
-```text
-Fill in src/app/me.js of my BaseLine app. Ask me these in one message, then use my answers:
-
-1. If I want to lose or gain weight, my weight now, my goal weight and the date I want to reach it.
-2. What I eat and don't eat, and any allergies.
-3. Where I usually eat, and in which country.
-4. Training sessions a week.
-5. Daily protein goal, or "you suggest".
-6. Meals I have often, with calories and protein if I know them.
-7. Anything that affects my eating or sleep, such as shifts or travel.
-
-Pick a sensible minKcal and maxKcal for my size and tell me why. If my goal looks unhealthy for my height, say so before changing anything.
-
-For every change: read docs/how-it-works.md first, change only what this needs, and run "node --test src/tests/*.test.js". Then update my private BaseLine artifact, never a shared one, and tell me what you couldn't check.
-```
-
-### Keep my weight
-
-Losing and gaining are built in. This adds a third plan.
-
-```text
-Add a "Keep" plan to my BaseLine app, next to Lose and Gain in Settings.
-
-- Keep the calorie goal near my own average, and move it by at most 100 when the weekly weight average drifts by more than 1 kg.
-- Green means within 150 of the goal, above or below. Eating far too little never counts as a success.
-- Follow planAt, meets, targets and path in logic.js, and check every place that uses M.lose.
-- Add tests for the new rules to src/tests/logic.test.js.
-
-For every change: read docs/how-it-works.md first, change only what this needs, and run "node --test src/tests/*.test.js". Then update my private BaseLine artifact, never a shared one, and tell me what you couldn't check.
-```
-
-### A new look
-
-Colors and background.
-
-```text
-Change the look of my BaseLine app to [describe it, or attach a picture].
-
-- Change the colors at the top of style.css and charts.js, and the background picture. Don't move things around.
-- Green, yellow and red carry meaning and were chosen for red-green color blindness. Check any new ones with a simulation, and keep text easy to read.
-- Show me Today and Month at computer and phone size before updating my app.
 
 For every change: read docs/how-it-works.md first, change only what this needs, and run "node --test src/tests/*.test.js". Then update my private BaseLine artifact, never a shared one, and tell me what you couldn't check.
 ```

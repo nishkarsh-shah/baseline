@@ -16,17 +16,18 @@ You write what you ate in plain words. Claude estimates the calories and protein
 </div>
 
 > [!IMPORTANT]
-> **A personal project, not a finished product.** I made BaseLine because I wanted to track my food, training, weight and sleep in one place and be more consistent with them. It is not production ready: there is no support and no guarantee that it works for you. The numbers are estimates, not medical or nutrition advice.
+> **A personal project, not production ready.** There is no support and no guarantee that it works for you. The numbers are estimates, not medical or nutrition advice.
 
-## Why I built it
+## Why it exists
 
-I wanted to be more consistent, and to see whether what I was doing was working. For me, tracking only helps if it becomes a habit, and that only happens if it takes about a minute a day.
+BaseLine puts food, training and weight side by side, so it's clear whether the daily effort is adding up. It is built around two ideas:
 
-Food was the hard part. I usually don't know how many calories are in what I eat, least of all in a restaurant or a shared meal. But I can always say roughly what was on the plate, so that is all BaseLine asks for.
+- **Accountability.** Every day is held against a goal that was set beforehand. A missed session is recorded as missed, a day without an answer stays open, and changing a goal never rewrites the weeks before it.
+- **Visualization.** Progress should be visible at a glance, without reading through a table. Each chart answers one question: is the food on target, is the training getting done, and is the weight moving in the right direction?
 
-I also wanted the numbers to tell me something. I went through many versions and took out every chart that needed explaining. What stayed is meant to answer a simple question: am I eating enough or too much, am I training as often as I planned, and is my weight going the right way?
+Both depend on a complete record, so logging is quick: describe a meal in plain words, and Claude estimates the calories and protein.
 
-**Built with Claude.** I decided what it should do and how it should look, reviewed each version and sent back what didn't work. Claude wrote the code.
+**Built with Claude.** Claude wrote the code. The concept, rules and design were directed and reviewed by hand, version by version.
 
 ## How it works
 
@@ -37,10 +38,10 @@ I also wanted the numbers to tell me something. I went through many versions and
 | **Food** | Rough words in, calories and protein out, with a likely range. You can change any estimate or enter your own numbers. |
 | **Training** | One question a day: trained, missed or planned rest. |
 | **Weight** | A few weigh-ins a week, shown against the path to your goal. Kilograms or pounds. |
-| **Sleep and recovery** | Optional. Off until you choose a source. |
+| **Sleep and recovery** | Optional. Off until you turn it on in Settings. |
 | **Week and month** | What changed, in one sentence and a few charts. |
 
-<img src="docs/images/today.jpg" alt="The Today page: food, training, weight and the options for sleep">
+<img src="docs/images/today.jpg" alt="The Today page: food, training, weight and a suggestion">
 
 ## Lose or gain
 
@@ -59,38 +60,23 @@ You can switch at any time. Earlier weeks keep the rules they had.
 
 <img src="docs/images/month.jpg" alt="The full Month page: food, weight, protein, training, sleep, recovery, HRV and resting heart rate">
 
-## Decisions I'd point to
+## Decisions worth a look
 
-- **Estimates instead of exact amounts.** Asking for grams would be more precise, but I wouldn't keep doing it. Every entry shows a likely range, and I can type the right number when one looks off.
-- **Unanswered days stay unanswered.** "Missed" is something I choose. If I just forget to log, the day stays open and I can answer it later.
+- **Estimates instead of exact amounts.** Asking for grams would be more precise, but few people keep that up. Every entry shows a likely range, and the right number can be typed in when one looks off.
+- **Unanswered days stay unanswered.** "Missed" has to be chosen. A day nobody logged stays open and can be answered later.
 - **Eating too little never counts as a good day.** When losing weight, a day far under the goal is not green, and the goal rises again if weight falls too fast.
 
 The rest are in [docs/decisions.md](docs/decisions.md).
 
-## Make it your own
+## Settings
 
-<table>
-<tr>
-<td width="50%" valign="top"><img src="docs/images/settings.jpg" alt="Settings: lose or gain, weight goal, kilograms or pounds, calorie goal, height and gym goal"></td>
-<td width="50%" valign="top"><img src="docs/images/customize.jpg" alt="Customize: options at the top, the prompt to copy below"></td>
-</tr>
-<tr>
-<td align="center"><b>Settings</b> for what most people change</td>
-<td align="center"><b>Customize</b> for everything else</td>
-</tr>
-</table>
+<div align="center">
+<img src="docs/images/settings.jpg" width="640" alt="Settings: weight plan, weight goal, unit, calorie goal, gym goal, and sleep and recovery switched on with the sources to pick from">
+</div>
 
-This version has no diet, device or personal goal in it. For bigger changes, the **Customize** page has prompts: pick one, copy it, and Claude makes that change in your copy. There are prompts for your food and routine, keeping your weight, a new look, and sleep:
+Sleep and recovery is off by default. Once it is on, pick where the data comes from: typed in by hand, or a watch, ring or band. Each source has a prompt to copy, and Claude uses it to build that connection in your copy, so expect to check the result. One device add-on is [already written](src/app/addons/whoop).
 
-| Where sleep data comes from | What you get |
-|---|---|
-| You type it in | A prompt that adds it |
-| A watch, ring or band | A prompt that plans it with you first. One add-on is [already written](src/app/addons/whoop). |
-| Nowhere | A prompt that removes the section |
-
-Claude still has to build what a prompt asks for, so expect to check the result. All of them are in [docs/prompts.md](docs/prompts.md).
-
-I chose prompts over building everything in because it keeps the app small. There is one version to maintain, and nobody has to carry code for a device they don't own.
+This keeps the app small: nobody has to carry code for a device they don't own. All prompts are in [docs/prompts.md](docs/prompts.md).
 
 ## Try it
 
@@ -100,12 +86,9 @@ To run it on your own computer, download the repository and open `src/demo/index
 
 The real app runs as a private [Claude artifact](https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them), so it needs a Claude account. To set one up, open this folder in Claude Code and paste the **Set it up** prompt from [docs/prompts.md](docs/prompts.md).
 
-## Known limits
+## Good to know
 
-- The starting numbers, such as the lowest automatic goal of 1,500 kcal, are general and don't suit everyone. They can be changed in `src/app/me.js`.
-- "Too fast" is 0.75 kg (1.7 lb) a week for everyone, whatever their size.
-- Calorie estimates can be well off, most of all for restaurant or shared food. If one looks wrong, you can correct it by hand.
-- Written recaps keep the weight unit they were written in.
+Calorie estimates can be well off, most of all for restaurant or shared food. If one looks wrong, you can correct it by hand.
 
 ## Tests
 

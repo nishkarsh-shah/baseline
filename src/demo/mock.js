@@ -5,7 +5,7 @@ if(P.get('now')){const off=new Date(P.get('now'))-Date.now(),R=Date;window.Date=
 if(P.has('reset'))Object.keys(localStorage).filter(k=>k.startsWith('baseline')).forEach(k=>localStorage.removeItem(k));
 let S=JSON.parse(localStorage.getItem(K)||'{}');const subs=[];const save=()=>localStorage.setItem(K,JSON.stringify(S));
 F.data=()=>S;F.set=(p,d)=>{d?S[p]=d:delete S[p];save();fire(p.split('/')[0])};
-ME.sleepFrom={typed:'Typed in',watch:'Apple Watch',band:'WHOOP'}[P.get('sleep')]||'';
+PROFILE.sleepFrom={typed:'Typed in',watch:'Apple Watch',band:'WHOOP'}[P.get('sleep')]||'';
 const docs=(c,w)=>({docs:Object.keys(S).filter(p=>p.split('/')[0]===c&&(!w||S[p][w[0]]>=w[2])).map(p=>({id:p.split('/')[1],data:()=>JSON.parse(JSON.stringify(S[p]))})),metadata:{fromCache:false}});
 const fire=c=>subs.filter(s=>s.c===c).forEach(s=>setTimeout(()=>s.n(docs(c,s.w)),20));
 const net=async()=>{await new Promise(r=>setTimeout(r,60));if(F.down)throw {code:'unavailable'}};
