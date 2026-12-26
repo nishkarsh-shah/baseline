@@ -1,4 +1,4 @@
-/* The prompts that turn this standard version into someone's own. The Customize page shows them, and
+/* The prompts for setting the app up and for connecting a sleep source. Settings shows the sleep ones, and
    docs/prompts.md is made from this file (node src/make-prompts.js), so there is only one copy to edit. */
 const PROMPTS=[
 {id:'start',g:'',n:'Set it up',s:'Puts the standard version in your own Claude account.',p:
@@ -13,7 +13,7 @@ const PROMPTS=[
 `Let me type my sleep in by hand in my BaseLine app.
 
 - Add one number box for hours slept last night to the Sleep and recovery card on Today. "7.5", "7h 30m" and "7:30" should all work.
-- Save it through saveNights in app.js, as {s: hours}. The app hides recovery, HRV and resting heart rate by itself when they were never saved. Set sleepFrom in me.js to 'Typed in'.
+- Save it through saveNights in app.js, as {s: hours}. The app hides recovery, HRV and resting heart rate by itself when they were never saved. Set sleepFrom in profile.js to 'Typed in'.
 - Let me fix or delete a night from that day's page.`},
 
 {id:'watch',g:'Sleep and recovery',n:'Apple Watch',s:'Not built yet. Claude plans it with you first.',p:
@@ -42,34 +42,6 @@ const PROMPTS=[
 - Build it as one new file that defines Source(api), like src/app/addons/whoop/whoop.js, and save every night through saveNights.
 - Leave out any number the device doesn't measure instead of making one up.
 - Keys and passwords stay in my computer's own password store, never in the code or this chat.`},
-
-{id:'me',g:'Make it yours',n:'My food and routine',s:'Better estimates, and goals that fit you.',p:
-`Fill in src/app/me.js of my BaseLine app. Ask me these in one message, then use my answers:
-
-1. If I want to lose or gain weight, my weight now, my goal weight and the date I want to reach it.
-2. What I eat and don't eat, and any allergies.
-3. Where I usually eat, and in which country.
-4. Training sessions a week.
-5. Daily protein goal, or "you suggest".
-6. Meals I have often, with calories and protein if I know them.
-7. Anything that affects my eating or sleep, such as shifts or travel.
-
-Pick a sensible minKcal and maxKcal for my size and tell me why. If my goal looks unhealthy for my height, say so before changing anything.`},
-
-{id:'keep',g:'Make it yours',n:'Keep my weight',s:'Losing and gaining are built in. This adds a third plan.',p:
-`Add a "Keep" plan to my BaseLine app, next to Lose and Gain in Settings.
-
-- Keep the calorie goal near my own average, and move it by at most 100 when the weekly weight average drifts by more than 1 kg.
-- Green means within 150 of the goal, above or below. Eating far too little never counts as a success.
-- Follow planAt, meets, targets and path in logic.js, and check every place that uses M.lose.
-- Add tests for the new rules to src/tests/logic.test.js.`},
-
-{id:'look',g:'Make it yours',n:'A new look',s:'Colors and background.',p:
-`Change the look of my BaseLine app to [describe it, or attach a picture].
-
-- Change the colors at the top of style.css and charts.js, and the background picture. Don't move things around.
-- Green, yellow and red carry meaning and were chosen for red-green color blindness. Check any new ones with a simulation, and keep text easy to read.
-- Show me Today and Month at computer and phone size before updating my app.`},
 ];
 /* Added to every change, so each prompt stays short and still ends in a checked app. */
 const PROMPT_END=`

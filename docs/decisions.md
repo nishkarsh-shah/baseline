@@ -1,14 +1,14 @@
 # Decisions
 
-The choices behind BaseLine, and why I made them.
+The choices behind BaseLine, and the reasons for them.
 
 ## Estimates instead of exact amounts
 
-Every entry is an estimate, and the app says so by showing a likely range. Asking for grams would be more precise, but I wouldn't keep doing it. When an estimate looks off, I can open the entry and type the right number.
+Every entry is an estimate, and the app says so by showing a likely range. Asking for grams would be more precise, but few people keep that up. When an estimate looks off, the entry can be opened and the right number typed in.
 
 ## Unanswered days stay unanswered
 
-"Missed" is something I choose, for a day I meant to train and didn't. If I just forget to log, the day stays open, and I can go back and answer it later.
+"Missed" has to be chosen, for a day that was meant for training. A day nobody logged stays open and can be answered later.
 
 ## Eating too little never counts as a good day
 
@@ -16,7 +16,7 @@ When losing weight, a day far under the goal is not green, and Claude is told ne
 
 ## A new goal only counts from that week on
 
-This goes for the calorie goal, the gym goal and the plan. Earlier weeks are still judged by what I was aiming for then.
+This goes for the calorie goal, the gym goal and the plan. Earlier weeks are still judged by the goal that applied then.
 
 ## Colors that work with red-green color blindness
 

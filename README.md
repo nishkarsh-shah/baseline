@@ -18,13 +18,13 @@ You write what you ate in plain words. Claude estimates the calories and protein
 > [!IMPORTANT]
 > **A personal project, not production ready.** There is no support and no guarantee that it works for you. The numbers are estimates, not medical or nutrition advice.
 
-## Why I built it
+## Why it exists
 
-I wanted to see whether my food and training were working, without spending more than a minute a day on it.
+Food logging is usually the part that gets dropped: weighing meals and searching for products takes too long. But most people can say roughly what was on the plate, so that is all BaseLine asks for.
 
-Food was the hard part. I rarely know the calories in a meal, but I can always say roughly what was on the plate, so that is all BaseLine asks for. I also took out every chart that needed explaining. What stayed answers three questions: am I eating the right amount, am I training as often as I planned, and is my weight going the right way?
+The charts are kept to what answers three questions: is this the right amount of food, is training happening as often as planned, and is weight going the right way?
 
-**Built with Claude.** I decided what it should do and how it should look, reviewed each version and sent back what didn't work. Claude wrote the code.
+**Built with Claude.** Claude wrote the code. The rules and the design were decided and reviewed by hand.
 
 ## How it works
 
@@ -35,7 +35,7 @@ Food was the hard part. I rarely know the calories in a meal, but I can always s
 | **Food** | Rough words in, calories and protein out, with a likely range. You can change any estimate or enter your own numbers. |
 | **Training** | One question a day: trained, missed or planned rest. |
 | **Weight** | A few weigh-ins a week, shown against the path to your goal. Kilograms or pounds. |
-| **Sleep and recovery** | Optional. Off until you turn it on under Customize. |
+| **Sleep and recovery** | Optional. Off until you turn it on in Settings. |
 | **Week and month** | What changed, in one sentence and a few charts. |
 
 <img src="docs/images/today.jpg" alt="The Today page: food, training, weight and a suggestion">
@@ -57,32 +57,23 @@ You can switch at any time. Earlier weeks keep the rules they had.
 
 <img src="docs/images/month.jpg" alt="The full Month page: food, weight, protein, training, sleep, recovery, HRV and resting heart rate">
 
-## Decisions I'd point to
+## Decisions worth a look
 
-- **Estimates instead of exact amounts.** Asking for grams would be more precise, but I wouldn't keep doing it. Every entry shows a likely range, and I can type the right number when one looks off.
-- **Unanswered days stay unanswered.** "Missed" is something I choose. If I just forget to log, the day stays open and I can answer it later.
+- **Estimates instead of exact amounts.** Asking for grams would be more precise, but few people keep that up. Every entry shows a likely range, and the right number can be typed in when one looks off.
+- **Unanswered days stay unanswered.** "Missed" has to be chosen. A day nobody logged stays open and can be answered later.
 - **Eating too little never counts as a good day.** When losing weight, a day far under the goal is not green, and the goal rises again if weight falls too fast.
 
 The rest are in [docs/decisions.md](docs/decisions.md).
 
-## Make it your own
+## Settings
 
-<img src="docs/images/settings.jpg" alt="Settings on the left: weight plan, weight goal, unit, calorie goal and gym goal. Customize on the right: the switch for sleep and recovery, and other changes">
+<div align="center">
+<img src="docs/images/settings.jpg" width="640" alt="Settings: weight plan, weight goal, unit, calorie goal, gym goal, and sleep and recovery switched on with the sources to pick from">
+</div>
 
-**Settings** has what most people change: lose or gain, the weight goal, kilograms or pounds, the calorie goal, gym days and preset meals.
+Sleep and recovery is off by default. Once it is on, pick where the data comes from: typed in by hand, or a watch, ring or band. Each source has a prompt to copy, and Claude uses it to build that connection in your copy, so expect to check the result. One device add-on is [already written](src/app/addons/whoop).
 
-**Customize** is for bigger changes. Pick one, copy its prompt, and Claude makes that change in your copy:
-
-| Change | What it does |
-|---|---|
-| **My food and routine** | Asks what you eat, where and how often you train, so estimates and goals fit you |
-| **Keep my weight** | Adds a third plan next to Lose and Gain |
-| **A new look** | Changes the colors and background |
-| **Sleep and recovery** | Off by default. Switch it on, then choose to type it in or use a watch, ring or band. One device add-on is [already written](src/app/addons/whoop). |
-
-Claude still has to build what a prompt asks for, so expect to check the result. All of them are in [docs/prompts.md](docs/prompts.md).
-
-I chose prompts over building everything in because it keeps the app small, and nobody has to carry code for a device they don't own.
+This keeps the app small: nobody has to carry code for a device they don't own. All prompts are in [docs/prompts.md](docs/prompts.md).
 
 ## Try it
 
@@ -92,12 +83,9 @@ To run it on your own computer, download the repository and open `src/demo/index
 
 The real app runs as a private [Claude artifact](https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them), so it needs a Claude account. To set one up, open this folder in Claude Code and paste the **Set it up** prompt from [docs/prompts.md](docs/prompts.md).
 
-## Known limits
+## Good to know
 
-- The starting numbers, such as the lowest automatic goal of 1,500 kcal, are general and don't suit everyone. They can be changed in `src/app/me.js`.
-- "Too fast" is 0.75 kg (1.7 lb) a week for everyone, whatever their size.
-- Calorie estimates can be well off, most of all for restaurant or shared food. If one looks wrong, you can correct it by hand.
-- Written recaps keep the weight unit they were written in.
+Calorie estimates can be well off, most of all for restaurant or shared food. If one looks wrong, you can correct it by hand.
 
 ## Tests
 

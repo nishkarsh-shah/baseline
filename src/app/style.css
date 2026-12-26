@@ -222,7 +222,8 @@ summary{display:flex;align-items:center;min-height:36px;height:auto;font-weight:
 .un1{margin-top:8px;font-size:13px;display:flex;align-items:center;gap:7px}.un1::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--mark)}
 .two0{display:grid;gap:16px}
 .recap{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px 48px}.recap h2+p,.recap p+p{margin-top:10px}.recap .rec{margin-top:12px}
-.items.pair{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}.items.pair .fi+.fi{margin-top:0}.items.pair .open{grid-column:1/-1}
+/* More than five foods scroll inside the card. The faded edge and the cut row show that there is more. */
+.items.many{flex:1 1 356px;min-height:0;max-height:none;height:356px;overflow-y:auto;padding-bottom:38px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.22) transparent;-webkit-mask:linear-gradient(#000 calc(100% - 52px),transparent);mask:linear-gradient(#000 calc(100% - 52px),transparent)}.items.many:has(>.open){flex-basis:440px;height:440px}
 /* Windows are as tall as what they show */
 /* A popup is as tall as its content and sits in the middle of the window */
 .sheet:not(.bar){height:fit-content;max-height:calc(100% - 48px);margin-block:auto}.sheet.slim{width:min(640px,calc(100% - 64px))}
@@ -231,7 +232,7 @@ summary{user-select:none;-webkit-user-select:none;border-radius:10px}
 .sin{display:flex;gap:14px;align-items:center;position:relative}.unitin{display:flex;align-items:center;gap:7px;color:var(--ink3);font-size:13px}.unitin input{height:36px;border:0;border-radius:11px;background:rgba(0,0,0,.3);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.16);padding:0 10px;font-size:16px;color:var(--ink);text-align:center;transition:box-shadow .15s,background .15s}
 .setup details{margin:0}.setup details>summary{min-height:48px}.setup details .srow:last-child{border:0}.setup details>div{border-top:.5px solid var(--line)}
 @container (max-width:1000px){.wgrid{grid-template-columns:1fr 1fr}.stack{grid-column:1/-1;grid-template-columns:1fr 1fr}.stack .two0{grid-column:1/-1;grid-template-columns:1fr 1fr}.wfood{grid-template-columns:minmax(0,1fr)}.wsay .big .unit{display:inline;margin-left:8px}.wfood .wsay .sub,.cu{max-width:none}}
-@container (max-width:700px){.items.pair{grid-template-columns:1fr}.slp .three{gap:24px 26px}.wgrid{grid-template-columns:minmax(0,1fr)}.wfood{padding:18px;gap:16px}.wkh h2{font-size:26px}.lead{font-size:17px}}
+@container (max-width:700px){.slp .three{gap:24px 26px}.wgrid{grid-template-columns:minmax(0,1fr)}.wfood{padding:18px;gap:16px}.wkh h2{font-size:26px}.lead{font-size:17px}}
 @container (max-width:560px){.sheet:not(.bar),.sheet.slim{width:100%;height:auto;max-height:none;margin-block:0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 .wgt .cv.mini.nil{min-height:22px;flex:none}
@@ -288,7 +289,7 @@ summary{user-select:none;-webkit-user-select:none;border-radius:10px}
 @container (max-width:560px){.sheet.abt{width:100%}.art{margin:0 -12px;padding-top:70px}.intro h3{font-size:34px;margin-top:18px}.intro .what{font-size:16px;margin:10px auto 22px;padding:0 10px}.hues{display:grid;grid-template-columns:auto auto;justify-content:center;gap:8px 22px}}
 /* ---- Options and prompts ---- */
 .czo{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.czb{height:40px;padding:0 16px;border-radius:999px;background:var(--fill);color:var(--ink);transition:background .15s}.czb:hover{background:rgba(255,255,255,.16)}.czb[aria-pressed=true]{background:#f5f5f7;color:#141517}
-.oh{margin-top:22px}.oh+.czo{margin-top:10px}.ptx{margin-top:16px;padding:16px 18px;border-radius:18px;background:rgba(0,0,0,.28);white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.55;color:var(--ink2);user-select:text}
+.ptx{margin-top:16px;padding:16px 18px;border-radius:18px;background:rgba(0,0,0,.28);white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.55;color:var(--ink2);user-select:text}
 .sheet:focus-visible{outline:none}
 .pick{display:flex;align-items:center;justify-content:center;gap:12px;margin:22px 0 0;color:var(--ink2)}
 /* Weeks where a sleep source records only sleep or only recovery */
@@ -305,6 +306,6 @@ summary{user-select:none;-webkit-user-select:none;border-radius:10px}
 
 /* On and off switch. The knob's side shows the state, so it never depends on the color alone. */
 .sw{width:52px;height:32px;padding:3px;border-radius:16px;background:rgba(255,255,255,.18);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.16);transition:background .2s}.sw i{display:block;width:26px;height:26px;border-radius:50%;background:#f5f5f7;transition:transform .2s}.sw[aria-checked=true]{background:var(--go)}.sw[aria-checked=true] i{transform:translateX(20px)}
-.srow.one{padding:0;border:0;flex-wrap:nowrap}.srow.one>div:first-child{flex:1 1 0}
+.srow.slr>div:first-child{flex:1 1 0}.src{flex-basis:100%}.src .czo{margin-top:6px}.src .hd{margin-top:16px;gap:14px}.src .hd p{margin:0}.src .ptx{margin-top:14px}
 @media (prefers-reduced-motion:reduce){.sw,.sw i{transition:none}}
 .view .seg.inset button{white-space:nowrap;padding-inline:0}

@@ -8,8 +8,8 @@ Plain HTML, CSS and JavaScript. No framework, no build step, no packages.
 | `src/app/app.js` | Screens and actions |
 | `src/app/charts.js` | Charts, drawn as SVG |
 | `src/app/store.js` | Saving and syncing |
-| `src/app/prompts.js` | The prompts on the Customize page |
-| `src/app/me.js` | Optional details about the person. Blank here. |
+| `src/app/prompts.js` | The setup prompt, and one prompt for each sleep source |
+| `src/app/profile.js` | Optional details about the person. Blank here. |
 | `src/app/addons/` | Optional device add-ons. Not loaded by default. |
 | `src/demo/` | A stand-in for Claude with invented data |
 | `src/make-prompts.js` | Writes `docs/prompts.md` from `src/app/prompts.js` |
@@ -44,8 +44,10 @@ Both plans start after a week with at least 4 logged days, are checked every Mon
 | Starts at | Your average plus 150 | Your average minus 250 |
 | Moves | Up 150 after a week that came within 150 of it | Down 100, at most every second week, only if weight isn't falling as fast as needed |
 | Holds | If weight rises fast enough | If weight falls fast enough, if there are too few weigh-ins, or if the week was far under the goal |
-| Safety | Stops at `maxKcal` (3,200) | Stops at `minKcal` (1,500), and goes up 150 if weight falls 0.75 kg a week or more, but not two weeks in a row |
+| Safety | Stops at `maxKcal` (3,200) | Stops at the lowest goal from Settings (1,500 unless changed, never under 1,200), and goes up 150 if weight falls too fast, but not two weeks in a row |
 | A good day | At the goal or above | Between 80% of the goal and the goal, once the day is over |
+
+"Too fast" depends on body weight: 1% of it a week, and never more than 0.9 kg (2 lb). For someone at 60 kg that is 0.6 kg. This follows common advice of 0.5 to 1% of body weight, or 1 to 2 lb, a week.
 
 "Fast enough" when losing never means more than 0.5 kg a week, whatever the goal date asks for. The form also refuses a goal weight under the healthy range (BMI 18.5) for the height in Settings. That is all height is used for, so Settings only asks for it while losing.
 
@@ -53,7 +55,7 @@ Both plans start after a week with at least 4 logged days, are checked every Mon
 
 ## Adding a sleep source
 
-Sleep and recovery is off until someone turns it on under Customize, or a source is added. While it is off, the pages leave it out, nothing is sent to Claude about it and the device is not read. Nights that were already saved are kept.
+Sleep and recovery is off until someone turns it on in Settings, or a source is added. While it is off, the pages leave it out, nothing is sent to Claude about it and the device is not read. Nights that were already saved are kept.
 
 A source is one file, loaded in `index.html` before `app.js`, that defines one function:
 
