@@ -106,10 +106,12 @@ window.sleepChecks=async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),q=s=>d
 window.foodChecks=async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),q=s=>document.querySelector(s),R=[],T=(n,v)=>{if(!v)R.push(n)},t=DL.todayAt(Date.now());
  Object.keys(MOCK.data()).filter(k=>k.startsWith('foods/')&&MOCK.data()[k].d===t).forEach(k=>MOCK.set(k));for(let i=0;i<12;i++)MOCK.set('foods/z'+i,{d:t,t:'food '+i,n:i===4?'A very long food name that needs a second line on a phone':'Food '+i,a:'1 cup',k:100+i*30,p:i,lo:90,hi:900,st:'ok',items:[],at:i+1,at0:i+1});await w(400);
  for(const [r,box] of [['today','#view'],['day-'+t,'#sheet']]){App.go(r);await w(400);const l=q(box+' .items'),li=()=>[...l.children];T(r+' all there',li().length===12);T(r+' newest first',/Food 11/.test(li()[0].textContent));T(r+' one per row',new Set(li().map(x=>Math.round(x.getBoundingClientRect().left))).size===1);T(r+' scrolls',l.scrollHeight>l.clientHeight+100&&l.clientHeight<700);
-  l.scrollTop=1e4;await w(80);const last=li()[11].getBoundingClientRect(),b=l.getBoundingClientRect();T(r+' last row clear of the fade',last.bottom<=b.bottom-34);
-  for(const i of [0,5,11]){li()[i].querySelector('.row').click();await w(250);const e=l.querySelector('.open').getBoundingClientRect(),c=l.getBoundingClientRect();T(r+' open '+i+' in view',e.top>=c.top-2&&e.bottom<=c.bottom-34);l.querySelector('.open .row').click();await w(120)}
+  const h=l.nextElementSibling,n0=parseInt(h.textContent);T(r+' says how many are below',!h.hidden&&n0>0&&n0<12);h.click();await w(700);T(r+' the line scrolls',l.scrollTop>40);
+  l.scrollTop=1e4;await w(80);T(r+' offers the way back',h.textContent==='Back to top');const last=li()[11].getBoundingClientRect(),b=l.getBoundingClientRect();T(r+' last row clear of the fade',last.bottom<=b.bottom+1);
+  for(const i of [0,5,11]){li()[i].querySelector('.row').click();await w(250);const e=l.querySelector('.open').getBoundingClientRect(),c=l.getBoundingClientRect();T(r+' open '+i+' in view',e.top>=c.top-2&&e.bottom<=c.bottom+1);l.querySelector('.open .row').click();await w(120)}
   if(document.documentElement.scrollWidth>innerWidth+1)R.push(r+' sideways');App.go('today');await w(150)}
  const l=q('#view .items');l.scrollTop=1e4;const i=q('#eat');i.value='late snack';q('#food').requestSubmit();await w(700);T('new entry shown at the top',l.scrollTop<3&&/Late snack/i.test(l.children[0].textContent));T('count shown',/13 entries/.test(q('#view .food .hd').innerText));
+ Object.keys(MOCK.data()).filter(k=>/^foods\/z([4-9]|1\d)$/.test(k)).forEach(k=>MOCK.set(k));await w(400);T('no scroll line when all fit',q('#view .flist>.below').hidden&&q('#view .items').scrollHeight<=q('#view .items').clientHeight+1);
  return {problems:R,errors:ERR,size:innerWidth}};
 
 /* The lowest calorie goal: only while losing, saved, and refused under 1,200. Old recaps follow the weight unit. */

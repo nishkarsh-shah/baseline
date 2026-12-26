@@ -82,10 +82,10 @@ function entry(x){
 function foodPane(d,main){
  const e=M.get(d),k=e.k||0,p=Math.round(e.p||0),T=M.target(d),items=e.items,cnt=items.filter(x=>x.k),est=cnt.filter(x=>!x.e&&x.hi>x.lo);
  const wkd=D.range(D.monday(d),D.add(D.monday(d),6)),v=wkd.map(q=>q<=today?M.get(q).k:null),done=v.filter((x,i)=>x!=null&&wkd[i]<today),hi=Math.max(T||0,...v.map(x=>x||0),1)*1.12;
- return `<section class="pane food ${items.length?'':'nil0'}">${head('Food',main?'food':'',e.pend?plural(e.pend,'entry').replace('entrys','entries')+' not counted':items.length>5?items.length+' entries':'')}
+ return `<section class="pane food ${items.length?'':'nil0'}">${head('Food',main?'food':'',e.pend?plural(e.pend,'entry').replace('entrys','entries')+' not counted':items.length>7?items.length+' entries':'')}
  <div class="two"><div><div class="big num">${f(k)}<span class="unit">${T?`of ${f(T)} kcal`:'kcal'}</span></div>${T?`<div class="track parts-bar ${M.met(d)?'ok':''}">${cnt.map(x=>`<i data-seg="${esc(x.id)}" style="width:${x.k/Math.max(T,k)*100}%"></i>`).join('')}</div>`:''}<div class="sub" ${T?'':'style="margin-top:14px"'}>${T?foodSay(d,k,T):'No goal yet'}</div></div>
  <div><div class="mid num">${p} g<span class="unit">protein</span></div><div class="track ${p>=MP?'ok':''}"><i style="width:${Math.min(100,p/MP*100)}%"></i></div><div class="sub">${p>=MP?'Goal reached':MP-p+` g ${d<today?'short':'left'} of ${MP} g`}</div></div></div>
- ${items.length?`<ul class="items ${items.length>5?'many':''}" data-k="fl${d}">${[...items].reverse().map(entry).join('')}</ul>${est.length?`<p class="sm num">Estimated. The day is probably between ${f(e.lo)} and ${f(e.hi)} kcal.</p>`:''}`:`<p class="nolog">${d===today?'Nothing logged yet today':'Nothing logged this day'}</p>`}
+ ${items.length?`<div class="flist ${items.length>7?'many':''}" data-k="fl${d}"><ul class="items">${[...items].reverse().map(entry).join('')}</ul><button type="button" class="below" data-act="below" data-own></button></div>${est.length?`<p class="sm num">Estimated. The day is probably between ${f(e.lo)} and ${f(e.hi)} kcal.</p>`:''}`:`<p class="nolog">${d===today?'Nothing logged yet today':'Nothing logged this day'}</p>`}
  ${main&&!items.length&&done.length?`<div class="sofar"><div class="hd"><span>This week</span><span class="num">Average ${f(D.mean(done))}${T?` of ${f(T)}`:''} kcal</span></div><div class="jars ${T?'':'nog'}" style="--g:${T?T/hi*100:0}%">${v.map((x,i)=>`<i>${x!=null?`<b class="${tone(wkd[i],x,T)}" style="height:${fill(x,hi)}%"></b>`:''}</i>`).join('')}</div><div class="wk" aria-hidden="true">${L.map((l,i)=>`<span class="${wkd[i]===d?'now':''}">${l}</span>`).join('')}</div></div>`:''}</section>`}
 
 /* ---------- Training ---------- */
@@ -292,7 +292,7 @@ function draw(){
  const bd=load?null:barDay(),dk=$('dock'),eat=$('eat');dk.hidden=!bd;dk.classList.toggle('over',!!bd&&open);v.classList.toggle('nodock',tn!=='today');sh.classList.toggle('bar',!!bd&&open);
  if(bd){const pl=presets().map(x=>({...x,on:raw.foods.has(presetId(bd,x))})),n=pl.filter(x=>x.on).length,pm=$('pmb');paint($('pre'),pl.map(x=>`<button type="button" class="pmr" data-k="${esc(x.id)}" data-act="preset" data-d="${bd}" data-id="${esc(x.id)}" aria-pressed="${x.on}"><i>${I.check}</i><b>${esc(x.n)}</b><span class="num">${f(x.k)} kcal</span></button>`).join('')+`<button type="button" class="ped" data-k="edit" data-act="pedit">${pl.length?'Edit presets':'Add a preset meal'}</button>`);$('pre').classList.toggle('on',!!U.pm);$('pre').inert=!U.pm;pm.setAttribute('aria-expanded',!!U.pm);pm.classList.toggle('any',n>0);paint(pm,`<span>Presets</span>${n?`<b class="num" aria-label="${n} added">${n}</b>`:''}${I.up1}`);if(eat.dataset.draft!==bd){eat.dataset.draft=bd;eat.value=U.draft[bd]||''}eat.placeholder=placeholder(bd);$('eatl').textContent=placeholder(bd);}else{U.pm=false;$('pre').classList.remove('on')}
  const T=U.toast;$('toast').classList.toggle('on',!!T);if(T)paint($('toast'),`<span>${esc(T.t)}</span>${T.undo?'<button type="button" class="pill q" data-act="undo">Undo</button>':''}`);$('toast').inert=!T;
- charts();$('fade').classList.toggle('on',v.scrollTop>12);reviews()}
+ charts();hint();$('fade').classList.toggle('on',v.scrollTop>12);reviews()}
 function charts(){document.querySelectorAll('[data-chart]').forEach(e=>{const a=e.dataset.arg,n=e.dataset.chart;if(!e.clientWidth)return;n==='mini'?Charts.mini(e,M,a):n==='weight'?Charts.weight(e,M,a):n==='food'?Charts.food(e,M,a):n==='wfood'?Charts.wfood(e,M,a):n==='mfood'?Charts.mfood(e,M,a):n==='wsleep'?Charts.wsleep(e,M,a):n==='wrec'?Charts.wrec(e,M,a):n==='sleep'?Charts.sleep(e,M,a):Charts.month(e,M,a)});refract($('nav1'),'lz1');refract($('nav2'),'lz2');refract($('dock'),'lz3')}
 
 /* ---------- Moving around: the browser's Back button works too ---------- */
@@ -327,9 +327,12 @@ async function estimate(id){
  /* If it was deleted, retyped or filled in by hand meanwhile, leave it alone. */
  if(!now||now.t!==x.t||now.st!=='wait'){changed();return}
  if(err){U.errs[id]=why(err);Store.put('foods/'+id,{...now,st:'fail',at:Date.now()})}else Store.put('foods/'+id,{...now,...out,k:out.k??null,p:out.p??null,asked:!!out.q,at:Date.now()});changed()}
-/* The food list scrolls inside its card: a new entry is at the top, and an opened one moves fully into view. */
-const showTop=()=>document.querySelectorAll('.items.many').forEach(l=>{l.scrollTop=0});
-function showRow(id){document.querySelectorAll('.items.many>.open').forEach(r=>{if(r.dataset.k!==id)return;const l=r.parentElement,a=r.getBoundingClientRect(),b=l.getBoundingClientRect();if(a.top<b.top||a.height>b.height-40)l.scrollTop+=a.top-b.top;else if(a.bottom>b.bottom-40)l.scrollTop+=a.bottom-b.bottom+40})}
+/* A long food list scrolls inside its own panel. The line under it says how many foods are below. */
+function hint(){for(const w of document.querySelectorAll('.flist')){const l=w.firstElementChild,b=l.nextElementSibling,r=[...l.children],z=r[r.length-1];if(!z||!l.clientHeight)continue;const over=z.offsetTop+z.offsetHeight>w.clientHeight+1;b.hidden=!over;if(!over)continue;
+ const n=r.filter(x=>x.offsetTop+x.offsetHeight*.6>l.scrollTop+l.clientHeight).length,t=n?n+' more below':'Back to top';if(n)delete b.dataset.up;else b.dataset.up=1;if(b.textContent!==t)b.innerHTML=t+I.r}}
+/* A new entry is at the top, and an opened one moves fully into view. */
+const showTop=()=>document.querySelectorAll('.flist>.items').forEach(l=>{l.scrollTop=0});
+function showRow(id){hint();document.querySelectorAll('.flist>.items>.open').forEach(r=>{if(r.dataset.k!==id)return;const l=r.parentElement,a=r.getBoundingClientRect(),b=l.getBoundingClientRect();if(a.top<b.top||a.height>b.height)l.scrollTop+=a.top-b.top;else if(a.bottom>b.bottom)l.scrollTop+=a.bottom-b.bottom})}
 function addFood(d,t){
  showTop();
  t=t.trim().replace(/\s+/g,' ').slice(0,400);if(!t)return;const pr=presets().find(x=>D.norm(x.n)===D.norm(t));if(pr){addPreset(d,pr,raw.foods.has(presetId(d,pr))?uid():undefined);delete U.draft[d];return}
@@ -408,7 +411,8 @@ const whole=(v,hi)=>{const s=String(v).trim().replace(/,/g,'');return /^\d+(\.\d
 function saveW(d,kg){const id=U.editW||uid(),o=raw.weights.get(id);if(o&&D.wn(D.num(o.kg))===D.wn(kg))kg=o.kg;Store.put('weights/'+id,{d:o?.d||d,kg,at0:o?.at0||Date.now()});U.editW=null;U.ask=null;document.querySelectorAll('[data-form=weight]').forEach(x=>x.reset())}
 const change=(x,id,k,p,t)=>{const was=raw.foods.get(id)||x,r=x.k?k/x.k:0,pr=x.p?p/x.p:1;Store.put('foods/'+id,{...x,k:Math.round(k),p:Math.round(p),st:'ok',q:null,e:true,same:false,lo:null,hi:null,at:0,items:r?partsOf(x).map(q=>({...q,k:Math.round((D.num(q.k)||0)*r),p:Math.round((D.num(q.p)||0)*pr)})):[]});if(t)toast(t,()=>Store.put('foods/'+id,{...was,at:0}))};
 const ACT={
- back,open(b){U.open=U.open===b.id?null:b.id;if(U.open){draw();showRow(b.id)}},
+ back,open(b){U.open=U.open===b.id?null:b.id;if(U.open){draw();showRow(b.id);hint()}},
+ below(d,b){const l=b.previousElementSibling,up=b.dataset.up;l.scrollTo({top:up?0:l.scrollTop+l.clientHeight-40,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});return 1},
  rm(b){const x=raw.foods.get(b.id);if(!x)return;Store.put('foods/'+b.id,null);if(U.open===b.id)U.open=null;toast('Deleted '+D.title(x),()=>Store.put('foods/'+b.id,{...x,at:0}))},
  retry(b,el){const x=raw.foods.get(b.id),t=el.closest('form')?.t?.value.trim().slice(0,400);U.open=null;if(x&&t&&t!==x.t){Store.put('foods/'+b.id,{...x,t,st:'fail'});raw=Store.raw()}estimate(b.id)},
  scale(b){const x=raw.foods.get(b.id),m=+b.x;if(!x?.k||m===1)return;change({...x,mul:(D.num(x.mul)??1)*m},b.id,x.k*m,(x.p||0)*m,`Changed to ${f(x.k*m)} kcal`)},
@@ -462,6 +466,7 @@ document.addEventListener('input',e=>{const d=e.target.dataset?.draft;if(!d)retu
 document.addEventListener('keydown',e=>{const f=/INPUT|TEXTAREA|SELECT/.test(e.target.nodeName);
  if(e.key==='Escape'){if(U.open||U.ask||U.editW){reset();changed()}else back()}
  else if(!f&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){const s=(isTab(route())?$('view'):$('shd')).querySelectorAll('.step button')[e.key==='ArrowLeft'?0:1];if(s&&!s.disabled)s.click()}});
+$('app').addEventListener('scroll',e=>{if(e.target.matches?.('.flist>.items'))hint()},{passive:true,capture:true});
 $('view').addEventListener('scroll',()=>$('fade').classList.toggle('on',$('view').scrollTop>12),{passive:true});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){changed();autoSync()}});addEventListener('online',()=>{changed();Object.keys(U.errs).forEach(id=>{if(raw.foods.get(id)?.st==='fail')estimate(id)})});addEventListener('offline',changed);
 setInterval(()=>{if(D.todayAt(Date.now())!==today||M?.W&&U.running.size===0&&[...raw.foods.values()].some(x=>x.st==='wait'))changed()},30000);
@@ -473,7 +478,7 @@ function refract(el,id){
  const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),im=g.createImageData(w,h),r=h/2,B=h*.42;
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const cx=Math.max(r,Math.min(w-r,i+.5)),dx=i+.5-cx,dy=j+.5-r,l=Math.hypot(dx,dy)||1,e=r-l,t=Math.max(0,1-e/B),m=t*t*(l>r?0:1),q=(j*w+i)*4;im.data[q]=128-dx/l*m*127;im.data[q+1]=128-dy/l*m*127;im.data[q+2]=128;im.data[q+3]=255}
  g.putImageData(im,0,0);$(id)?.remove();$('defs').insertAdjacentHTML('beforeend',`<filter id="${id}" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="${id==='lz1'?6:12}" result="b"/><feImage href="${c.toDataURL()}" x="0" y="0" width="${w}" height="${h}" result="m" preserveAspectRatio="none"/><feDisplacementMap in="b" in2="m" scale="${h*.9}" xChannelSelector="R" yChannelSelector="G"/></filter>`);el.style.backdropFilter=`url(#${id}) saturate(150%)`}
-new ResizeObserver(()=>{if(M)charts()}).observe($('app'));
+new ResizeObserver(()=>{if(M){charts();hint()}}).observe($('app'));
 
 /* ---------- Start ---------- */
 const hot=self.claude?.hot;
