@@ -20,11 +20,14 @@ You write what you ate in plain words. Claude estimates the calories and protein
 
 ## Why it exists
 
-Food logging is usually the part that gets dropped: weighing meals and searching for products takes too long. But most people can say roughly what was on the plate, so that is all BaseLine asks for.
+BaseLine puts food, training and weight side by side, so it's clear whether the daily effort is adding up. It is built around two ideas:
 
-The charts are kept to what answers three questions: is this the right amount of food, is training happening as often as planned, and is weight going the right way?
+- **Accountability.** Every day is held against a goal that was set beforehand. A missed session is recorded as missed, a day without an answer stays open, and changing a goal never rewrites the weeks before it.
+- **Visualization.** Progress should be visible at a glance, without reading through a table. Each chart answers one question: is the food on target, is the training getting done, and is the weight moving in the right direction?
 
-**Built with Claude.** Claude wrote the code. The rules and the design were decided and reviewed by hand.
+Both depend on a complete record, so logging is quick: describe a meal in plain words, and Claude estimates the calories and protein.
+
+**Built with Claude.** Claude wrote the code. The concept, rules and design were directed and reviewed by hand, version by version.
 
 ## How it works
 
