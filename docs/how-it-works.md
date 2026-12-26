@@ -47,7 +47,7 @@ Both plans start after a week with at least 4 logged days, are checked every Mon
 | Safety | Stops at `maxKcal` (3,200) | Stops at `minKcal` (1,500), and goes up 150 if weight falls 0.75 kg a week or more, but not two weeks in a row |
 | A good day | At the goal or above | Between 80% of the goal and the goal, once the day is over |
 
-"Fast enough" when losing never means more than 0.5 kg a week, whatever the goal date asks for. The form also refuses a goal weight under the healthy range (BMI 18.5) for the height in Settings.
+"Fast enough" when losing never means more than 0.5 kg a week, whatever the goal date asks for. The form also refuses a goal weight under the healthy range (BMI 18.5) for the height in Settings. That is all height is used for, so Settings only asks for it while losing.
 
 `meets` in `logic.js` decides whether a day was good. Every page and chart asks it through `M.met` or `M.hit`, so use those and never compare calories with the goal by hand.
 
