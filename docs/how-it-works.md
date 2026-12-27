@@ -7,14 +7,17 @@ Plain HTML, CSS and JavaScript. No framework, no build step, no packages.
 | `src/app/logic.js` | All rules: days, goals, trends, sentences. No page code, so Node can test it. |
 | `src/app/app.js` | Screens and actions |
 | `src/app/charts.js` | Charts, drawn as SVG |
+| `src/app/devices.js` | What each device maker calls its scores, and where their levels start |
+| `src/app/daylight.js` | The background: a soft light that follows the time of day |
+| `src/app/motion.js` | Small movements, such as numbers counting up. The app works without it, and it is off when the system asks for less motion. |
 | `src/app/store.js` | Saving and syncing |
 | `src/app/prompts.js` | The setup prompt, and one prompt for each sleep source |
 | `src/app/profile.js` | Optional details about the person. Blank here. |
 | `src/app/addons/` | Optional device add-ons. Not loaded by default. |
-| `src/demo/` | A stand-in for Claude with invented data |
+| `src/demo/` | A stand-in for Claude with invented data, and the walkthrough (`guided.html`, `guide.js`, `guide.css`) |
 | `src/make-prompts.js` | Writes `docs/prompts.md` from `src/app/prompts.js` |
 
-The web page around the live demo is on the `gh-pages` branch, with a copy of `src/app/` and `src/demo/`.
+The live demo is on the `gh-pages` branch: `guided.html` as its first page, with a copy of `src/app/` and `src/demo/`.
 
 ## Saving
 
@@ -25,13 +28,19 @@ Entries live in the artifact's own private database, which only its owner can re
 | `foods` | One entry: day, text, calories, protein, range |
 | `days` | Training answer: `T` trained, `M` missed, `R` planned rest |
 | `weights` | One weigh-in, in kg |
-| `nights` | `s` hours slept, `r` recovery %, `h` HRV in ms, `b` resting heart rate |
+| `nights` | `s` hours slept, `r` the device's morning score (recovery, readiness or energy), `z` its sleep score, `h` HRV in ms, `b` resting heart rate |
 | `reviews` | Written recaps |
 | `config` | Settings |
 
 A day runs until 4 am, so a midnight snack belongs to the evening before.
 
 Weights are always saved and calculated in kilograms, whatever unit is chosen in Settings (`unit` in `config/main`). `wt`, `wtu` and `goalText` in `logic.js` turn them into text, and `toKg` reads what was typed. Use these for any new weight on a page, and never write "kg" by hand.
+
+## Saved meals
+
+Saved meals are in `presets` in `config/main`, 13 at most. Adding one writes an ordinary food entry, so changing a saved meal never changes days already logged.
+
+`habits` in `app.js` finds meals logged at least 4 times in the last 30 days that aren't saved yet. Only those are offered: one at a time on Today, up to three in Settings. A meal that was turned down is kept in `noSave` and never offered again.
 
 ## The calorie goal
 
@@ -53,6 +62,12 @@ Both plans start after a week with at least 4 logged days, are checked every Mon
 
 `meets` in `logic.js` decides whether a day was good. Every page and chart asks it through `M.met` or `M.hit`, so use those and never compare calories with the goal by hand.
 
+## The Month page
+
+Every measure for one month. Each has its own kind of chart, so they are easy to tell apart. Sleep and recovery shows only when it is turned on.
+
+<img src="images/month.jpg" alt="The full Month page: food, weight, protein, training, sleep, recovery, HRV and resting heart rate">
+
 ## Adding a sleep source
 
 Sleep and recovery is off until someone turns it on in Settings, or a source is added. While it is off, the pages leave it out, nothing is sent to Claude about it and the device is not read. Nights that were already saved are kept.
@@ -70,7 +85,9 @@ function Source({Store, D, saveNights, changed}) {
 }
 ```
 
-`saveNights` keeps only those four numbers, within sensible ranges, plus weightlifting sessions. The app calls `sync` by itself only inside the installed Mac app. A source that works without it has to start itself.
+`name` picks the maker's own words and levels from `devices.js`, so spell it as it is there. Garmin's morning score is Training Readiness, Samsung's is Energy Score, and an Apple Watch has none. A name that isn't in the file gets plain words. Makers change their scales, so check an entry against their help pages before relying on it.
+
+`saveNights` keeps only `s`, `r`, `z`, `h` and `b`, within sensible ranges, plus weightlifting sessions. The app calls `sync` by itself only inside the installed Mac app. A source that works without it has to start itself.
 
 ## Security
 

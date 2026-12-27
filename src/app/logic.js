@@ -53,7 +53,7 @@ function build(raw,today){
  const own=Object.keys(D).filter(d=>d<=today).sort();
  /* Sleep and recovery is off until it is turned on, or until a night is saved. While off, saved nights are kept but not used anywhere. */
  const cfg=raw.config.get('main')||{},sleep=typeof cfg.sleep==='boolean'?cfg.sleep:raw.nights.size>0;
- if(sleep)for(const [d,x] of raw.nights)if(isDate(d)){const e=day(d);e.s=num(x?.s,0,24);e.r=num(x?.r,0,100);e.h=num(x?.h,0,400);e.b=num(x?.b,20,200);e.lift=(Array.isArray(x?.w)?x.w:[]).find(isLift)||null}
+ if(sleep)for(const [d,x] of raw.nights)if(isDate(d)){const e=day(d);e.s=num(x?.s,0,24);e.r=num(x?.r,0,100);e.z=num(x?.z,0,100);e.h=num(x?.h,0,400);e.b=num(x?.b,20,200);e.lift=(Array.isArray(x?.w)?x.w:[]).find(isLift)||null}
  for(const e of Object.values(D))e.items.sort((a,b)=>(num(a.at0??a.at)||0)-(num(b.at0??b.at)||0));
  const start=own[0]||today;lbs=cfg.unit==='lb';
  const blank=d=>({d,k:null,p:null,lo:0,hi:0,items:[],pend:0,t:null,w:null,wn:0,s:null,r:null,h:null,b:null});
@@ -73,7 +73,7 @@ const ONE=(M,a,b)=>range(a,b).map(M.get);
 function stats(M,a,b){
  const all=ONE(M,a,b),v=all.filter(x=>x.d<=M.today),c=q=>v.map(x=>x[q]).filter(x=>x!=null),done=v.filter(x=>x.k!=null&&(x.d<M.today)),W=v.filter(x=>x.w!=null);
  return {from:a,to:b,days:v,n:done.length,k:mean(done.map(x=>x.k)),p:mean(done.map(x=>x.p)),T:v.filter(x=>x.t==='T').length,Mi:v.filter(x=>x.t==='M').length,R:v.filter(x=>x.t==='R').length,
-  un:v.filter(x=>x.d<M.today&&M.st(x.d)==='?').length,s:mean(c('s')),r:mean(c('r')),h:mean(c('h')),b:mean(c('b')),nights:c('r').length||c('s').length,w:mean(W.map(x=>x.w)),wd:W.length,readings:W.reduce((m,x)=>m+x.wn,0),pOK:done.filter(x=>x.p>=MIN_P).length}}
+  un:v.filter(x=>x.d<M.today&&M.st(x.d)==='?').length,s:mean(c('s')),r:mean(c('r')),z:mean(c('z')),h:mean(c('h')),b:mean(c('b')),nights:c('r').length||c('s').length,w:mean(W.map(x=>x.w)),wd:W.length,readings:W.reduce((m,x)=>m+x.wn,0),pOK:done.filter(x=>x.p>=MIN_P).length}}
 
 /* ---- Weight ---- */
 const weighed=(M,at=M.today)=>M.W.filter(x=>x.d<=at);
@@ -173,7 +173,7 @@ function weekText(M,m){
  const A=stats(M,m,add(m,6)),B=stats(M,add(m,-7),add(m,-1)),o=[];
  if(A.n){let t=`Food averaged ${F(A.k)} kcal a day over ${A.n} logged ${A.n===1?'day':'days'}`;if(B.n>=3)t+=Math.abs(A.k-B.k)<30?', about the same as the week before':`, ${A.k>B.k?'up':'down'} from ${F(B.k)} the week before`;o.push(t+`. Protein averaged ${Math.round(A.p)} g${A.pOK?` and reached ${MIN_P} g on ${A.pOK} ${A.pOK===1?'day':'days'}`:`, below ${MIN_P} g every day`}.`)}
  if(A.T+A.Mi+A.R)o.push(`Training: ${A.T>trainGoal(m,M.cfg)?`${A.T} sessions, above the minimum of ${trainGoal(m,M.cfg)}`:`${A.T} of ${trainGoal(m,M.cfg)} sessions`}${A.Mi?`, ${A.Mi} missed`:''}${A.un?`, ${A.un} ${A.un===1?'day':'days'} not answered`:''}.`);
- if(A.nights>=3){const v=[A.s!=null&&`sleep averaged ${hm(A.s)}`,A.r!=null&&`recovery ${Math.round(A.r)}%`,A.h!=null&&`HRV ${Math.round(A.h)} ms`,A.b!=null&&`resting HR ${Math.round(A.b)} bpm`].filter(Boolean),t=v.length>1?v.slice(0,-1).join(', ')+' and '+v[v.length-1]:v[0];o.push(t.charAt(0).toUpperCase()+t.slice(1)+'.')};
+ if(A.nights>=3){const v=[A.s!=null&&`sleep averaged ${hm(A.s)}`,A.r!=null&&Device.say(A.r),A.h!=null&&`${Device.h().n} ${Math.round(A.h)} ms`,A.b!=null&&`${Device.b().n.replace(/^R/,'r')} ${Math.round(A.b)} bpm`].filter(Boolean),t=v.length>1?v.slice(0,-1).join(', ')+' and '+v[v.length-1]:v[0];o.push(t.charAt(0).toUpperCase()+t.slice(1)+'.')};
  if(A.w!=null){const same=A.wd>=3&&B.wd>=3,g=B.w==null?0:rd(wn(A.w)-wn(B.w));o.push(same?`Weight averaged ${wtu(A.w)}, ${Math.abs(g)<.1?'the same as':Math.abs(g).toFixed(1)+' '+unit()+' '+(g>0?'above':'below')} the week before.`:`Weight averaged ${wtu(A.w)}. ${B.w!=null?'Comparing weeks needs 3 weigh-ins in each.':'There is no earlier week to compare with.'}`)}
  return o}
 /* ---- One plain finding per screen or chart. Each says the comparison, not just the number. ---- */
@@ -204,11 +204,12 @@ function foodLead(M){
  const c=B.n>=3?A.k-B.k:null,s=c==null?`Food averaged ${hi('w',F(A.k)+' kcal')} a day in the last week`:Math.abs(c)<50?'Food is about the same as the week before':`Food is ${c>0?'up':'down'} ${hi('w',F(Math.abs(c))+' kcal')} a day on the week before`;
  if(g!=null&&M.lose)return s+(M.hit(M.today,A.k)?`, and ${hi('g','at goal')}.`:g<0?`, and ${hi('w',F(-g)+' kcal')} over goal.`:', and well under goal.');
  return s+(g==null?'.':g<=0?`, and ${hi('g','at goal')}.`:`, and ${hi('w',F(g)+' kcal')} under goal.`)}
+const low=t=>t.replace(/Pay Attention/,'at Pay Attention').replace(/Needs attention/,'at Needs attention').replace(/^[A-Z][a-z]+( or [A-Z][a-z]+)?$/,x=>x.toLowerCase());
 function nightLead(M,q){
  const v=range(add(M.today,-29),M.today).map(d=>M.get(d)[q]).filter(x=>x!=null),n=v.length;if(!n)return '';
- if(q==='r'){const g=v.filter(x=>x>=67).length,l=v.filter(x=>x<34).length;return `Recovery was high on ${hi(g?'g':'w',`${g} of ${N(n,'morning')}`)}${l?` and low on ${hi('l',l)}`:', and never low'}.`}
+ if(q==='r'){const [G,,L]=Device.zones(),c=t=>v.filter(x=>Device.tone(x)===t).length,g=c('g'),l=c('l');return `${Device.r().n} was ${low(G[3])} on ${hi(g?'g':'w',`${g} of ${N(n,'morning')}`)}${l?` and ${low(L[3])} on ${hi('l',l)}`:`, and never ${low(L[3])}`}.`}
  if(q==='s'){const s=v.filter(x=>x<7);return !s.length?`You slept 7 h or more on ${hi('g','all '+N(n,'night'))}.`:s.length===n?`None of ${N(n,'night')} reached 7 h. They averaged ${hi('w',hm(mean(s)))}.`:`You slept 7 h or more on ${hi('g',`${n-s.length} of ${N(n,'night')}`)}. The other ${s.length===1?'one was':s.length+' averaged'} ${hi('w',hm(mean(s)))}.`}
- const u=usualNight(M,q,M.today),w=mean(range(add(M.today,-6),M.today).map(d=>M.get(d)[q]).filter(x=>x!=null)),nm=q==='h'?'HRV':'Resting HR',un=q==='h'?'ms':'bpm';if(!u||w==null)return `${nm} needs 5 nights to learn your usual range.`;
+ const u=usualNight(M,q,M.today),w=mean(range(add(M.today,-6),M.today).map(d=>M.get(d)[q]).filter(x=>x!=null)),nm=Device[q]().n,un=q==='h'?'ms':'bpm';if(!u||w==null)return `${nm} needs 5 nights to learn your usual range.`;
  const c=Math.round(w)-Math.round(u.m);return Math.abs(w-u.m)<=u.sd/2||!c?`${nm} this week is at your usual level.`:`${nm} this week is ${hi((c>0)===(q==='h')?'g':'w',Math.abs(c)+' '+un)} ${c>0?'above':'below'} your usual.`}
 function trainLead(M){
  const m=monday(M.today),S=stats(M,m,add(m,6)),g=trainGoal(m,M.cfg),left=g-S.T,o=[];let k=0,n=0;for(let i=1;i<=4;i++){const a=add(m,-7*i);if(a<monday(M.start))break;n++;if(stats(M,a,add(a,6)).T>=trainGoal(a,M.cfg))k++}
@@ -219,6 +220,8 @@ function monthLead(M,m,wd){
  if(aim.length)o.push(`Food reached its goal on ${hi(met?'g':'w',`${met} of ${N(aim.length,'day')}`)}`);else if(any)o.push(`Food was logged on ${hi('w',N(any,'day'))}`);
  if(wd!=null)o.push(Math.abs(wd)<.05?'weight held steady':`weight is ${wd>0?'up':'down'} ${hi('w',Math.abs(rd(wd)).toFixed(1)+' '+unit())}`);
  return o.length?o.join(', and ').replace(/^w/,'W')+'.':''}
-return {plain,hi,hm,gap,weekLead,catchUp,path,pathText,foodLead,nightLead,trainLead,monthLead,NEED_DAYS,DAY,MIN_P,STEP,MAX_K,MIN_K,maxPace,floorAt,inText,LESS,DOWN,lowest,meets,planAt,MON,WDL,parse,iso,add,diff,dow,monday,isDate,todayAt,long,short,span,range,monthDays,addMonth,mean,rd,num,trainGoal,ownGoals,build,stats,weighed,daily,pace,current,need,typical,checkWeight,unit,wn,wt,wtu,goalText,toKg,norm,explicit,known,usual,readEstimate,usualNight,title,amount,isLift,nightIn,syncDays,weekText,F}
+/* The unanswered day to ask about on Today: the newest one from the past week. Older ones stay open, but only as a link. */
+const askDay=(un,today)=>un.filter(d=>diff(today,d)<7).pop();
+return {plain,askDay,hi,hm,gap,weekLead,catchUp,path,pathText,foodLead,nightLead,trainLead,monthLead,NEED_DAYS,DAY,MIN_P,STEP,MAX_K,MIN_K,maxPace,floorAt,inText,LESS,DOWN,lowest,meets,planAt,MON,WDL,parse,iso,add,diff,dow,monday,isDate,todayAt,long,short,span,range,monthDays,addMonth,mean,rd,num,trainGoal,ownGoals,build,stats,weighed,daily,pace,current,need,typical,checkWeight,unit,wn,wt,wtu,goalText,toKg,norm,explicit,known,usual,readEstimate,usualNight,title,amount,isLift,nightIn,syncDays,weekText,F}
 })();
 if(typeof module!=='undefined')module.exports=DL;

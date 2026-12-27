@@ -10,6 +10,8 @@ Every entry is an estimate, and the app says so by showing a likely range. Askin
 
 "Missed" has to be chosen, for a day that was meant for training. A day nobody logged stays open and can be answered later.
 
+Today asks about one such day at most, and only from the past week. Older ones become a single link to the Training page. Two rows of the same buttons looked like a mistake, and made it easy to answer for the wrong day.
+
 ## Eating too little never counts as a good day
 
 When losing weight, a day far under the goal is not green, and Claude is told never to suggest skipping meals. The goal also rises again if weight falls too fast.
@@ -21,6 +23,12 @@ This goes for the calorie goal, the gym goal and the plan. Earlier weeks are sti
 ## Colors that work with red-green color blindness
 
 The green, yellow and red were picked so they stay apart, and checked in simulations. Goal lines, rings and labels back them up.
+
+A change for the better is green and a change for the worse is red, always with an arrow, a sign or a word next to it. Blue only marks the main figure in a headline.
+
+## Each device keeps its own words
+
+Recovery, readiness and energy are different scores with different levels, so none is renamed to fit another. An Apple Watch has no such score, so the app leaves it out.
 
 ## No pep talk
 

@@ -17,11 +17,11 @@ const PROMPTS=[
 - Let me fix or delete a night from that day's page.`},
 
 {id:'watch',g:'Sleep and recovery',n:'Apple Watch',s:'Not built yet. Claude plans it with you first.',p:
-`I want sleep, HRV and resting heart rate from my Apple Watch in my BaseLine app.
+`I want sleep, HRV and resting heart rate from my Apple Watch in my BaseLine app, and my Sleep Score if Apple lets apps read it.
 
 - First check what is possible today without a paid service: for example an iPhone Shortcut that saves Health data to a file, which the BaseLine Mac app then reads. Show me a short plan with the pros and cons, and wait for my OK.
-- Build it as one new file that defines Source(api), like src/app/addons/whoop/whoop.js, and save every night through saveNights.
-- Apple has no recovery score. Leave recovery out instead of making one up. The app hides it by itself when it was never saved.
+- Build it as one new file that defines Source(api), like src/app/addons/whoop/whoop.js, and save every night through saveNights. Name the source 'Apple Watch', so the app uses Apple's words from src/app/devices.js.
+- Apple has no recovery score. Leave it out instead of making one up. The app hides it by itself when it was never saved.
 - My health data may only go to my own devices and my private artifact.`},
 
 {id:'whoop',g:'Sleep and recovery',n:'WHOOP',s:'Syncs by itself through a Mac. The code is already in src/app/addons/whoop.',p:
@@ -40,6 +40,7 @@ const PROMPTS=[
 
 - First look up the maker's current official ways to get my own data: an API, or a file export. Don't use unofficial logins or scraping. Show me a short plan with the pros and cons, and wait for my OK.
 - Build it as one new file that defines Source(api), like src/app/addons/whoop/whoop.js, and save every night through saveNights.
+- Use the maker's own names and levels, like Readiness or Energy Score. src/app/devices.js has them for the common devices: name the source exactly as it is listed there, check the entry against the maker's help pages, or add one.
 - Leave out any number the device doesn't measure instead of making one up.
 - Keys and passwords stay in my computer's own password store, never in the code or this chat.`},
 ];

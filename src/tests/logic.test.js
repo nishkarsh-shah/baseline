@@ -1,7 +1,8 @@
 // The rules, tested without a page.  Run: node --test src/tests/*.test.js
 const test=require('node:test'),A=require('node:assert/strict');
 global.PROFILE={goal:{kg:70,by:'2027-06-30'},startKg:64,proteinMin:75,sessions:3,maxKcal:3200,presets:[]};
-const D=require('../app/logic.js');
+const {DEVICE,Device}=require('../app/devices.js');global.Device=Device;
+const D=require('../app/logic.js'),Daylight=require('../app/daylight.js');
 const log=()=>({foods:new Map,days:new Map,weights:new Map,nights:new Map,reviews:new Map,config:new Map});
 const food=(r,d,k,p=60)=>r.foods.set('f'+r.foods.size,{d,t:'x',k,p,st:'ok',at:1}),weigh=(r,d,kg)=>r.weights.set('w'+r.weights.size,{d,kg,at:r.weights.size});
 const week=(r,m,k,days=7)=>{for(let i=0;i<days;i++)food(r,D.add(m,i),k)};
@@ -10,6 +11,8 @@ test('dates: weeks start on Monday, a day runs until 4 am',()=>{
  A.equal(D.monday('2026-12-23'),'2026-12-21');A.equal(D.add('2026-12-31',1),'2027-01-01');A.equal(D.addMonth('2027-01',-1),'2026-12');A.equal(D.monthDays('2027-02').length,28);A(!D.isDate('2027-02-30'));
  A.equal(D.todayAt(new Date(2026,11,24,2,30)),'2026-12-23');A.equal(D.todayAt(new Date(2026,11,24,4,1)),'2026-12-24')});
 test('an empty log gives no goals and no sentences',()=>{const M=D.build(log(),'2026-12-23');A.equal(M.targets.length,0);A.equal(M.target('2026-12-23'),null);A.equal(D.need(M),null);A.deepEqual(D.weekText(M,'2026-12-21'),[]);A.equal(M.st('2026-12-22'),null);A.equal(M.st('2026-12-24'),0)});
+test('Today asks about one unanswered day, and only from the past week',()=>{const t='2026-12-26';
+ A.equal(D.askDay([],t),undefined);A.equal(D.askDay(['2026-11-30','2026-12-07','2026-12-19'],t),undefined);A.equal(D.askDay(['2026-12-07','2026-12-20'],t),'2026-12-20');A.equal(D.askDay(['2026-12-07','2026-12-23','2026-12-25'],t),'2026-12-25')});
 test('an unanswered day stays unanswered, never missed',()=>{const r=log();food(r,'2026-12-23',1500);const M=D.build(r,'2026-12-26');A.equal(M.st('2026-12-24'),'?');A.equal(D.stats(M,'2026-12-21','2026-12-27').un,3)});
 test('the calorie goal moves in small steps, only after a week that got close',()=>{const r=log();week(r,'2026-12-28',1600);week(r,'2027-01-04',1700);week(r,'2027-01-11',1500);week(r,'2027-01-18',1900,3);week(r,'2027-01-25',1900);
  A.deepEqual(D.build(r,'2027-02-01').targets.map(t=>t.k),[null,1750,1900,1900,1900,2050])});
@@ -79,3 +82,13 @@ test('recaps show weights in the chosen unit, whichever they were written in',()
  const r=log();r.config.set('main',{unit:'lb'});D.build(r,W1);
  A.equal(D.inText('Weight averaged 70.4 kg, 0.5 kg below. From 70 to 71 kg.'),'Weight averaged 155.2 lb, 1.1 lb below. From 154.3 to 156.5 lb.');A.equal(D.inText('155.2 lb, 85 g protein, 2,100 kcal, 3 days'),'155.2 lb, 85 g protein, 2,100 kcal, 3 days');
  r.config.set('main',{});D.build(r,W1);A.equal(D.inText('155.2 lbs and 2 pounds'),'70.4 kg and 0.9 kg')});
+/* The makers' levels, from their help pages (December 2026). A wrong edge here would label someone's morning wrongly. */
+test('each device uses its maker\u2019s names and levels',()=>{const at=(n,q,v)=>{PROFILE.sleepFrom=n;const x=Device.now()[q];return x.n+' '+Device.level(x,v)?.[1]};
+ for(const [n,q,v,want] of [['WHOOP','r',67,'Recovery Sufficient'],['WHOOP','r',66,'Recovery Adequate'],['WHOOP','r',33,'Recovery Low'],['Garmin','r',95,'Training Readiness Prime'],['Garmin','r',94,'Training Readiness High'],['Garmin','r',74,'Training Readiness Moderate'],['Garmin','r',49,'Training Readiness Low'],['Garmin','r',24,'Training Readiness Poor'],['Garmin','z',79,'Sleep Score Fair'],
+  ['Oura','r',85,'Readiness Optimal'],['Oura','r',69,'Readiness Fair'],['Oura','z',59,'Sleep Score Pay Attention'],['Fitbit or Pixel Watch','r',65,'Readiness High'],['Fitbit or Pixel Watch','r',29,'Readiness Low'],['Fitbit or Pixel Watch','z',90,'Sleep Score Excellent'],
+  ['Samsung Galaxy Watch','r',86,'Energy Score Excellent'],['Samsung Galaxy Watch','r',75,'Energy Score Fair'],['Samsung Galaxy Watch','r',60,'Energy Score Needs attention'],['Samsung Galaxy Watch','z',90,'Sleep Score undefined'],['Apple Watch','z',96,'Sleep Score Very High'],['Apple Watch','z',80,'Sleep Score OK'],['Apple Watch','z',40,'Sleep Score Very Low']])A.equal(at(n,q,v),want);
+ A.equal(DEVICE['Apple Watch'].r,undefined);
+ for(const n in DEVICE){PROFILE.sleepFrom=n;const z=Device.zones();A.equal(z[0][1],100);A.equal(z[2][0],0);A.equal(z[0][0],z[1][1]);A.equal(z[1][0],z[2][1])}delete PROFILE.sleepFrom});
+/* Text sits straight on the background, so no hour may make it too bright: gray text needs 3 to 1 as a headline. */
+test('the background stays dark enough for text at every hour',()=>{const L=p=>{const f=p.map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});return .2126*f[0]+.7152*f[1]+.0722*f[2]};
+ for(const [a,xe] of [[1.7,.56],[.5,.8]])for(let h=0;h<24;h+=.5){const f=Daylight.light(h,a);let m=0;for(let x=.03;x<xe;x+=.02)for(let y=.06;y<.27;y+=.02)m=Math.max(m,L(f(x,y)));A((L([162,162,170])+.05)/(m+.05)>=3.5,`hour ${h}, shape ${a}`)}});

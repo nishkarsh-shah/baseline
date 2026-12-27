@@ -6,8 +6,9 @@ const go=(e,frames,duration,delay=0,at=0)=>{const a=e.animate(frames,{duration,d
 const page=()=>{const h=(location.hash.slice(1)||'today');return h.startsWith('sleep')?'sleep':h};
 
 /* ---- Cards and calendar days, once per page ---- */
-function enter(root){
- [...root.querySelectorAll('.pane')].slice(0,8).forEach((p,i)=>go(p,[{opacity:0,transform:'translateY(14px)'},{}],460,i*45));
+function enter(root,filled){
+ /* After loading, the empty cards are already there, so only what's inside them appears. */
+ [...root.querySelectorAll('.pane')].slice(0,8).forEach((p,i)=>filled?[...p.children].forEach(c=>go(c,[{opacity:0},{}],320,i*30)):go(p,[{opacity:0,transform:'translateY(14px)'},{}],460,i*45));
  root.querySelectorAll('.mcg').forEach(g=>[...g.querySelectorAll('svg')].forEach((s,i)=>go(s,[{opacity:0,transform:'scale(.7)'},{}],320,120+i*9)));
  root.querySelectorAll('.track i').forEach(fillUp)}
 const fillUp=e=>{e.style.transformOrigin='left';go(e,[{transform:'scaleX(0)'},{transform:'none'}],650,80)};
@@ -33,12 +34,12 @@ function count(el,quiet){
  const step=t=>{if(!on)return;const q=Math.max(0,(t-t0)/600);if(q>=1||!el.isConnected||el.firstChild!==n||(n.want??end)!==end)return stop();
   n.data=f(old+(x.v-old)*(1-(1-q)**4));requestAnimationFrame(step)};step(t0)}
 
-let was={};
+let was={},empty=false;
 function look(list){
- if(calm.matches)return;
+ if(calm.matches)return;if($('view').querySelector('.sk')){empty=true;return}
  for(const id of ['view','sbody']){const root=$(id),open=$('sheet').classList.contains('on');if(id==='sbody'&&!open){was.sbody='';continue}
   if(id==='view'&&open)continue;const k=page(),fresh=root.querySelector('.pane')&&was[id]!==k;
-  if(fresh){const back=id==='view'&&was.left===k;was[id]=k;if(id==='view')was.left=k;if(!back||id==='sbody')enter(root)}
+  if(fresh){const back=id==='view'&&was.left===k;was[id]=k;if(id==='view')was.left=k;if(!back||id==='sbody')enter(root,empty&&id==='view');if(id==='view')empty=false}
   root.querySelectorAll('[data-chart]').forEach(chart);root.querySelectorAll('.big,.mid').forEach(e=>count(e,fresh));
   if(!fresh)for(const m of list)for(const n of m.addedNodes||[]){if(n.nodeType!==1)continue;if(n.matches('li.fi'))go(n,[{opacity:0,transform:'translateY(-8px)'},{}],380);if(n.matches('.track i'))fillUp(n);n.querySelectorAll('.track i').forEach(fillUp)}}}
 const seen=new MutationObserver(look);for(const i of ['view','sbody'])seen.observe($(i),{childList:true,subtree:true});addEventListener('hashchange',()=>look([]));
