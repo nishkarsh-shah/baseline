@@ -1,7 +1,7 @@
 /* A second lock on everything drawn. Text is already escaped where it is written into the page; this also drops
    any element the page doesn't use and any attribute that could run code or load something. */
 const Clean=(()=>{
-const OK=new Set('div section span p b small ul li h2 h3 i button form label input details summary br svg g path circle rect line polyline text'.split(' ')),BAD=/^(on.*|href|xlink:href|src|srcset|srcdoc|action|formaction|ping|data|background|poster)$/i;
+const OK=new Set('div section span p b small ul li h2 h3 i button form label input select option details summary br svg g path circle rect line polyline text'.split(' ')),BAD=/^(on.*|href|xlink:href|src|srcset|srcdoc|action|formaction|ping|data|background|poster)$/i;
 return html=>{const t=document.createElement('template');t.innerHTML=html;
  for(const e of t.content.querySelectorAll('*')){if(!OK.has(e.localName)){e.remove();continue}for(const a of [...e.attributes])if(BAD.test(a.name)||a.name!=='style'&&/^\s*url\s*\(/i.test(a.value)&&a.name!=='value'&&a.name!=='aria-label'||a.name==='style'&&/url\s*\(|@import|\\/i.test(a.value))e.removeAttribute(a.name)}
  return t.content}})();
@@ -33,32 +33,28 @@ function pick(el,s,n,x0,st,h,say,key,tap,all){
  s.onclick=e=>{const i=at(e);if(i>=0&&(tap||e.pointerType!=='touch')&&key(i))App.go(to(key(i)))};clear()}
 
 const dayLine=(M,d,nar)=>{const x=M.get(d),n={T:'trained',M:'missed',R:'planned rest'}[x.t]||(M.st(d)==='?'?'training not answered':'');
- return nar?`${D.short(d)}: ${x.k!=null?f(x.k)+' kcal, '+Math.round(x.p)+' g':'no food'}`:[D.short(d)+': '+(x.k!=null?f(x.k)+' kcal, '+Math.round(x.p)+' g':'no food logged'),n,x.s!=null?D.hm(x.s)+' sleep':'',x.r!=null?Math.round(x.r)+'% recovery':'',x.w!=null&&D.scaleOf(d)===D.scaleOf(M.today)?D.wtu(x.w):''].filter(Boolean).join(', ')};
+ return nar?`${D.short(d)}: ${x.k!=null?f(x.k)+' kcal, '+Math.round(x.p)+' g':'no food'}`:[D.short(d)+': '+(x.k!=null?f(x.k)+' kcal, '+Math.round(x.p)+' g':'no food logged'),n,x.s!=null?D.hm(x.s)+' sleep':'',x.r!=null?Math.round(x.r)+'% recovery':'',x.w!=null?D.wtu(x.w):''].filter(Boolean).join(', ')};
 
 /* Today: the weigh-ins against the straight path to the goal, so it shows ahead or behind and not only up or down. */
 function mini(el,M,at){
  const W=el.clientWidth,H=Math.max(104,Math.min(260,el.clientHeight)),p=D.daily(M,at);if(!W)return;if(!p.length){el.innerHTML='<p class="sub">Three weigh-ins a week are enough to show a trend.</p>';return}
  const q=p.slice(-24),P=D.path(M,at),d0=q[0].d,n=Math.max(D.diff(at,d0),6),ps=P?[P.on(d0),P.on(at)]:[],[lo,hi]=span(q.map(x=>x.kg).concat(ps),1.6),T=10,B=H-30,R=W-46,L=6,x=d=>L+D.diff(d,d0)/n*(R-L),y=v=>B-(v-lo)/(hi-lo)*(B-T),e=q[q.length-1];
- let o='';if(P){const a=[x(d0),y(ps[0])],b=[x(at),y(ps[1])];o=`<path d="M${a} L${b} ${q.slice().reverse().map(v=>'L'+x(v.d)+','+y(v.kg)).join(' ')} Z" fill="rgba(255,255,255,.07)"/><line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${GO}" stroke-width="2" stroke-dasharray="1 6" stroke-linecap="round"/>`+txt(W,y(ps[1])+4,'Path','end','fill:#4fe3a1')}
+ let o='';if(P){const a=[x(d0),y(ps[0])],b=[x(at),y(ps[1])];o=`<path d="M${a} L${b} ${q.slice().reverse().map(v=>'L'+x(v.d)+','+y(v.kg)).join(' ')} Z" fill="rgba(255,255,255,.07)"/><line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${GO}" stroke-width="2" stroke-dasharray="1 6" stroke-linecap="round"/>`+txt(W,y(ps[1])+4,'Plan','end','fill:#4fe3a1')}
  if(!P||Math.abs(y(e.kg)-y(ps[1]))>16)o+=txt(W,y(e.kg)+4,D.wt(e.kg),'end','fill:var(--ink)');
- svg(el,W,H,`Weight, ${p.length} days, latest ${D.wtu(e.kg)}. ${D.pathText(P)}`,o+line(q.map(v=>[x(v.d),y(v.kg)]),.9,2.2)+`<circle cx="${x(e.d)}" cy="${y(e.kg)}" r="4.5" fill="var(--mark)"/>`+txt(0,H-4,D.scaleName(at))+txt(R,H-4,'Since '+D.short(d0),'end'))}
+ svg(el,W,H,`Weight, ${p.length} days, latest ${D.wtu(e.kg)}. ${D.pathText(P)}`,o+line(q.map(v=>[x(v.d),y(v.kg)]),.9,2.2)+`<circle cx="${x(e.d)}" cy="${y(e.kg)}" r="4.5" fill="var(--mark)"/>`+txt(R,H-4,'Since '+D.short(d0),'end'))}
 
-/* Drawn in the chosen unit, so the grid lines land on round numbers. */
-/* One chart: every weigh-in, the weekly average, the way to the goal, and where the current pace leads. */
+/* One line: the average of each week so far. Where it leads is said in words and on the bar above it. */
 function weight(el,M){
- const W=el.clientWidth,H=W<560?250:300,V=x=>x==null?null:D.wn(x,3),one=V(1),u=D.unit(),p=D.daily(M).map(x=>({...x,kg:V(x.kg)})),aim=V(M.goal.kg);if(!W)return;if(!p.length)return nothing(el,'No weigh-ins on this scale yet');
- const goal=M.goal.by>M.today,c=V(D.current(M)),pc=V(D.pace(M)),d0=p[0].d,end=goal?M.goal.by:(M.today>D.add(d0,13)?M.today:D.add(d0,13)),vals=p.map(x=>x.kg);
- let proj=null;if(goal){vals.push(aim,c);if(pc!=null){proj=c+pc*D.diff(end,M.today)/7;proj=M.lose?Math.min(c+6*one,Math.max(aim-4*one,proj)):Math.max(c-6*one,Math.min(aim+4*one,proj));vals.push(proj)}}
- const [lo,hi]=span(vals,2*one,.1),T=14,B=H-30,L=4,R=W-44,n=D.diff(end,d0)||1,x=d=>L+D.diff(d,d0)/n*(R-L),y=v=>B-(v-lo)/(hi-lo)*(B-T),e=p[p.length-1];
- const step=[.5,1,2,5,10,20,50].find(s=>(hi-lo)/s<=6)||50;let o='';for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step)o+=`<line x1="${L}" x2="${R}" y1="${y(v)}" y2="${y(v)}" stroke="rgba(255,255,255,.08)"/>`+txt(W,y(v)+4,D.rd(v),'end');
- const days=D.range(d0,end),ms=days.filter(d=>d.slice(8)==='01'),mk=ms.length?ms:[d0];mk.forEach(d=>{const X=x(d);if(X<R-24)o+=txt(Math.max(L,X),H-6,ms.length?D.MON[+d.slice(5,7)-1].slice(0,3):D.short(d))});
- const wk=new Map();p.forEach(v=>{const m=D.monday(v.d);wk.has(m)?wk.get(m).push(v):wk.set(m,[v])});const avg=[...wk].map(([m,v])=>[x(D.iso(new Date(D.mean(v.map(q=>+D.parse(q.d)))))),y(D.mean(v.map(q=>q.kg)))]);
- if(goal){const gx=x(end),gy=y(aim),up=proj==null||proj<=aim,put=(X,Y,s,hi)=>txt(X-10,Math.max(T+4,Math.min(B-5,Y+(hi?-11:26))),s,'end','fill:var(--ink);paint-order:stroke;stroke:#1f2023;stroke-width:7px;stroke-linejoin:round');
-  o+=`<line x1="${x(d0)}" y1="${y(D.mean(p.slice(0,3).map(q=>q.kg)))}" x2="${gx}" y2="${gy}" stroke="${GO}" stroke-width="2" stroke-dasharray="1 6" stroke-linecap="round"/><circle cx="${gx}" cy="${gy}" r="5.5" fill="${GO}"/>`+put(gx,gy,`Goal ${D.rd(aim)} ${u}`,up);
-  if(proj!=null)o+=`<line x1="${x(M.today)}" y1="${y(c)}" x2="${gx}" y2="${y(proj)}" stroke="rgba(255,255,255,.6)" stroke-width="1.5" stroke-dasharray="5 5"/>`+put(gx,y(proj),'At this pace',!up)}
- o+=line(p.map(v=>[x(v.d),y(v.kg)]),.3,1.5)+line(avg,.95,2.5)+`<circle cx="${x(e.d)}" cy="${y(e.kg)}" r="5" fill="${NOW}"/>`;
- const s=svg(el,W,H,`Weight on one scale from ${D.short(d0)}, latest ${D.rd(e.kg).toFixed(1)} ${u}${goal?`, goal ${D.rd(aim)} ${u} by ${D.short(end)}`:''}`,o),st=(R-L)/n,m=new Map(p.map(v=>[v.d,v]));
- pick(el,s,days.length,L-st/2,st,B,i=>m.has(days[i])?`${D.short(days[i])}: ${D.rd(m.get(days[i]).kg).toFixed(1)} ${u}`:D.short(days[i])+': no weigh-in',i=>m.has(days[i])?days[i]:null)}
+ const W=el.clientWidth,H=W<560?170:200,u=D.unit(),p=D.daily(M).map(x=>({...x,kg:D.wn(x.kg,3)}));if(!W)return;if(!p.length)return nothing(el,'No weigh-ins yet');
+ const d0=p[0].d,end=M.today>D.add(d0,13)?M.today:D.add(d0,13),wk=new Map();p.forEach(v=>{const m=D.monday(v.d);wk.has(m)?wk.get(m).push(v):wk.set(m,[v])});
+ const avg=[...wk].map(([,v])=>[D.iso(new Date(D.mean(v.map(q=>+D.parse(q.d))))),D.mean(v.map(q=>q.kg))]);
+ /* The last point is the same 7-day average the rest of the page calls Now. */
+ avg[avg.length-1]=[p[p.length-1].d,D.wn(D.current(M),3)];const [lo,hi]=span(avg.map(a=>a[1]),2*D.wn(1,3),.08),T=34,B=H-56,L=16,R=W-16,n=D.diff(end,d0)||1,x=d=>L+D.diff(d,d0)/n*(R-L),y=v=>B-(v-lo)/(hi-lo)*(B-T);
+ const days=D.range(d0,end),ms=days.filter(d=>d.slice(8)==='01'),mk=ms.length?ms:[d0],a=avg[0],z=avg[avg.length-1],rise=()=>avg.length>1&&avg[1][1]>=avg[0][1],lab=(q,an)=>txt(an==='end'?Math.min(W,x(q[0])+8):L,y(q[1])+(an==='start'&&rise()?24:-14),`${D.rd(q[1]).toFixed(1)} ${u}`,an,'fill:var(--ink);font-size:15px;font-weight:600');
+ let o=`<line x1="0" x2="${W}" y1="${H-26}" y2="${H-26}" stroke="rgba(255,255,255,.1)"/>`+mk.map(d=>x(d)<R-24?txt(Math.max(L,x(d)),H-6,ms.length?D.MON[+d.slice(5,7)-1].slice(0,3):D.short(d)):'').join('');
+ o+=line(avg.map(([d,v])=>[x(d),y(v)]),.95,2.5)+avg.slice(0,-1).map(([d,v])=>`<circle cx="${x(d)}" cy="${y(v)}" r="3" fill="${INK}"/>`).join('')+`<circle cx="${x(z[0])}" cy="${y(z[1])}" r="5.5" fill="${NOW}"/>`+(avg.length>1?lab(a,'start'):'')+lab(z,avg.length>1?'end':'start');
+ const s=svg(el,W,H,`Average weight by week, from ${D.rd(a[1]).toFixed(1)} to ${D.rd(z[1]).toFixed(1)} ${u}`,o),st=(R-L)/n,m=new Map(p.map(v=>[v.d,v]));
+ pick(el,s,days.length,L-st/2,st,H-26,i=>m.has(days[i])?`${D.short(days[i])}: ${D.rd(m.get(days[i]).kg).toFixed(1)} ${u}`:D.short(days[i])+': no weigh-in',i=>m.has(days[i])?days[i]:null)}
 
 /* Dates under a chart: every seventh day back from today, or closer when there are few days. */
 const dates=(ds,x,H,R,today)=>{const t=ds.indexOf(today),s=ds.length<=10?(R<420?2:1):7;return ds.map((d,i)=>(t-i)%s?'':txt(Math.max(20,Math.min(R-16,x(i))),H-6,i===t?'Today':D.short(d),'middle',i===t?'fill:var(--mark)':d>today?'opacity:.5':'')).join('')};
@@ -75,7 +71,8 @@ function food(el,M,arg){
  if(K)for(let z=1000;z<hi;z+=1000)if(!g||Math.abs(y(z)-y(g))>16)o+=`<line x1="0" x2="${R}" y1="${y(z)}" y2="${y(z)}" stroke="rgba(255,255,255,.07)"/>`+txt(W,y(z)+4,f(z),'end');
  v.forEach((z,i)=>{if(z==null)return;const b=Math.max(3,B-y(z)),X=x(i)-bw/2,c=Math.min(num?8:4,b,bw/2);o+=`<path d="M${X} ${B}V${B-b+c}Q${X} ${B-b} ${X+c} ${B-b}H${X+bw-c}Q${X+bw} ${B-b} ${X+bw} ${B-b+c}V${B}Z" fill="${(K?M.met(ds[i]):z>=D.MIN_P)?GO:ds[i]===M.today?NOW:OFF}"/>`});
  o+=`<line x1="0" x2="${R}" y1="${B}" y2="${B}" stroke="rgba(255,255,255,.22)"/>`;
- let a=0;tg.forEach((z,i)=>{if(i===n-1||tg[i+1]!==z){if(z)o+=dots(a*st+2,(i+1)*st-2,y(z));a=i+1}});if(g)o+=txt(W,y(g)+4,f(g)+(K?'':' g'),'end','fill:var(--ink)');
+ /* The goal is one line that steps where the goal changed. */
+ const way=tg.map((z,i)=>!z?'':`${tg[i-1]?z===tg[i-1]?'':`V${y(z)}`:`M${i*st+2} ${y(z)}`}${tg[i+1]===z?'':`H${i===n-1?R-2:(i+1)*st}`}`).join('');if(way)o+=`<path d="${way}" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.5" stroke-dasharray="1 5" stroke-linecap="round" stroke-linejoin="round"/>`;if(g)o+=txt(W,y(g)+4,f(g)+(K?'':' g'),'end','fill:var(--ink)');
  avg7(M,ds,q).forEach(r=>{const s=r.map(([i,z])=>[x(i),y(z)]);o+=line(s,1,7).replace('rgba(255,255,255,1)','#1f2023')+line(s,1,2.6)});
  if(num)v.forEach((z,i)=>{if(ds[i]>M.today)return;if(z==null){o+=txt(x(i),B-8,'–','middle');return}const t=tg[i]?y(tg[i]):null;let Y=Math.min(B-3,y(z))-7;if(t!=null&&t>Y-14&&t<Y+4)Y=t-7;o+=txt(x(i),Y,K?f(z):Math.round(z)+' g','middle','fill:var(--ink);font-weight:600')});
  if(last)o+=dates(ds,x,H,R,M.today);
@@ -129,17 +126,18 @@ function month(el,M,arg){
  if(last)o+=J.map((v,i)=>!(all||!i||i===now||wk.includes(i))||near(i)?'':txt(x(i),H-5,i+1,'middle',i===now?'fill:var(--mark);font-weight:600':v.d>M.today?'opacity:.5':'')).join('');
  pick(el,svg(el,W,H,{s:'Sleep',r:'Recovery',h:'HRV',b:'Resting heart rate'}[q]+' for each day of the month',o),N,0,st,last?H:B,i=>nightLine(M,J[i].d,nar),i=>canOpen(M,J[i].d),0,el.closest('.grp'))}
 
-/* Month, food: the average day of each week, so a change shows as bars that climb or fall. A bar opens its week. */
+/* Month, food: the average day of each week, so a change shows as bars that climb or fall. A bar opens its week.
+   Each week has its own goal mark, because the goal can change from one week to the next. */
 function mfood(el,M,m){
  const W=el.clientWidth;if(!W)return;const ds=D.monthDays(m),a=ds[0],z=ds[ds.length-1],wk=[];for(let d=D.monday(a);d<=z;d=D.add(d,7)){const s=d<a?a:d,e=D.add(d,6)>z?z:D.add(d,6),S=D.stats(M,s,e),now=s<=M.today&&M.today<=e,t=now?M.get(M.today).k:null;wk.push({d,s,e,now,k:S.k??t,part:S.k==null&&t!=null,g:M.target(d)})}
- const n=wk.length,nar=W<420,R=W-(nar?38:46),st=R/n,x=i=>(i+.5)*st,bw=Math.min(56,st-12),T=22,H=190,B=H-26,hi=Math.max(...wk.map(w=>w.k||0),...wk.map(w=>w.g||0),wk.some(w=>w.g)?0:2200)*1.04,h=v=>v/hi*(B-T),g=wk.map(w=>w.g).filter(Boolean).pop();let o='';
- for(let v=1000;v<hi;v+=1000)if(!g||Math.abs(h(v)-h(g))>16)o+=`<line x1="0" x2="${R}" y1="${B-h(v)}" y2="${B-h(v)}" stroke="rgba(255,255,255,.07)"/>`+txt(W,B-h(v)+4,f(v),'end');
+ const n=wk.length,nar=W<420,R=W-(nar?38:46),st=R/n,x=i=>(i+.5)*st,bw=Math.min(56,st-12),T=26,H=194,B=H-26,hi=Math.max(...wk.map(w=>w.k||0),...wk.map(w=>w.g||0),wk.some(w=>w.g)?0:2200)*1.04,h=v=>v/hi*(B-T),goal=wk.some(w=>w.g),ov=nar?0:3;let o='';
+ for(let v=1000;v<hi;v+=1000)o+=`<line x1="0" x2="${R}" y1="${B-h(v)}" y2="${B-h(v)}" stroke="rgba(255,255,255,.07)"/>`+txt(W,B-h(v)+4,f(v),'end');
  o+=`<line x1="0" x2="${R}" y1="${B}" y2="${B}" stroke="rgba(255,255,255,.16)"/>`;
  wk.forEach((w,i)=>{o+=txt(x(i),H-6,w.s===w.e?+w.s.slice(8):+w.s.slice(8)+'–'+ +w.e.slice(8),'middle',w.now?'fill:var(--mark)':w.s>M.today?'opacity:.6':'');if(w.k==null)return;
   const b=Math.max(3,h(w.k)),X=x(i)-bw/2,c=Math.min(8,b,bw/2);o+=`<path d="M${X} ${B}V${B-b+c}Q${X} ${B-b} ${X+c} ${B-b}H${X+bw-c}Q${X+bw} ${B-b} ${X+bw} ${B-b+c}V${B}Z" fill="${w.part?NOW:M.hit(w.d,w.k)?GO:OFF}"/>`});
- let k=0;wk.forEach((w,i)=>{if(i===n-1||wk[i+1].g!==w.g){if(w.g)o+=dots(k*st+2,(i+1)*st-2,B-h(w.g));k=i+1}});if(g)o+=txt(W,B-h(g)+4,f(g),'end','fill:var(--ink)');
- wk.forEach((w,i)=>{if(w.k==null)return;const L=B-h(w.g||0);let y=B-Math.max(3,h(w.k))-8;if(w.g&&L>y-14&&L<y+4)y=L-7;o+=txt(x(i),y,f(w.k),'middle','fill:var(--ink);font-weight:600')});
- pick(el,svg(el,W,H,'Average calories a day for each week of the month'+(g?', with a line at the goal':''),o),n,0,st,B,()=>'',i=>wk[i].s>M.today||wk[i].e<M.start?null:'week-'+wk[i].d,1)}
+ wk.forEach((w,i)=>{if(!w.g||w.s>M.today)return;for(const [c,q] of [['#1f2023',6],[INK,2]])o+=`<line x1="${x(i)-bw/2-ov}" x2="${x(i)+bw/2+ov}" y1="${B-h(w.g)}" y2="${B-h(w.g)}" stroke="${c}" stroke-width="${q}" stroke-linecap="round"/>`});
+ wk.forEach((w,i)=>{if(w.k==null)return;const L=B-h(w.g||0);let y=B-Math.max(3,h(w.k))-8;if(w.g&&L>y-16&&L<y+8)y=L-11;o+=txt(x(i),y,f(w.k),'middle','fill:var(--ink);font-weight:600')});
+ pick(el,svg(el,W,H,'Average calories a day for each week of the month'+(goal?', each with a mark at its goal':''),o),n,0,st,B,()=>'',i=>wk[i].s>M.today||wk[i].e<M.start?null:'week-'+wk[i].d,1)}
 
 /* One day in a month calendar. Protein: a ring that closes at the goal. Training: a disc. A yellow dot marks today. */
 function day(M,q,d){
