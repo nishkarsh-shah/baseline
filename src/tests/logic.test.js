@@ -2,7 +2,9 @@
 const test=require('node:test'),A=require('node:assert/strict');
 global.PROFILE={goal:{kg:70,by:'2027-06-30'},startKg:64,proteinMin:75,sessions:3,maxKcal:3200,presets:[]};
 const {DEVICE,Device}=require('../app/devices.js');global.Device=Device;
-const D=require('../app/logic.js'),Daylight=require('../app/daylight.js');
+/* The background reads its colors from the list at the top of style.css. */
+const css=require('fs').readFileSync(require('path').join(__dirname,'../app/style.css'),'utf8');global.document={documentElement:0};global.getComputedStyle=()=>({getPropertyValue:n=>new RegExp(n+':([^;]*);').exec(css)[1]});
+const D=global.DL=require('../app/logic.js'),Recap=require('../app/recap.js'),Daylight=require('../app/daylight.js');
 const log=()=>({foods:new Map,days:new Map,weights:new Map,nights:new Map,reviews:new Map,config:new Map});
 const food=(r,d,k,p=60)=>r.foods.set('f'+r.foods.size,{d,t:'x',k,p,st:'ok',at:1}),weigh=(r,d,kg)=>r.weights.set('w'+r.weights.size,{d,kg,at:r.weights.size});
 const week=(r,m,k,days=7)=>{for(let i=0;i<days;i++)food(r,D.add(m,i),k)};
@@ -105,16 +107,31 @@ test('the same food typed a little differently counts as the same',()=>{const r=
  apart('2 eggs 3 toast','3 eggs 2 toast');apart('coffee with sugar no milk','coffee with milk no sugar');apart('small fries large coke','large fries small coke');apart('milk','1% milk');apart('2% milk','1% milk');apart('1/2 banana','banana');
  A.equal(D.twin(r,'Iced latte','200ml','b','2026-12-01').id,'a');A.equal(D.twin(r,'Iced latte','200 ml','b','2026-12-02'),null);A.equal(D.twin(r,'Iced latte','200 ml','b').id,'a');A.equal(D.twin(r,'Iced latte','300 ml','b'),null);A.equal(D.twin(r,'Iced latte',null,'b'),null);A.equal(D.twin(r,'Iced latte','200 ml','a'),null)});
 
-/* The recap: Claude names the facts, the page works out the numbers and leaves out what isn't true. */
+/* The recaps: two groups of days, a clear difference, or nothing at all. */
 const recapLog=()=>{const r=log(),put=(d,t,k,p,kd)=>r.foods.set('g'+r.foods.size,{d,t,n:t,k,p,kd,st:'ok',at:1,items:[]});
  for(const [i,main,extra] of [[0,50,20],[1,20,20],[2,30,20],[3,20,15]]){const d=D.add('2026-12-07',i);put(d,'Rice bowl '+i,700+i*50,main,'meal');put(d,'Yogurt',300,extra,'snack')}return r};
-const V=(id,m,days,f='value')=>({id,m,f,days}),M7='2026-12-07',fi=(x,r=recapLog())=>D.finding(D.build(r,'2026-12-16'),M7,x);
-test('recap: numbers come from the log and follow it',()=>{const x={title:'Monday had the most protein',text:'It had {a}, mostly from {b.food}.',facts:[V('a','protein',[M7]),V('b','biggestProtein',[M7]),V('c','protein','week','max')],checks:[{a:'a',is:'=',b:'c'}]};
- A.equal(D.plain(fi(x).text),'It had 70 g, mostly from Rice bowl 0.');const r=recapLog();r.foods.set('late',{d:M7,t:'Tofu',k:200,p:30,st:'ok',at:9});A.match(D.plain(fi(x,r).text),/^It had 100 g/)});
-test('recap: a finding that can’t be shown to be true is left out',()=>{const a=V('a','protein',[M7]),b=V('b','protein',['2026-12-08']),ok={title:'Monday had more protein',text:'It had {a}, and Tuesday {b}.',facts:[a,b],checks:[{a:'a',is:'>',b:'b'}]};A.ok(fi(ok));
- const bad=o=>A.equal(fi({...ok,...o}),null,JSON.stringify(o));
- bad({checks:[{a:'a',is:'<',b:'b'}]});bad({checks:[]});bad({text:'It had 70 g, and Tuesday {b}.'});bad({text:'Friday had {a} and {b}.'});bad({text:'It had {z}.'});bad({text:'{a} <b>x</b>'});
- bad({facts:[V('a','protein',['2026-12-13']),b]});bad({facts:[V('a','protein',['2026-12-14']),b]});bad({facts:[V('a','constructor',[M7]),b]});bad({facts:[V('a','kcal',[M7]),b]});for(const x of [null,1,{},{title:1},{title:'a',text:'b',facts:[null]}])A.equal(fi(x),null)});
-test('recap: written again only when that week changed',()=>{const r=recapLog(),s=D.weekSig(D.build(r,'2026-12-16'),M7);A.equal(D.weekSig(D.build(r,'2026-12-20'),M7),s);r.nights.set(M7,{s:7,r:60,h:50,b:55});A.notEqual(D.weekSig(D.build(r,'2026-12-16'),M7),s)});
+const M7='2026-12-07',ymd=n=>D.add(M7,n),wk7=(r,today='2026-12-16')=>Recap.weekly(D.build(r,today),M7);
+/* Four weeks: trail mix on weekdays only, a shake on training days, short nights on Tuesday and Thursday. */
+const monthLog=(cfg={})=>{const r=log(),put=(d,t,k,p,kd)=>r.foods.set('g'+r.foods.size,{d,t,n:t,k,p,kd,st:'ok',at:1,items:[]});r.config.set('main',{sleep:true,...cfg});
+ for(const d of D.range('2026-12-28','2027-01-31')){const w=D.dow(d),i=D.diff(d,'2026-12-28'),T=[0,2,4].includes(w),short=[1,3].includes(w);put(d,'Rice bowl',1500+i%3*20,50,'meal');if(w<5)put(d,'Trail mix',500,10,'snack');if(T)put(d,'Protein shake',200,30,'shake');
+  r.days.set(d,{t:T?i>13&&i<21&&w===4?'M':'T':'R'});r.nights.set(d,{s:short?6:8.2,r:short?45+i%4:80+i%5});if(i%2)weigh(r,d,64+i*.03)}return r};
+test('recap: one insight for each topic, in order, and only what the log shows',()=>{const w=Recap.weekly(D.build(monthLog(),'2027-02-01'),'2027-01-04');A.deepEqual(w.l.map(x=>x.topic).slice(0,3),['Food','Training','Sleep and recovery']);A.equal(w.few,false);
+ A.equal(w.l[1].title,'Goal met, with 3 sessions');A.match(w.l[2].title,/recovered better after 8 hours|halved after nights/);for(const x of w.l)for(const q of x.rows)A.notEqual(q.a,q.b);
+ const e=wk7(log());A.equal(e.l.length,0);A.equal(e.few,true)});
+test('recap: days alike say nothing, and a late entry changes the numbers',()=>{const r=log();week(r,M7,2000);A.equal(wk7(r).l.filter(x=>x.topic==='Food').length,0);
+ const q=recapLog(),f=()=>JSON.stringify(wk7(q).l),a=f();q.foods.set('late',{d:M7,t:'Tofu',n:'Tofu',kd:'meal',k:900,p:60,st:'ok',at:9,items:[]});A.notEqual(f(),a)});
+test('recap: training is yes or no, and open days are never called missed',()=>{const t=(s,g)=>{const r=log();food(r,M7,2000);if(g!=null)r.config.set('main',{train:g});[...s].forEach((c,i)=>c!=='-'&&r.days.set(ymd(i),{t:c}));return Recap.training(D.build(r,'2026-12-16'),M7)?.title};
+ A.equal(t('TRTRTRR'),'Goal met, with 3 sessions');A.equal(t('TRTRTTR'),'1 session more than your goal of 3');A.equal(t('TRTRMRR'),'1 session short of your goal of 3');A.equal(t('RRRRRRR'),'Planned rest, so nothing missed');A.match(t('TRTR--R'),/2 of 3 sessions, with 2 days not answered/);A.match(t('-------'),/not answered/)});
+test('recap: the month counts weeks that ended in it, and opens once it is over',()=>{const r=monthLog({goal:{kg:70,by:'2027-06-30'}}),M=D.build(r,'2027-02-01'),x=Recap.monthly(M,'2027-01');A.equal(Recap.has(M,'2027-01'),true);A.equal(Recap.has(D.build(r,'2027-01-31'),'2027-01'),false);
+ A.deepEqual(x.train.weeks.map(w=>w.m),['2026-12-28','2027-01-04','2027-01-11','2027-01-18','2027-01-25']);A.equal(x.train.title,'In 4 of 5 weeks');A.deepEqual(x.train.weeks.map(w=>w.say),['Met','Met','1 short','Met','Met']);
+ A.match(x.work.title,/slower than planned/);A.equal(x.work.facts[0][0],'Gained');A.equal(x.work.facts[2][0],'To reach your goal on time');A.equal(x.l.length,3);A.equal(x.thing.t,'Eat 2,150 kcal on weekends'.replace('2,150',D.F(M.target('2027-01-31'))))});
+test('recap: too few weigh-ins never say if it is working',()=>{const r=monthLog({goal:{kg:70,by:'2027-06-30'}});r.weights.clear();weigh(r,'2027-01-05',64);weigh(r,'2027-01-25',66);const x=Recap.monthly(D.build(r,'2027-02-01'),'2027-01');A.equal(x.work.title,'Too early to tell');A.equal(x.thing.t,'Weigh in 3 mornings a week')});
+test('recap: gaining never treats more food as a problem, and losing never asks for more',()=>{const all=(cfg)=>{const M=D.build(monthLog(cfg),'2027-02-01');return JSON.stringify([Recap.monthly(M,'2027-01'),...['2027-01-04','2027-01-11','2027-01-18'].map(m=>Recap.weekly(M,m))])};
+ A(!/over (your|both|the) goal/i.test(all({})));A(!/extra snack|filling snack|adds calories|on a low day|day you’re behind|Eat [\d,]+ kcal/.test(all({plans:[{m:'2026-12-01',a:'lose'}],goal:{kg:60,by:'2027-06-30',a:'lose'}})))});
+test('suggested foods: only complete ones are shown',()=>{A.deepEqual(Recap.next({next:[{name:'Milk',kcal:150,protein:8},{name:'',kcal:9},{name:'X'},null,{name:3,kcal:5}]}),[{n:'Milk',k:150,p:8}]);for(const x of [null,1,{},{next:'x'}])A.deepEqual(Recap.next(x),[])});
 test('kinds: shares add up to 100, and a kind chosen by hand wins',()=>{for(const v of [[1,1,1,0],[5,3,2,1],[0,0,7,0],[333,333,334,1]])A.equal(D.shares(v).reduce((a,b)=>a+b),100);A.deepEqual(D.shares([0,0]),[0,0]);
  const r=recapLog(),k=()=>D.build(r,'2026-12-16').kind({t:'Yogurt',n:'Yogurt'});A.equal(k(),'snack');r.config.set('kinds',{list:[{n:'yogurt',k:'sweet'},null,{n:'x',k:'nope'}]});A.equal(k(),'sweet')});
+test('ahead or behind plan reads the latest weigh-in, and the sign follows the plan',()=>{A.deepEqual(D.gapTo(64.5,64),{off:.5,gap:'0.5 kg'});A.equal(D.gapTo(64.5,64,-1).off,-.5);A.equal(D.gapTo(64.1,64).off,0)});
+test('the usual range and its word agree with the rounded numbers shown',()=>{const u={m:60,sd:4.6};A.deepEqual([D.band(u,65).out,D.band(u,66).out,D.band(u,55).out,D.band(u,54).out],[0,1,0,-1])});
+test('one or two days of food make no headline',()=>{const r=log();week(r,'2027-01-04',1700);week(r,'2027-01-11',1800,2);A.match(D.weekLead(D.build(r,'2027-01-13'),'2027-01-11').replace(/<[^>]+>|[\u0001-\u001f]/g,''),/shows after|logged on/)});
+test('a change over the month needs weigh-ins on six days',()=>{const r=log();[1,5,9,13,18].forEach((n,i)=>weigh(r,D.add('2026-12-01',n),64+i*.1));A.equal(Recap.gained(D.build(r,'2026-12-31'),'2026-12-01','2026-12-31').ok,false);weigh(r,'2026-12-28',64.6);A.equal(Recap.gained(D.build(r,'2026-12-31'),'2026-12-01','2026-12-31').ok,true)});

@@ -19,7 +19,7 @@ function chart(el){
  const s=el.querySelector('svg.ch');if(!s||s.dataset.m)return;s.dataset.m=1;
  const key=location.hash+el.dataset.chart+el.dataset.arg,now=performance.now();let t=started.get(el);if(t?.key!==key)started.set(el,t={key,at:now});
  const past=now-t.at;if(past>1100)return;
- const bars=[...s.querySelectorAll('path,rect')].filter(b=>b.localName==='path'?/^M[\d.-]+ [\d.-]+V.*Q.*Z$/.test(b.getAttribute('d')):b.hasAttribute('rx')&&!b.classList.contains('cur')&&!b.hasAttribute('opacity')&&!/^rgba\(255,255,255,\.0/.test(b.getAttribute('fill')));
+ const bars=[...s.querySelectorAll('path,rect')].filter(b=>b.localName==='path'?/^M[\d.-]+ [\d.-]+V.*Q.*Z$/.test(b.getAttribute('d')):b.hasAttribute('rx')&&!b.classList.contains('cur')&&!b.hasAttribute('opacity')&&!/^rgba\(var\(--white\),\.0/.test(b.getAttribute('fill')));
  bars.forEach((b,i)=>{const y=b.localName==='path'?+b.getAttribute('d').match(/^M[\d.-]+ ([\d.-]+)/)[1]:+b.getAttribute('y')+ +b.getAttribute('height');b.style.transformOrigin=`0 ${y}px`;go(b,[{transform:'scaleY(0)'},{transform:'none'}],560,Math.min(i*12,360),past)});
  s.querySelectorAll('polyline:not([stroke-dasharray])').forEach(l=>{const n=l.getTotalLength();if(n)go(l,[{strokeDasharray:`0 ${n}`},{strokeDasharray:`${n} 0`}],900,60,past)});
  if(!bars.length)s.querySelectorAll('circle').forEach(c=>go(c,[{opacity:0},{}],300,Math.min(700,60),past))}

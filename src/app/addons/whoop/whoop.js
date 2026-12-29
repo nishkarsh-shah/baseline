@@ -23,8 +23,8 @@ async function sync(desk,ask){
   const run=()=>desk.childProcess.exec(command(D.syncDays(raw,Date.now())),{timeout:90000});
   /* Claude can’t show its permission question while this window is hidden. After a press, bring the window up and try once more. */
   const r=await run().catch(async e=>{if(!String(e?.message||'').startsWith('ENOTSUP'))throw e;if(!ask)throw {m:AGAIN};await desk.window?.show?.().catch(()=>{});return run()});let j;
-  try{if(r.truncated)throw 0;j=JSON.parse(r.stdout)}catch{throw {m:'The sync didn’t answer properly.'}}
-  if(j?.error)throw {m:String(j.error).slice(0,200)};if(!j?.days||typeof j.days!=='object')throw {m:'The sync didn’t answer properly.'};
+  try{if(r.truncated)throw 0;j=JSON.parse(r.stdout)}catch{throw {m:'The sync didn’t work. Press Sync now to try again.'}}
+  if(j?.error)throw {m:String(j.error).slice(0,200)};if(!j?.days||typeof j.days!=='object')throw {m:'The sync didn’t work. Press Sync now to try again.'};
   const n=saveNights(j.days);say(n?`${n} ${n===1?'day':'days'} updated.`:'Nothing new.')}
  catch(e){const t=String(e?.message||'');say(e?.m||(t.startsWith('EPERM')?'This app isn’t allowed to run the sync. Press Sync now, then Allow.':t.startsWith('ECANCELED')?'The sync was cancelled.':t.startsWith('ENOTSUP')?'Claude couldn’t ask for your permission. Quit BaseLine, open it again, then press Sync now.':'The sync failed: '+(t.slice(0,120)||'unknown error')),1)}}
 return {name:'WHOOP',state,sync}}

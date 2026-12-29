@@ -4,6 +4,7 @@ const DL=(()=>{
 const DAY=864e5, MIN_P=PROFILE.proteinMin, STEP=150, MAX_K=PROFILE.maxKcal, NEED_DAYS=4;
 /* Losing: start a little under the usual average, go down in smaller steps, and never under a floor. */
 const MIN_K=Math.max(1200,PROFILE.minKcal||1500), LESS=250, DOWN=100, CALM=.5;
+
 const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const WDL=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const parse=s=>new Date(s+'T00:00:00Z'), iso=d=>d.toISOString().slice(0,10);
@@ -27,6 +28,7 @@ const planAt=(d,cfg)=>(Array.isArray(cfg?.plans)?cfg.plans:[]).filter(x=>isDate(
 const NONE={kg:null,by:null},fits=(g,plan)=>(g?.a||(PROFILE.plan==='lose'?'lose':'gain'))===plan;
 /* Is this calorie number good for this goal? Losing needs a range: eating far too little is not a success. */
 const lowest=T=>r50(T*.8), meets=(k,T,lose)=>!!T&&k!=null&&(lose?k<=T&&k>=lowest(T):k>=T);
+
 /* A gym goal the person sets counts from the week they set it, so earlier weeks keep the goal they had. 0 means automatic. */
 const trainGoal=(d,cfg)=>{const g=(Array.isArray(cfg?.gym)?cfg.gym:[]).filter(x=>isDate(x?.m)&&num(x.n,0,7)!=null&&x.m<=monday(d)).sort((a,b)=>a.m<b.m?-1:1).pop();return (g?Math.round(num(g.n,0,7)):num(cfg?.train,1,7))||(PROFILE.sessions)};
 
@@ -53,7 +55,7 @@ function build(raw,today){
  const own=Object.keys(D).filter(d=>d<=today).sort();
  /* Sleep and recovery is off until it is turned on, or until a night is saved. While off, saved nights are kept but not used anywhere. */
  const cfg=raw.config.get('main')||{},sleep=typeof cfg.sleep==='boolean'?cfg.sleep:raw.nights.size>0;
- if(sleep)for(const [d,x] of raw.nights)if(isDate(d)){const e=day(d);e.s=num(x?.s,0,24);e.r=num(x?.r,0,100);e.z=num(x?.z,0,100);e.h=num(x?.h,0,400);e.b=num(x?.b,20,200);e.lift=(Array.isArray(x?.w)?x.w:[]).find(isLift)||null}
+ if(sleep)for(const [d,x] of raw.nights)if(isDate(d)){const e=day(d);e.s=num(x?.s,0,24);if(e.s!=null)e.s=Math.round(e.s*60)/60;e.r=num(x?.r,0,100);e.z=num(x?.z,0,100);e.h=num(x?.h,0,400);e.b=num(x?.b,20,200);e.lift=(Array.isArray(x?.w)?x.w:[]).find(isLift)||null}
  for(const e of Object.values(D))e.items.sort((a,b)=>(num(a.at0??a.at)||0)-(num(b.at0??b.at)||0));
  const start=own[0]||today;lbs=cfg.unit==='lb';
  const blank=d=>({d,k:null,p:null,lo:0,hi:0,items:[],pend:0,t:null,w:null,wn:0,s:null,r:null,h:null,b:null});
@@ -132,9 +134,9 @@ function targets(M){
   else if(L.n<NEED_DAYS)e.why=prev==null?`Starts after a week with ${NEED_DAYS} logged days.`:`Only ${L.n} ${L.n===1?'day was':'days were'} logged the week before, so it stayed the same.`;
   else if(lose)losing(e,L,prev,pc,nd,o[o.length-2]?.k,floor,fast);
   else if(prev==null){e.k=Math.min(MAX_K,r50(L.k+STEP));e.why=`You averaged ${F(L.k)}. This is about ${STEP} more.`}
-  else if(pc!=null&&nd!=null&&pc>=Math.min(nd,fast))e.why=`Weight was going up ${wn(pc,2)} ${unit()} a week, which is enough. It stayed the same.`;
+  else if(pc!=null&&nd!=null&&pc>=Math.min(nd,fast))e.why=`Weight was going up ${wn(pc)} ${unit()} a week, which is enough. It stayed the same.`;
   else if(L.k>=prev-STEP){e.k=Math.min(MAX_K,prev+STEP);e.why=e.k===prev?`This is the highest it goes without you setting it.`:`You averaged ${F(L.k)}, close to ${F(prev)}. It went up ${F(e.k-prev)}.`}
-  else e.why=`You averaged ${F(L.k)}. It goes up after a week within ${STEP} of ${F(prev)}.`;
+  else e.why=`You averaged ${F(L.k)}. It goes up after a week averaging ${F(prev-STEP)} or more.`;
   prev=e.k;o.push(e)}
  return o}
 
@@ -177,7 +179,10 @@ function readEstimate(j,allowAsk){
 
 /* ---- Usual level: the 30 nights before, needs 5 ---- */
 function usualNight(M,q,d){const v=range(add(d,-30),add(d,-1)).map(x=>M.get(x)[q]).filter(x=>x!=null);return v.length<5?null:{m:mean(v),sd:Math.sqrt(mean(v.map(x=>(x-mean(v))**2))),n:v.length}}
+/* Above, below or within the usual range, judged on the rounded numbers people see, so the word always agrees with them. */
+const band=(u,v)=>{const s=Math.max(1,u.sd),a=u.m-s,b=u.m+s,r=Math.round(v);return {a,b,lo:Math.round(a),hi:Math.round(b),out:r>Math.round(b)?1:r<Math.round(a)?-1:0}};
 /* Only what the device itself names weightlifting or strength training counts as possible training. */
+
 const isLift=w=>/weight.?lifting|strength.?train/i.test(String(w?.n||''));
 /* Last night is in once all four numbers are there. */
 const nightIn=(raw,d)=>{const x=raw.nights.get(d);return !!x&&['s','r','h','b'].every(q=>num(x[q])!=null)};
@@ -190,7 +195,7 @@ const syncDays=(raw,now)=>{const c=raw.config.get('nights'),at=num(c?.at);return
 function weekText(M,m){
  const A=stats(M,m,add(m,6)),B=stats(M,add(m,-7),add(m,-1)),o=[];
  if(A.n){let t=`Food averaged ${F(A.k)} kcal a day over ${A.n} logged ${A.n===1?'day':'days'}`;if(B.n>=3)t+=Math.abs(A.k-B.k)<30?', about the same as the week before':`, ${A.k>B.k?'up':'down'} from ${F(B.k)} the week before`;o.push(t+`. Protein averaged ${Math.round(A.p)} g${A.pOK?` and reached ${MIN_P} g on ${A.pOK} ${A.pOK===1?'day':'days'}`:`, below ${MIN_P} g every day`}.`)}
- if(A.T+A.Mi+A.R)o.push(`Training: ${A.T>trainGoal(m,M.cfg)?`${A.T} sessions, above the minimum of ${trainGoal(m,M.cfg)}`:`${A.T} of ${trainGoal(m,M.cfg)} sessions`}${A.Mi?`, ${A.Mi} missed`:''}${A.un?`, ${A.un} ${A.un===1?'day':'days'} not answered`:''}.`);
+ if(A.T+A.Mi+A.R)o.push(`Training: ${A.T>trainGoal(m,M.cfg)?`${A.T} sessions, above the goal of ${trainGoal(m,M.cfg)}`:`${A.T} of ${trainGoal(m,M.cfg)} sessions`}${A.Mi?`, ${A.Mi} missed`:''}${A.un?`, ${A.un} ${A.un===1?'day':'days'} not answered`:''}.`);
  if(A.nights>=3){const v=[A.s!=null&&`sleep averaged ${hm(A.s)}`,A.r!=null&&Device.say(A.r),A.h!=null&&`${Device.h().n} ${Math.round(A.h)} ms`,A.b!=null&&`${Device.b().n.replace(/^R/,'r')} ${Math.round(A.b)} bpm`].filter(Boolean),t=v.length>1?v.slice(0,-1).join(', ')+' and '+v[v.length-1]:v[0];o.push(t.charAt(0).toUpperCase()+t.slice(1)+'.')};
  if(A.w!=null){const same=A.wd>=3&&B.wd>=3,g=B.w==null?0:rd(wn(A.w)-wn(B.w));o.push(same?`Weight averaged ${wtu(A.w)}, ${Math.abs(g)<.1?'the same as':Math.abs(g).toFixed(1)+' '+unit()+' '+(g>0?'above':'below')} the week before.`:`Weight averaged ${wtu(A.w)}. ${B.w!=null?'Comparing weeks needs 3 weigh-ins in each.':'There is no earlier week to compare with.'}`)}
  return o}
@@ -199,11 +204,12 @@ const N=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
 /* The number that matters in a sentence, marked for the page to color: g good or reached, l low, w neutral. */
 const hi=(c,s)=>`[${c}|${s}]`,plain=s=>String(s).replace(/\[[gwl]\|([^\]]*)\]/g,'$1');
 function weekLead(M,m){
- const S=stats(M,m,add(m,6)),T=M.target(m),now=monday(M.today)===m,c=S.days.filter(x=>x.k!=null).length;
+ const S=stats(M,m,add(m,6)),T=M.target(m),now=monday(M.today)===m,c=S.days.filter(x=>x.k!=null).length;/* One or two days don't make a headline. */
  if(!c)return now?'No food logged yet this week.':'No food was logged this week.';
- if(T&&S.n&&M.loseAt(m)){const a=now?'averages':'averaged';return M.hit(m,S.k)?`Food ${now?'is':'was'} at goal, averaging ${hi('g',F(S.k)+' kcal')} a day.`:S.k>T?`Food ${a} ${hi('w',F(S.k-T)+' kcal')} a day over goal.`:`Food ${a} ${hi('w',F(S.k)+' kcal')} a day, well under goal.`}
- if(T&&S.n){const g=Math.round(T-S.k);return g<=0?`Food ${now?'is':'was'} at goal, averaging ${hi('g',F(S.k)+' kcal')} a day.`:`Food ${now?'averages':'averaged'} ${hi('w',F(g)+' kcal')} a day under goal.`}
- if(T)return 'The first full day of the week is still open.';
+ if(T&&S.n<3&&now&&S.n+6-dow(M.today)>2)return `A weekly average shows after ${hi('w',N(3-S.n,S.n?'more full day':'full day'))}.`;
+ if(S.n<3&&(T||!now))return `Food ${now?'is':'was'} logged on ${hi('w',N(c,'day'))} this week.`;
+ if(T&&M.loseAt(m)){const a=now?'averages':'averaged';return M.hit(m,S.k)?`Food ${now?'is':'was'} at goal, averaging ${hi('g',F(S.k)+' kcal')} a day.`:S.k>T?`Food ${a} ${hi('w',F(S.k-T)+' kcal')} a day over goal.`:`Food ${a} ${hi('w',F(S.k)+' kcal')} a day, well under goal.`}
+ if(T){const g=Math.round(T-S.k);return g<=0?`Food ${now?'is':'was'} at goal, averaging ${hi('g',F(S.k)+' kcal')} a day.`:`Food ${now?'averages':'averaged'} ${hi('w',F(g)+' kcal')} a day under goal.`}
  if(!now)return `Food averaged ${hi('w',F(S.k)+' kcal')} over ${N(S.n,'logged day')}.`;
  const left=NEED_DAYS-c,free=6-dow(M.today)+(M.get(M.today).k==null?1:0);
  return left<=0?'Enough days are logged. Your calorie goal starts Monday.':left<=free?`${hi('w',N(left,'more logged day'))} this week ${left===1?'sets':'set'} your calorie goal.`:`Your calorie goal starts after a week with ${NEED_DAYS} logged days.`}
@@ -214,29 +220,37 @@ function catchUp(M,m){
  const q=r50((T*v.length-v.reduce((a,b)=>a+b,0))/(7-dow(M.today))+T);return q>T&&q<=T*1.2?q:null}
 /* Where weight should be on a day to reach the goal in a straight line, and how far off it is. */
 function path(M,at=M.today){if(!M.goal.kg||!M.goal.by)return null;const p=daily(M,at);if(p.length<4||diff(p[p.length-1].d,p[0].d)<7||M.goal.by<=p[0].d)return null;
- const a=mean(p.slice(0,3).map(x=>x.kg)),dir=M.lose?-1:1;if((M.goal.kg-a)*dir<=0)return null;const on=d=>a+(M.goal.kg-a)*Math.min(1,diff(d,p[0].d)/diff(M.goal.by,p[0].d));return {from:p[0].d,on,off:(current(M,at)-on(at))*dir}}
-const pathText=q=>!q?'':Math.abs(q.off)<.15?'On plan for your goal':`${wtu(Math.abs(q.off))} ${q.off>0?'ahead of':'behind'} plan`;
+ const a=mean(p.slice(0,3).map(x=>x.kg)),dir=M.lose?-1:1;if((M.goal.kg-a)*dir<=0)return null;const on=d=>a+(M.goal.kg-a)*Math.min(1,diff(d,p[0].d)/diff(M.goal.by,p[0].d));return {from:p[0].d,on,...gapTo(p[p.length-1].kg,on(at),dir)}}
+/* The gap is between the two numbers on the screen: the latest weigh-in and the plan for the day. Up to 0.1 kg apart is on plan. */
+const gapTo=(a,b,dir=1)=>{const g=rd(wn(a)-wn(b))*dir,off=Math.abs(g)<(lbs?.35:.15)?0:g;return {off,gap:Math.abs(g).toFixed(1)+' '+unit()}};
+/* A weigh-in more than a week old is shown with its date, never as where you are now. */
+const old=(M,e)=>diff(M.today,e.d)>7;
+const pathText=q=>!q?'':!q.off?'On plan for your goal':`${q.gap} ${q.off>0?'ahead of':'behind'} plan`;
+/* Weeks run Monday to Sunday here too, so this matches the Week page, the recap and the Suggestion. */
 function foodLead(M){
- const y=add(M.today,-1),A=stats(M,add(y,-6),y),B=stats(M,add(y,-13),add(y,-7)),T=M.target(M.today),g=T&&A.n?Math.round(T-A.k):null;
- if(A.n<3)return A.n+B.n?'A trend needs 3 logged days in the last week.':'A trend shows here after 3 full days of food.';
- const c=B.n>=3?A.k-B.k:null,s=c==null?`Food averaged ${hi('w',F(A.k)+' kcal')} a day in the last week`:Math.abs(c)<50?'Food is about the same as the week before':`Food is ${c>0?'up':'down'} ${hi('w',F(Math.abs(c))+' kcal')} a day on the week before`;
+ const m=monday(M.today),wk=n=>stats(M,add(m,-7*n),add(m,6-7*n)),now=wk(0),L=wk(1),B=wk(2),past=L.n>=3,A=past?L:now;
+ if(A.n<3)return 'A trend shows after a week with 3 full days of food.';
+ const T=M.target(A.from),g=T?Math.round(T-A.k):null,c=past&&B.n>=3?A.k-B.k:null,who=past?'Last week’s food':'This week’s food';
+ const s=c==null?`${who} averaged ${hi('w',F(A.k)+' kcal')} a day`:Math.abs(c)<50?`${who} was about the same as the week before`:`${who} was ${c>0?'up':'down'} ${hi('w',F(Math.abs(c))+' kcal')} a day on the week before`;
  if(g!=null&&M.lose)return s+(M.hit(M.today,A.k)?`, and ${hi('g','at goal')}.`:g<0?`, and ${hi('w',F(-g)+' kcal')} over goal.`:', and well under goal.');
- return s+(g==null?'.':g<=0?`, and ${hi('g','at goal')}.`:`, and ${hi('w',F(g)+' kcal')} under goal.`)}
+ return s+(g==null?'.':g<=0?`, and ${hi('g','reached your goal')}.`:`, and ${hi('w',F(g)+' kcal')} under goal.`)}
 const low=t=>t.replace(/Pay Attention/,'at Pay Attention').replace(/Needs attention/,'at Needs attention').replace(/^[A-Z][a-z]+( or [A-Z][a-z]+)?$/,x=>x.toLowerCase());
+/* Blue is for good news, so a result under half stays white. */
+const half=(k,n)=>k*2>=n?'g':'w';
 function nightLead(M,q){
  const v=range(add(M.today,-29),M.today).map(d=>M.get(d)[q]).filter(x=>x!=null),n=v.length;if(!n)return '';
- if(q==='r'){const [G,,L]=Device.zones(),c=t=>v.filter(x=>Device.tone(x)===t).length,g=c('g'),l=c('l');return `${Device.r().n} was ${low(G[3])} on ${hi(g?'g':'w',`${g} of ${N(n,'morning')}`)}${l?` and ${low(L[3])} on ${hi('l',l)}`:`, and never ${low(L[3])}`}.`}
- if(q==='s'){const s=v.filter(x=>x<7);return !s.length?`You slept 7 h or more on ${hi('g','all '+N(n,'night'))}.`:s.length===n?`None of ${N(n,'night')} reached 7 h. They averaged ${hi('w',hm(mean(s)))}.`:`You slept 7 h or more on ${hi('g',`${n-s.length} of ${N(n,'night')}`)}. The other ${s.length===1?'one was':s.length+' averaged'} ${hi('w',hm(mean(s)))}.`}
+ if(q==='r'){const [G,,L]=Device.zones(),c=t=>v.filter(x=>Device.tone(x)===t).length,g=c('g'),l=c('l');return `${Device.r().n} was ${low(G[3])} on ${hi(half(g,n),`${g} of ${N(n,'night')}`)}${l?` and ${low(L[3])} on ${hi('l',l)}`:`, and never ${low(L[3])}`}.`}
+ if(q==='s'){const s=v.filter(x=>x<7);return !s.length?`You slept 7 h or more on ${hi('g','all '+N(n,'night'))}.`:s.length===n?`None of ${N(n,'night')} reached 7 h. They averaged ${hi('w',hm(mean(s)))}.`:`You slept 7 h or more on ${hi(half(n-s.length,n),`${n-s.length} of ${N(n,'night')}`)}. The other ${s.length===1?'one was':s.length+' averaged'} ${hi('w',hm(mean(s)))}.`}
  const u=usualNight(M,q,M.today),w=mean(range(add(M.today,-6),M.today).map(d=>M.get(d)[q]).filter(x=>x!=null)),nm=Device[q]().n,un=q==='h'?'ms':'bpm';if(!u||w==null)return `${nm} needs 5 nights to learn your usual range.`;
- const c=Math.round(w)-Math.round(u.m);return Math.abs(w-u.m)<=u.sd/2||!c?`${nm} this week is at your usual level.`:`${nm} this week is ${hi((c>0)===(q==='h')?'g':'w',Math.abs(c)+' '+un)} ${c>0?'above':'below'} your usual.`}
+ const c=Math.round(w)-Math.round(u.m);return Math.abs(w-u.m)<=u.sd/2||!c?`${nm} over the last 7 nights is at your usual level.`:`${nm} over the last 7 nights is ${hi((c>0)===(q==='h')?'g':'w',Math.abs(c)+' '+un)} ${c>0?'above':'below'} your usual.`}
 function trainLead(M){
  const m=monday(M.today),S=stats(M,m,add(m,6)),g=trainGoal(m,M.cfg),left=g-S.T,o=[];let k=0,n=0;for(let i=1;i<=4;i++){const a=add(m,-7*i);if(a<monday(M.start))break;n++;if(stats(M,a,add(a,6)).T>=trainGoal(a,M.cfg))k++}
- o.push(left<=0?`This week’s goal is ${hi('g','reached')}.`:`${hi('w',N(left,'session'))} left this week.`);if(n)o.push(`The goal was reached in ${hi(k?'g':'w',`${k} of the last ${N(n,'week')}`)}.`);return o.join(' ')}
+ o.push(left<=0?`This week’s goal is ${hi('g','reached')}.`:`${hi('w',N(left,'session'))} to go this week.`);if(n===1)o.push(k?`Last week’s goal was ${hi('g','reached')}.`:'Last week’s goal wasn’t reached.');else if(n)o.push(`The goal was reached in ${hi(half(k,n),`${k} of the last ${n} weeks`)}.`);return o.join(' ')}
 /* wd: the change over the month, already in the shown unit */
 function monthLead(M,m,wd){
  const ds=monthDays(m),v=ds.filter(d=>d<M.today).map(M.get),aim=v.filter(x=>x.k!=null&&M.target(x.d)),met=aim.filter(x=>M.hit(x.d,x.k)).length,any=v.filter(x=>x.k!=null).length,o=[];
- if(aim.length)o.push(`Food reached its goal on ${hi(met?'g':'w',`${met} of ${N(aim.length,'day')}`)}`);else if(any)o.push(`Food was logged on ${hi('w',N(any,'day'))}`);
- if(wd!=null)o.push(Math.abs(wd)<.05?'weight held steady':`weight is ${wd>0?'up':'down'} ${hi('w',Math.abs(rd(wd)).toFixed(1)+' '+unit())}`);
+ if(aim.length>2)o.push(`Food reached its goal on ${hi(half(met,aim.length),`${met} of ${N(aim.length,'day')}`)}`);else if(any)o.push(`Food was logged on ${hi('w',N(any,'day'))}`);
+ if(wd!=null)o.push(Math.abs(wd)<(lbs?.4:.2)?'weight held steady':`weight is ${wd>0?'up':'down'} ${hi('w',Math.abs(rd(wd)).toFixed(1)+' '+unit())}`);
  return o.length?o.join(', and ').replace(/^w/,'W')+'.':''}
 /* The unanswered day to ask about on Today: the newest one from the past week. Older ones stay open, but only as a link. */
 const askDay=(un,today)=>un.filter(d=>diff(today,d)<7).pop();
@@ -246,40 +260,6 @@ function kinds(raw){const m=new Map();for(const [,x] of raw.foods)if(KINDS.inclu
 /* Shares that add up to exactly 100. */
 function shares(v){const t=v.reduce((a,b)=>a+b,0);if(!t)return v.map(()=>0);const e=v.map(x=>x/t*100),o=e.map(Math.floor);let n=100-o.reduce((a,b)=>a+b,0);e.map((x,i)=>[x-o[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(n-->0)o[i]++});return o}
 
-/* ---- Recap ---- Claude picks what is worth saying and names the facts behind it. Every number is worked out here from the log,
-   every comparison is tested here, and a finding that doesn't hold is left out. So a late sync changes the numbers by itself. */
-const topBy=(e,q)=>e.items.filter(i=>i.k!=null).map(i=>({v:one(i)[q]*Math.min(1,qty(i)),n:title(i)})).sort((a,b)=>b.v-a.v)[0]||null;
-const kindSum=(M,e,k,q)=>e.k==null?null:e.items.reduce((a,i)=>a+(M.kind(i)===k?num(i[q])||0:0),0);
-const kc=v=>F(v)+' kcal',gr=v=>Math.round(v)+' g';
-const METRICS={kcal:[e=>e.k,kc],protein:[e=>e.p,gr],sleep:[e=>e.s,v=>hm(v)],recovery:[e=>e.r,v=>Device.num(Device.r(),v)],sleepScore:[e=>e.z,v=>Device.num(Device.z(),v)],hrv:[e=>e.h,v=>Math.round(v)+' ms'],restingHr:[e=>e.b,v=>Math.round(v)+' bpm'],weight:[e=>e.w,v=>wtu(v)],
- biggestProtein:[e=>topBy(e,'p')?.v??null,gr],biggestKcal:[e=>topBy(e,'k')?.v??null,kc],mealKcal:[(e,M)=>kindSum(M,e,'meal','k'),kc],snackKcal:[(e,M)=>kindSum(M,e,'snack','k'),kc],sweetKcal:[(e,M)=>kindSum(M,e,'sweet','k'),kc],shakeProtein:[(e,M)=>kindSum(M,e,'shake','p'),gr]};
-const DRAWN={biggestProtein:'Biggest protein serving each day, in grams',shakeProtein:'Protein from shakes and bars each day, in grams',biggestKcal:'Biggest serving each day, in kcal',mealKcal:'Calories from meals each day',snackKcal:'Calories from snacks each day',sweetKcal:'Calories from sweets each day'};
-function fact(M,m,x){
- if(!x||!Object.hasOwn(METRICS,x.m))return null;const [get,say]=METRICS[x.m],z=add(m,6),b=add(m,-28),days=x.days==='week'?range(m,z):x.days==='before'?range(b,add(m,-1)):Array.isArray(x.days)&&x.days.length&&x.days.every(d=>isDate(d)&&d>=b&&d<=z)?[...new Set(x.days)]:null;if(!days)return null;
- const v=days.filter(d=>d<M.today).map(d=>[d,get(M.get(d),M)]).filter(q=>q[1]!=null),named=Array.isArray(x.days);if(!v.length||named&&v.length<days.length||x.days==='before'&&v.length<4)return null;
- const n=v.map(q=>q[1]),at=num(x.at);let r;
- if(x.f==='value'){if(v.length!==1)return null;r=n[0]}else if(x.f==='avg'){if(n.length<2)return null;r=mean(n)}else if(x.f==='sum')r=n.reduce((a,c)=>a+c,0);else if(x.f==='max')r=Math.max(...n);else if(x.f==='min')r=Math.min(...n);
- else if((x.f==='daysAtLeast'||x.f==='daysUnder')&&at!=null)return {v:n.filter(q=>x.f==='daysAtLeast'?q>=at:q<at).length,s:String(n.filter(q=>x.f==='daysAtLeast'?q>=at:q<at).length),u:'days',days:named?days:[],at};else return null;
- if(x.f==='sum'&&!['kcal','protein','mealKcal','snackKcal','sweetKcal','shakeProtein'].includes(x.m))return null;
- return {v:r,s:say(r),u:say(1).replace(/[\d.,\s]/g,'')||x.m,days:named?days:[],at:null,food:x.f==='value'&&/^biggest/.test(x.m)?topBy(M.get(v[0][0]),x.m==='biggestProtein'?'p':'k')?.n:null}}
-const CMP=/\b(?:(?:more|less|fewer|most|least|fewest|highest|lowest|higher|lower|best|worst|biggest|smallest|longest|shortest|longer|shorter|only|every|never|none|same|twice|half|double|dropped|rose|fell|steady|unchanged|than|better|worse|improved|increased|decreased|up|down|each|all)\b|(?:above|below|under|over) \{)/i;
-/* One finding: its words with the numbers filled in, or nothing if any part of it can't be shown to be true. */
-function finding(M,m,x){
- if(!x||typeof x.title!=='string'||typeof x.text!=='string'||!Array.isArray(x.facts)||!x.facts.length)return null;
- const F1=new Map();for(const q of x.facts.slice(0,8)){const r=fact(M,m,q);if(!r||!/^[a-z]$/.test(q.id))return null;F1.set(q.id,r)}
- const tests=Array.isArray(x.checks)?x.checks.slice(0,8):[];for(const c of tests){const a=F1.get(c?.a),b=F1.get(c?.b);if(!a||!b||a.u!==b.u)return null;const e=['hm','kg','lb'].includes(a.u)?.05:.5,d=a.v-b.v;if(!(c.is==='>'?d>e:c.is==='<'?d<-e:c.is==='='?Math.abs(d)<=e:c.is==='about'?Math.abs(d)<=Math.abs(b.v)*.1:false))return null}
- const all=x.title+' '+x.text,bare=all.replace(/\{[a-z](\.food)?\}/g,' ');if(/[{}[\]|<>]/.test(bare)||CMP.test(all)&&!tests.length&&![...F1.values()].some(f=>f.u==='days'))return null;
- const okN=new Set([MIN_P,M.target(m),M.target(add(m,7)),...[...F1.values()].map(f=>f.at)].filter(v=>v!=null).map(v=>F(v)));for(const n of bare.match(/\d[\d,.]*\d|\d/g)||[])if(!okN.has(F(+n.replace(/,/g,''))))return null;
- const seen=new Set([...F1.values()].flatMap(f=>f.days).map(dow));for(let i=0;i<7;i++)if(new RegExp('\\b'+WDL[i]+'\\b','i').test(bare)&&!seen.has(i))return null;
- let miss=0;const fill=s=>s.trim().slice(0,240).replace(/\{([a-z])(\.food)?\}/g,(_,i,fd)=>{const f=F1.get(i),t=f&&(fd?f.food:f.s);if(!t)miss=1;return fd?String(t).replace(/[[\]|]/g,' '):hi('w',t)});
- const t={title:fill(x.title),text:fill(x.text)};return miss||!plain(t.title)?null:t}
-/* Seven bars for the main finding, only of something the page's own graphs don't show. Green means that day's goal was reached. */
-function strip(M,m,q){if(!Object.hasOwn(DRAWN,q))return null;const P=/rotein$/.test(q),get=METRICS[q][0],v=range(m,add(m,6)).map(d=>{const e=M.get(d),z=get(e,M);return {d,v:z,ok:z!=null&&(P?e.p>=MIN_P:M.met(d))}});return v.filter(x=>x.v>0).length<3?null:{v,label:DRAWN[q]+(v.some(x=>x.ok)?P?`. Green days reached ${MIN_P} g.`:'. Green days met the goal.':'.')}}
-/* What the recap was written from. If this changes later, as with a late sync, the recap is written again. */
-const weekSig=(M,m)=>range(m,add(m,6)).map(d=>{const e=M.get(d);return [e.k,e.p,e.r,e.z,e.h,e.b].map(v=>v==null?'':Math.round(v)).concat(e.s==null?'':rd(e.s,1),e.w==null?'':rd(e.w,1),e.t||'').join(',')}).join(';');
-function recap(M,m,b){if(b?.v!==2||!Array.isArray(b.findings))return null;const l=b.findings.slice(0,6).map(x=>{const r=finding(M,m,x);return r&&{...r,chart:strip(M,m,x.chart)}}).filter(Boolean).slice(0,3);
- const next=(Array.isArray(b.next)?b.next:[]).map(o=>({n:cap(o?.name).slice(0,40),k:Math.round(num(o?.kcal,0,1500)??0),p:Math.round(num(o?.protein,0,100)??0)})).filter(o=>o.n&&o.k>0).slice(0,3);return l.length?{l,next}:null}
-
-return {KINDS,KNAME,METRICS,kinds,shares,fact,finding,recap,weekSig,plain,askDay,qty,portions,count,one,setQty,stepQty,roomFor,already,twin,hi,hm,gap,weekLead,catchUp,path,pathText,foodLead,nightLead,trainLead,monthLead,NEED_DAYS,DAY,MIN_P,STEP,MAX_K,MIN_K,maxPace,floorAt,inText,LESS,DOWN,lowest,meets,planAt,MON,WDL,parse,iso,add,diff,dow,monday,isDate,todayAt,long,short,span,range,monthDays,addMonth,mean,rd,num,trainGoal,ownGoals,build,stats,weighed,daily,pace,current,need,typical,checkWeight,unit,wn,wt,wtu,goalText,toKg,norm,explicit,known,usual,readEstimate,usualNight,title,amount,isLift,nightIn,syncDays,weekText,F}
+return {KINDS,KNAME,kinds,shares,plain,askDay,qty,portions,count,one,setQty,stepQty,roomFor,already,twin,hi,hm,gap,weekLead,catchUp,path,pathText,gapTo,old,foodLead,nightLead,trainLead,monthLead,NEED_DAYS,DAY,MIN_P,STEP,MAX_K,band,MIN_K,maxPace,floorAt,inText,LESS,DOWN,lowest,meets,planAt,MON,WDL,parse,iso,add,diff,dow,monday,isDate,todayAt,long,short,span,range,monthDays,addMonth,mean,rd,num,trainGoal,ownGoals,build,stats,weighed,daily,pace,current,need,typical,checkWeight,unit,wn,wt,wtu,goalText,toKg,norm,explicit,known,usual,readEstimate,usualNight,title,amount,isLift,nightIn,syncDays,weekText,F}
 })();
 if(typeof module!=='undefined')module.exports=DL;

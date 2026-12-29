@@ -16,7 +16,7 @@ const Device=(()=>{
  const now=()=>DEVICE[PROFILE.sleepFrom]||PLAIN,r=()=>now().r||PLAIN.r,level=(x,v)=>x.lv?.find(l=>v>=l[0]);
  /* The levels joined by tone, for the colored zones: [from, to, tone, 'Prime or High'] */
  const zones=()=>['g','m','l'].map(t=>{const lv=r().lv,l=lv.filter(x=>x[2]===t),i=lv.indexOf(l[0]);return [l[l.length-1][0],i?lv[i-1][0]:100,t,l.map(x=>x[1]).join(' or ')]});
- return {now,r,z:()=>now().z,h:()=>({n:'HRV',s:'HRV',...now().h}),b:()=>({n:'Resting HR',s:'RHR',...now().b}),level,zones,tone:v=>level(r(),Math.round(v))[2],
+ return {now,r,z:()=>now().z,h:()=>({n:'HRV',s:'HRV',...now().h}),b:()=>({n:'Resting HR',s:'Resting HR',...now().b}),level,zones,tone:v=>level(r(),Math.round(v))[2],
   num:(x,v)=>Math.round(v)+x.u,
   /* Text inside a sentence: "Recovery 72%", "Energy Score 72" */
   say:v=>r().n+' '+Math.round(v)+r().u,

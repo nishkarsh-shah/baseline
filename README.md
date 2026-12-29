@@ -4,14 +4,14 @@
 
 # BaseLine
 
-**A private daily log for food, training, weight and sleep.**<br>
+**A private daily log for food, training, weight and sleep, with a short recap every week.**<br>
 You write what you ate in plain words. Claude estimates the calories and protein.
 
 **[Open the live demo](https://nishkarsh-shah.github.io/baseline/)**
 
 <picture>
 <source media="(max-width: 600px)" srcset="docs/images/today-phone.jpg">
-<img src="docs/images/today.jpg" alt="The Today page: calories and protein against the goal, five foods, one training question, and weight against the plan">
+<img src="docs/images/today.jpg" alt="The Today page: calories and protein against the goal, the day's foods, one training question, and weight against the plan">
 </picture>
 
 <sub>The Today page: food, training and weight, each next to its goal. All screenshots show invented data.</sub>
@@ -39,9 +39,11 @@ Both depend on a complete record, so logging is quick: describe a meal in plain 
 | **Food** | Rough words in, calories and protein out, with a likely range. You can change any estimate or enter your own numbers. |
 | **Training** | One question a day: trained, missed or planned rest. |
 | **Weight** | A few weigh-ins a week, with one bar that shows where you started, where you are and what is left. Kilograms or pounds. |
-| **Saved meals** | Save what you eat often and add it with one click. A meal logged four times in a month is offered for saving. |
+| **Saved meals** | Save what you eat often and add it with one click. For foods you count, such as eggs or slices of bread, choose how many. A meal logged four times in a month is offered for saving. |
 | **Sleep and recovery** | Optional. Off until you turn it on in Settings. |
 | **Week and month** | What changed, in one sentence and a few charts. [See a full month](docs/how-it-works.md#the-month-page). |
+| **Recaps** | A short summary after each week and month: what stood out, and one thing to try next. |
+| **Past days** | Forgot to log something? Pick the day from the calendar and add it. |
 
 ## Lose or gain
 
@@ -59,39 +61,45 @@ You choose one in Settings. It decides how the calorie goal moves, what counts a
 
 You can switch at any time. Earlier weeks keep the rules they had.
 
-## A missed day stays on the record
+## A week, summed up
 
 <div align="center">
 
-<img src="docs/images/training.png" width="380" alt="The Training calendar for December: 10 sessions, 1 missed, 1 not answered. Day 11 is a red disc for missed, and day 7 is an empty dashed circle for not answered.">
+<picture>
+<source media="(max-width: 600px)" srcset="docs/images/recap-phone.png">
+<img src="docs/images/recap.png" width="600" alt="The recap for 7 to 13 December. Food: days with a chicken rice bowl had more calories, 2,268 against 2,041. Training: goal met, with 3 sessions. Sleep and recovery: 81% after 7 hours or more, 57% after less.">
+</picture>
 
-<sub>The 11th was missed, so it is red. The 7th was never answered, so it stays an empty circle.</sub>
+<sub>Two of the three findings come with something to try. The training goal was met, so there is nothing to add.</sub>
 
 </div>
 
-## Decisions worth a look
+A log is only useful if it leads somewhere. After each week, the app compares your own days and shows what stood out: what you ate on the days that reached the goal, or how recovery changed after short nights. Each finding comes with its numbers and, where it fits, one thing to try. When there isn't enough to go on, it shows less.
 
-- **Estimates instead of exact amounts.** Asking for grams would be more precise, but few people keep that up. Every entry shows a likely range, and the right number can be typed in when one looks off.
-- **Unanswered days stay unanswered.** "Missed" has to be chosen. A day nobody logged stays open and can be answered later.
-- **Eating too little never counts as a good day.** When losing weight, a day far under the goal is not green, and the goal rises again if weight falls too fast.
+A month works the same way. It also checks whether weight is moving as planned, and ends with one thing for the next month.
 
-The rest are in [docs/decisions.md](docs/decisions.md).
+## Why it works this way
+
+- **The app does the math, not Claude.** A language model can get numbers wrong and pick a different finding each time. So the recaps are worked out from the log itself. Claude estimates food and suggests a few things to eat.
+- **One weigh-in is not a trend.** Weight shifts from one morning to the next. The monthly change waits for weigh-ins on six different days, then compares averages instead of two single mornings.
+- **Logging should fit the food.** A bowl of soup is one click. Eggs or slices of bread are counted, so you choose how many.
+- **Updates work around your copy.** You may have changed the app to suit you. So you see what's new first, then Claude updates your copy, keeps your log and your own changes, and asks if something clashes.
+
+More in [docs/decisions.md](docs/decisions.md).
 
 ## Settings
 
-Three sections: **Goals**, **Saved meals**, and **Devices and data**.
-
-Sleep and recovery is off by default. Once it is on, pick your watch, ring or band from a list, or type the numbers in by hand. The app then uses that device's own names and levels, such as Training Readiness on a Garmin or Energy Score on a Samsung watch. Each device has a prompt to copy, and Claude uses it to build that connection in your copy, so expect to check the result. One device add-on is [already written](src/app/addons/whoop).
-
-This keeps the app small: nobody has to carry code for a device they don't own. All prompts are in [docs/prompts.md](docs/prompts.md).
+- **Goals:** lose or gain, calories, target weight and training days.
+- **Saved meals:** the foods you add with one click.
+- **Devices and data:** backups, updates, and optional sleep tracking. Type the numbers in, or have Claude connect your watch, ring or band with [a ready-made prompt](docs/prompts.md).
 
 ## Try it
 
-The [live demo](https://nishkarsh-shah.github.io/baseline/) is a short walkthrough with made-up data. After it, or if you skip it, you can click around freely.
+**Look around:** the [live demo](https://nishkarsh-shah.github.io/baseline/) runs in your browser with made-up data.
 
-To run it on your own computer, download the repository and open `src/demo/guided.html` in a browser. `src/demo/index.html` is the same app without the walkthrough.
+**Get your own:** you need a paid Claude plan and Claude Code. [Follow the three steps](https://nishkarsh-shah.github.io/baseline/?own). Your copy is private to your Claude account.
 
-The real app runs as a private [Claude artifact](https://support.claude.com/en/articles/17153992-what-are-artifacts-and-how-do-i-use-them), so it needs a Claude account, and a paid plan to set it up with Claude Code. [Get your own copy](https://nishkarsh-shah.github.io/baseline/?own) shows the three steps, or open this folder in Claude Code and paste the **Set it up** prompt from [docs/prompts.md](docs/prompts.md).
+**Update your copy:** in Settings, press **Check for updates**. If you don't see that button, use the [update page](https://nishkarsh-shah.github.io/baseline/update.html).
 
 ## Good to know
 

@@ -5,19 +5,23 @@ Plain HTML, CSS and JavaScript. No framework, no build step, no packages.
 | File | What it holds |
 |---|---|
 | `src/app/logic.js` | All rules: days, goals, trends, sentences. No page code, so Node can test it. |
+| `src/app/recap.js` | The weekly and monthly recaps: which comparisons to show, and their wording |
 | `src/app/app.js` | Screens and actions |
 | `src/app/charts.js` | Charts, drawn as SVG |
 | `src/app/devices.js` | What each device maker calls its scores, and where their levels start |
-| `src/app/daylight.js` | The background: a soft light that follows the time of day |
+| `src/app/daylight.js` | The background: one color, with a soft light that stands in five places through the day |
+| `src/app/style.css` | The look. Every color is in one list at the top, which the charts, the background and the app icon read too. |
 | `src/app/motion.js` | Small movements, such as numbers counting up. The app works without it, and it is off when the system asks for less motion. |
 | `src/app/store.js` | Saving and syncing |
 | `src/app/prompts.js` | The setup prompt, and one prompt for each sleep source |
 | `src/app/profile.js` | Optional details about the person. Blank here. |
 | `src/app/addons/` | Optional device add-ons. Not loaded by default. |
-| `src/demo/` | A stand-in for Claude with invented data, and the walkthrough (`guided.html`, `guide.js`, `guide.css`) |
+| `src/demo/` | A stand-in for Claude with invented data, and the walkthrough (`guided.html`, `guide.js`, `guide.css`) and the update page (`update.html`) |
 | `src/make-prompts.js` | Writes `docs/prompts.md` from `src/app/prompts.js` |
 
-The live demo is on the `gh-pages` branch: `guided.html` as its first page, with a copy of `src/app/` and `src/demo/`.
+To run the demo from a download, open `src/demo/guided.html` in a browser. `src/demo/index.html` is the same app without the walkthrough.
+
+The live demo is on the `gh-pages` branch: `guided.html` as its first page, with a copy of `src/app/` and `src/demo/`, and the update page as `update.html`.
 
 ## Saving
 
@@ -29,16 +33,24 @@ Entries live in the artifact's own private database, which only its owner can re
 | `days` | Training answer: `T` trained, `M` missed, `R` planned rest |
 | `weights` | One weigh-in, in kg |
 | `nights` | `s` hours slept, `r` the device's morning score (recovery, readiness or energy), `z` its sleep score, `h` HRV in ms, `b` resting heart rate |
-| `reviews` | Written recaps. A weekly one holds findings and the facts behind them, not finished numbers |
+| `reviews` | Three suggested foods for the week after, from Claude |
 | `config` | Settings, and the kinds of food chosen by hand |
 
 A day runs until 4 am, so a midnight snack belongs to the evening before.
 
 Weights are always saved and calculated in kilograms, whatever unit is chosen in Settings (`unit` in `config/main`). `wt`, `wtu` and `goalText` in `logic.js` turn them into text, and `toKg` reads what was typed. Use these for any new weight on a page, and never write "kg" by hand.
 
+## Which numbers are compared
+
+- Food trends go by full weeks, Monday to Sunday. The sleep page goes by the last 7 nights.
+- "Ahead of plan" and "behind plan" use the latest weigh-in. One older than 7 days is shown with its date, not as today's weight.
+- A change from last week or last month only shows when both sides have enough days.
+
 ## Saved meals
 
 Saved meals are in `presets` in `config/main`, 13 at most. Adding one writes an ordinary food entry, so changing a saved meal never changes days already logged.
+
+Foods that come in pieces, such as eggs or slices of toast, show − and + once they are added. Other meals are added whole. The first guess comes from the name, then from whether the log often has two or more. The "Choose how many" switch on a saved meal overrules it (`c` on the preset). Every meal starts at 1.
 
 `habits` in `app.js` finds meals logged at least 4 times in the last 30 days that aren't saved yet. Only those are offered: one at a time on Today, up to three in Settings. A meal that was turned down is kept in `noSave` and never offered again.
 
@@ -72,17 +84,22 @@ Both plans start after a week with at least 4 logged days, are checked every Mon
 
 Claude names one of four kinds with each estimate: meal, snack, sweet, or shake and bar (`kd` on the entry). The Food page shows how the calories split between them. It counts calories, not servings, so a black coffee changes nothing. A kind changed by hand is kept by food name in `config/kinds` and wins over the estimate. Foods without a kind are sorted by name in one request.
 
-## The weekly recap
+## The recaps
 
-Claude chooses what is worth saying, and the app supplies the numbers. Claude's answer has up to four findings, each with the facts it uses, such as "protein, on these days, the highest", and a check for each comparison, such as "a is more than b". `finding` in `logic.js` works out every number from the log and tests every check. A finding is dropped if a check fails, a fact has no data, a weekday isn't in its facts, a number was typed by Claude, or a comparing word has no check at all. Up to three are shown.
+`recap.js` works out both recaps from the log, with no request to Claude. The same log always gives the same recap, and a late entry changes it.
 
-The app can't tell whether a suggested cause is right, so Claude is told to word causes with "may". The calories and protein of the suggested foods are Claude's estimates.
+Both cover three topics in a fixed order: food (calories and protein together), training, then sleep and recovery. Within a topic, the clearest difference between two groups of days is shown, such as nights of 8 hours or more against nights under 7. If a topic has nothing clear to say, a backup takes its place. If nothing holds up, less is shown. A comparison shows that two things happened together, not that one caused the other.
 
-Because only facts are saved, a late sync changes the numbers by itself. `weekSig` is a short record of what the week looked like when the recap was written. If it no longer matches, last week's recap is written again on the next visit, and older weeks get a button.
+- **Week:** opened from the button beside the arrows on Week. Each insight has a headline, its numbers and, where it fits, one thing to try.
+- **Month:** opened from the button beside the arrows on Month, once the month is over and has at least 7 logged days. It sets weight against the plan, checks the training goal week by week, and ends with one thing for the next month.
+
+Weeks count towards the month they end in. Training days without an answer are never called missed. A month needs weigh-ins on at least six days, two weeks or more from first to last, before it says whether the plan is working.
+
+Claude is asked for one thing after a week: three foods for the Suggestion card on Today. Their calories and protein are Claude's estimates.
 
 ## The Month page
 
-Every measure for one month. Each has its own kind of chart, so they are easy to tell apart. Sleep and recovery shows only when it is turned on.
+Every measure for one month. Each has its own kind of chart, so they are easy to tell apart. The change in weight is the average of the first three weigh-ins against the last three, and shows after weigh-ins on six days. Sleep and recovery shows only when it is turned on.
 
 <img src="images/month.jpg" alt="The full Month page: food, weight, protein, training, sleep, recovery, HRV and resting heart rate">
 
@@ -107,8 +124,14 @@ function Source({Store, D, saveNights, changed}) {
 
 `saveNights` keeps only `s`, `r`, `z`, `h` and `b`, within sensible ranges, plus weightlifting sessions. The app calls `sync` by itself only inside the installed Mac app. A source that works without it has to start itself.
 
+## Updates
+
+The app never looks for a new version by itself. **Check for updates** in Settings, under Devices and data, opens the update page on the demo website. The only thing it passes on is the version number, in the address. The page lists what changed and has a prompt to copy, which updates the same artifact and keeps the log and anything customized.
+
+For a new version, change `VERSION` in `charts.js` and add an entry to `REL` in `src/demo/update.html`. A test checks that the two match.
+
 ## Security
 
 - The standard app runs nothing on the computer and asks for no access to it.
-- What is typed, saved or received is escaped before it is shown. A second filter then removes any element or attribute that could run code or load something.
+- What is typed, saved or received is escaped before it is shown. A second filter then removes any element or attribute that could run code or load something. The app has one link, to the update page, and its address is fixed in the code.
 - An add-on for a device may need more access. The one included explains what it uses in [its own notes](../src/app/addons/whoop/README.md).

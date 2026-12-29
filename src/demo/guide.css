@@ -1,22 +1,22 @@
-/* The guided first visit. The step is on #app[data-g]: food, est, train, weight, ready, month, done. */
-:root{--g-ease:cubic-bezier(.22,1,.36,1)}.app{--g-y:84px;--g-bar:76px}
+/* The guided first visit. The step is on #app[data-g]: food, est, saved, train, weight, week, month, recap, setup, sleep, done. */
+:root{--g-ease:cubic-bezier(.22,1,.36,1)}.app{--g-bar:76px}
 .app[data-g]:not([data-ready]) :is(.g-hero,.g-try,.dock,.view){opacity:0}
 /* Progress and Skip take the place of the tabs and the date, and stay above the sleep page and Settings */
 .app[data-g]:not([data-g=done]) .top :is(.nav,.when){visibility:hidden}
 .g-top{position:absolute;z-index:8;top:20px;left:50%;width:min(1180px,calc(100% - 64px));height:48px;transform:translateX(-50%);display:flex;align-items:center;justify-content:flex-end;pointer-events:none;transition:opacity .3s,visibility 0s .3s}
-.g-steps{position:absolute;left:50%;transform:translateX(-50%);width:min(640px,calc(100% - 340px));display:grid;grid-template-columns:repeat(7,1fr);gap:8px;list-style:none;margin:0;padding:0;font-size:13px;color:var(--ink3)}
-.g-steps i{display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.16);overflow:hidden}.g-steps i::after{content:"";display:block;height:100%;border-radius:2px;background:#f5f5f7;transform:scaleX(0);transform-origin:left;transition:transform .45s var(--g-ease)}
+.g-steps{position:absolute;left:50%;transform:translateX(-50%);width:min(640px,calc(100% - 340px));display:grid;grid-template-columns:repeat(5,1fr);gap:8px;list-style:none;margin:0;padding:0;font-size:13px;color:var(--ink3)}
+.g-steps i{display:block;height:4px;border-radius:2px;background:rgba(var(--white),.16);overflow:hidden}.g-steps i::after{content:"";display:block;height:100%;border-radius:2px;background:var(--ink);transform:scaleX(0);transform-origin:left;transition:transform .45s var(--g-ease)}
 .g-steps .on i::after{transform:none}.g-steps .now i::after{transform:scaleX(.5)}
 .g-steps span{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:7px;white-space:nowrap}.g-steps svg{width:10px;height:10px;display:none}.g-steps .on svg{display:block}.g-steps .on{color:var(--ink2)}.g-steps .now{color:#fff;font-weight:600}
-.g-steps button{display:block;width:100%;padding:12px 0;margin:-12px 0;color:inherit;font:inherit;pointer-events:auto}.g-steps button:disabled{pointer-events:none}.g-steps .been{color:var(--ink2)}.g-steps .been i{background:rgba(255,255,255,.34)}.g-steps button:not(:disabled):hover{color:#fff}.g-steps button:not(:disabled):hover i{background:rgba(255,255,255,.45)}
-.g-back{flex:none;display:flex;align-items:center;justify-content:center;gap:7px;height:44px;padding:0 18px 0 14px;border-radius:999px;color:#f5f5f7;font-weight:500;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);transition:background .15s,transform .1s}.g-back:hover{background:rgba(255,255,255,.2)}.g-back:active{transform:scale(.97)}.g-back svg{width:13px;height:13px}.g-back.in{display:none}
+.g-steps button{display:block;width:100%;padding:12px 0;margin:-12px 0;color:inherit;font:inherit;pointer-events:auto}.g-steps button:disabled{pointer-events:none}.g-steps .been{color:var(--ink2)}.g-steps .been i{background:rgba(var(--white),.34)}.g-steps button:not(:disabled):hover{color:#fff}.g-steps button:not(:disabled):hover i{background:rgba(var(--white),.45)}
+.g-back{flex:none;display:flex;align-items:center;justify-content:center;gap:7px;height:44px;padding:0 18px 0 14px;border-radius:999px;color:var(--ink);font-weight:500;background:rgba(var(--white),.1);box-shadow:inset 0 0 0 1px rgba(var(--white),.16);transition:background .15s,transform .1s}.g-back:hover{background:rgba(var(--white),.2)}.g-back:active{transform:scale(.97)}.g-back svg{width:13px;height:13px}.g-back.in{display:none}
 /* After the tour: the first card on Today, with the way to a real copy */
 .app[data-g=done] .wrap:has(>.g-card){display:flex;flex-direction:column}
-.g-card{order:-1;display:flex;align-items:center;gap:18px;margin-bottom:16px;padding:18px 20px 18px 24px;border-radius:26px;background:linear-gradient(100deg,rgba(112,118,134,.5),rgba(72,76,88,.42));box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),inset 0 1px 0 rgba(255,255,255,.2)}
-.g-card .g-pulse{flex:none;width:36px;height:24px;--go:#19c37d}.g-card>div:not(.g-two){flex:1;min-width:0}.g-card h2{font-size:19px;line-height:1.25;font-weight:600;letter-spacing:-.012em}.g-card p{margin-top:2px;color:#d3d5da;font-size:15px;line-height:1.4}.g-two{display:flex;gap:10px;flex:none}
-.g-skip{pointer-events:auto;flex:none;height:36px;padding:0 14px;border-radius:999px;color:var(--ink2);font-size:13px;background:rgba(58,60,65,.6);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.2);transition:background .15s,color .15s}.g-skip:hover{background:rgba(92,94,100,.7);color:#fff}
-.app[data-g]:not([data-g=done]):not([data-g=food]) .fade{height:calc(var(--g-y) + var(--g-bar) + 14px)}.app[data-g]:not([data-g=done]) .fade{background:#0f1012;-webkit-mask:linear-gradient(#000 74%,transparent);mask:linear-gradient(#000 74%,transparent)}
-.app[data-g]:not([data-g=done]) .top{transition:opacity .25s}.app[data-g]:not([data-g=done]):not([data-g=food]) .view{padding-top:calc(var(--g-y) + var(--g-bar) + 16px)}
+.g-card{order:-1;display:flex;align-items:center;gap:18px;margin-bottom:16px;padding:18px 20px 18px 24px;border-radius:26px;background:linear-gradient(100deg,rgba(104,126,134,.5),rgba(62,78,84,.42));box-shadow:inset 0 0 0 1px rgba(var(--white),.2),inset 0 1px 0 rgba(var(--white),.2)}
+.g-card .g-pulse{flex:none;width:36px;height:24px}.g-card>div:not(.g-two){flex:1;min-width:0}.g-card h2{font-size:19px;line-height:1.25;font-weight:600;letter-spacing:-.012em}.g-card p{margin-top:2px;color:#d3d9db;font-size:15px;line-height:1.4}.g-two{display:flex;gap:10px;flex:none}
+.g-skip{pointer-events:auto;flex:none;height:36px;padding:0 14px;border-radius:999px;color:var(--ink2);font-size:13px;background:rgba(var(--glass),.6);box-shadow:inset 0 0 0 .5px rgba(var(--white),.2);transition:background .15s,color .15s}.g-skip:hover{background:rgba(84,102,108,.7);color:#fff}
+.app[data-g]:not([data-g=done]) .fade{background:var(--page);-webkit-mask:linear-gradient(#000 74%,transparent);mask:linear-gradient(#000 74%,transparent)}
+.app[data-g]:not([data-g=done]) .top{transition:opacity .25s}.app[data-g]:not([data-g=done]):not([data-g=food]) .view{padding-bottom:calc(var(--g-bar) + 64px)}.app[data-g]:not([data-g=done]):not([data-g=food])::after{height:calc(var(--g-bar) + 84px)}
 
 /* Opening: the food bar waits in the middle, then moves to its place */
 /* Placed from the bottom of the app, never with vh: on a phone vh ignores the browser's address bar. */
@@ -30,7 +30,7 @@
 .app[data-g=food] :is(.g-hero,.g-try){opacity:1;pointer-events:auto;transition:opacity .6s .15s}
 .g-hero h2{font-size:44px;line-height:1.08;font-weight:600;letter-spacing:-.028em;text-wrap:balance}
 .g-try>div:first-child{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px}.g-try span{color:var(--ink3);font-size:13px;margin-right:4px}
-.g-try button{height:38px;padding:0 16px;border-radius:999px;background:rgba(58,60,65,.62);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.16);font-size:15px;transition:background .15s,transform .1s}.g-try button:hover{background:rgba(92,94,100,.72)}.g-try button:active{transform:scale(.97)}
+.g-try button{height:38px;padding:0 16px;border-radius:999px;background:rgba(var(--glass),.62);box-shadow:inset 0 0 0 .5px rgba(var(--white),.16);font-size:15px;transition:background .15s,transform .1s}.g-try button:hover{background:rgba(84,102,108,.72)}.g-try button:active{transform:scale(.97)}
 .g-try p{color:var(--ink3);font-size:13px}.g-try .g-about{color:var(--ink2)}
 
 .g-dev{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 16px}.g-dev b{display:inline-flex;align-items:center;gap:6px;color:var(--ink2);font-weight:500}.g-try .g-dev span{margin:0}.g-ic{width:16px;height:16px;flex:none}@media (min-width:861px){.g-info{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;gap:32px;width:100%;max-width:min(1180px,calc(100% - 24px));margin-inline:auto}.g-info .g-about{max-width:220px;text-align:left}.g-info .g-fine{text-align:right}}
@@ -41,68 +41,60 @@
 .app:is([data-g=food],[data-g=est],[data-g=saved],[data-g=train],[data-g=weight]) .today>.col~*{display:none}
 .app[data-g=food] .today .pane{opacity:.34;filter:blur(9px)}
 .app:is([data-g=est],[data-g=saved]) .today .col .pane>*,.app[data-g=train] .today :is(.food,.wgt)>*,.app[data-g=weight] .today :is(.food,.tr)>*{opacity:.42}
-.app:is([data-g=est],[data-g=saved]) .food,.app[data-g=train] .tr,.app[data-g=weight] .wgt{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.6),0 24px 60px -18px rgba(0,0,0,.7)}
+.app:is([data-g=est],[data-g=saved]) .food,.app[data-g=train] .tr,.app[data-g=weight] .wgt{box-shadow:inset 0 0 0 1.5px rgba(var(--white),.6),0 24px 60px -18px rgba(var(--black),.7)}
 .app:is([data-g=est],[data-g=saved],[data-g=train]) .wgt .hd span,.app:is([data-g=est],[data-g=saved]) .tr .hd span{visibility:hidden}
-.app:not([data-g=food]):not([data-g=done]):not([data-bad]):not([data-g=saved][data-p=do]) .dock{opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}
+.app:not([data-g=food]):not([data-g=done]):not([data-bad]):not([data-g=saved]) .dock{opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}
+/* The clue keeps its place, so the food bar moves up when a step needs it. */
+.app:is([data-g=saved],[data-bad]:not([data-g=food]):not([data-g=done])) .dock{bottom:calc(var(--g-bar) + 36px)}
 .app[data-g]:not([data-g=done]) .today .wgt .cv{display:none}
 
-/* The clue: a raised sheet of dark frosted glass. It stands out by size, by its edge and because everything else goes darker. */
-.g-veil{position:absolute;inset:0;z-index:7;background:rgba(9,10,11,.74);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}.app[data-p=read] .g-veil{opacity:1;visibility:visible;transition:opacity .35s}
-.g-clue{position:absolute;z-index:9;left:50%;top:var(--g-y);transform:translate(-50%,0);width:min(1180px,calc(100% - 64px));box-sizing:border-box;padding:14px;border-radius:29px;background:linear-gradient(rgba(92,96,106,.74),rgba(62,65,73,.74));-webkit-backdrop-filter:blur(30px) saturate(1.5);backdrop-filter:blur(30px) saturate(1.5);color:#f5f5f7;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),inset 0 1px 0 rgba(255,255,255,.26),0 24px 60px -16px rgba(0,0,0,.85);display:flex;align-items:center;justify-content:space-between;gap:14px 24px}
+/* The clue: a raised bar of frosted glass at the bottom, where the food bar was. */
+.g-clue{position:absolute;z-index:9;left:50%;bottom:24px;transform:translate(-50%,0);width:min(800px,calc(100% - 64px));box-sizing:border-box;padding:14px;border-radius:29px;background:linear-gradient(rgba(82,102,110,.74),rgba(54,70,76,.74));-webkit-backdrop-filter:blur(30px) saturate(1.5);backdrop-filter:blur(30px) saturate(1.5);color:var(--ink);box-shadow:inset 0 0 0 1px rgba(var(--white),.2),inset 0 1px 0 rgba(var(--white),.26),0 24px 60px -16px rgba(var(--black),.85);display:flex;align-items:center;justify-content:space-between;gap:14px 24px}
 .app:is([data-g=food],[data-g=done]) .g-clue{display:none}
-.g-txt{display:flex;flex:1;gap:14px;align-items:center;min-width:0}.g-clue .g-pulse{flex:none;width:30px;height:20px;--go:#19c37d}
-.g-clue h2{font-size:19px;line-height:1.25;font-weight:600;letter-spacing:-.012em;text-wrap:balance}.g-p{margin-top:2px;color:#d3d5da;font-size:15px;line-height:1.4;text-wrap:balance}.g-n{display:none;color:#c3c5cb;font-size:13px;font-weight:500}
-.g-btn{display:flex;gap:10px;flex:none;align-items:center}.g-go{height:44px;padding:0 20px;border-radius:999px;background:rgba(255,255,255,.17);box-shadow:inset 0 0 0 1px rgba(255,255,255,.24);color:#fff;font-weight:600;white-space:nowrap;transition:background .15s,transform .1s}.g-go:hover{background:rgba(255,255,255,.26)}.g-go:active{transform:scale(.97)}
+.g-txt{display:flex;flex:1;gap:14px;align-items:center;min-width:0}.g-clue .g-pulse{flex:none;width:30px;height:20px}
+.g-clue h2{font-size:19px;line-height:1.25;font-weight:600;letter-spacing:-.012em;text-wrap:balance}.g-p{margin-top:2px;color:#d3d9db;font-size:15px;line-height:1.4;text-wrap:balance}
+.g-btn{display:flex;gap:10px;flex:none;align-items:center}.g-go{height:44px;padding:0 20px;border-radius:999px;background:rgba(var(--white),.17);box-shadow:inset 0 0 0 1px rgba(var(--white),.24);color:#fff;font-weight:600;white-space:nowrap;transition:background .15s,transform .1s}.g-go:hover{background:rgba(var(--white),.26)}.g-go:active{transform:scale(.97)}
 .g-clue :is(button,select):focus-visible{outline:2px solid #9cc2ff;outline-offset:2px}
-.g-sel{position:relative;display:block}.g-sel select{-webkit-appearance:none;text-overflow:ellipsis;appearance:none;height:44px;width:100%;padding:0 40px 0 16px;border:1px solid rgba(255,255,255,.2);border-radius:14px;background:rgba(18,19,22,.5);color:#f5f5f7;color-scheme:dark;font:inherit;font-weight:500;cursor:pointer}.g-sel>svg{position:absolute;right:14px;top:14px;width:16px;height:16px;pointer-events:none}
-/* Before a step: in the middle, large, with everything else dark */
-.app[data-p=read] .g-clue{top:50%;transform:translate(-50%,-50%);width:min(480px,calc(100% - 40px));flex-direction:column;align-items:stretch;gap:24px;padding:32px;border-radius:32px;animation:g-pop .45s var(--g-ease)}@keyframes g-pop{from{opacity:0;transform:translate(-50%,-46%) scale(.97)}}
-.app[data-p=read] .g-txt{display:block}.app[data-p=read] .g-n{display:block;margin:14px 0 6px}.app[data-p=read] .g-clue h2{font-size:30px;line-height:1.14;letter-spacing:-.022em}.app[data-p=read] .g-p{margin-top:8px;font-size:17px}
-.app[data-p=read] .g-btn{flex-direction:column;align-items:stretch;gap:12px}.app[data-p=read] .g-go{height:50px;font-size:17px}.app[data-p=read] .g-sel select{height:50px;font-size:17px}.app[data-p=read] .g-sel>svg{top:17px}
-.g-ok{display:flex;align-items:center;gap:8px;margin:-8px 0 -4px;padding-bottom:16px;border-bottom:1px solid rgba(255,255,255,.16);color:#e4e5e9;font-size:15px;font-weight:500}.g-ok svg{width:14px;height:14px;flex:none}
-
+.g-sel{position:relative;display:block;width:200px}.g-sel select{-webkit-appearance:none;text-overflow:ellipsis;appearance:none;height:44px;width:100%;padding:0 40px 0 16px;border:1px solid rgba(var(--white),.2);border-radius:14px;background:rgba(var(--shade),.5);color:var(--ink);color-scheme:dark;font:inherit;font-weight:500;cursor:pointer}.g-sel>svg{position:absolute;right:14px;top:14px;width:16px;height:16px;pointer-events:none}
+.g-lk{flex:none;height:44px;padding:0 6px;color:var(--ink2);font-size:15px;text-decoration:underline;text-decoration-color:rgba(var(--white),.35);text-underline-offset:4px;white-space:nowrap}.g-lk:hover{color:#fff}
 .g-note{margin-top:4px;outline:0;animation:g-in .5s var(--g-ease)}@keyframes g-in{from{opacity:0;transform:translateY(6px)}}
 .g-fine{color:var(--ink3);font-size:13px}.g-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:10px}
 .app[data-g=weight] .wgt{display:flex;flex-direction:column}.app[data-g=weight] .wgt>*{order:2}.app[data-g=weight] .wgt>.hd{order:0}.app[data-g=weight] .wgt>.g-note{order:1}
-.app[data-g]:not([data-g=done]):has(.sheet.on) .sheet{top:calc(var(--g-y) + var(--g-bar) + 12px);bottom:24px;height:fit-content;max-height:calc(100% - var(--g-y) - var(--g-bar) - 36px);margin-block:0 auto}
+.app[data-g]:not([data-g=done]):has(.sheet.on) .sheet{top:80px;bottom:calc(var(--g-bar) + 40px);height:fit-content;max-height:calc(100% - var(--g-bar) - 120px);margin-block:0 auto}.app[data-g]:not([data-g=done]):not([data-g=food]) .toast{bottom:calc(var(--g-bar) + 40px)}
 .app[data-g=done] :is(.g-hero,.g-try,.g-top){opacity:0;visibility:hidden}
 .g-foot{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:6px 24px;margin:26px 4px 0;color:var(--ink3);font-size:13px}.g-foot span+span{display:flex;gap:20px}.g-foot :is(a,button){color:var(--ink2);text-decoration:none;min-height:32px;display:inline-flex;align-items:center}.g-foot :is(a,button):hover{color:#fff}
 
-@container (max-width:1000px){.g-top{width:calc(100% - 40px)}.g-steps{top:58px;width:100%}.g-clue{top:124px;width:calc(100% - 40px)}
- .app[data-g=food] .view{padding-top:134px}.app[data-g]:not([data-g=done]):not([data-g=food]) .view{padding-top:calc(140px + var(--g-bar))}.app[data-g]:not([data-g=done]):not([data-g=food]) .fade{height:calc(138px + var(--g-bar))}
- .app[data-g]:not([data-g=done]):has(.sheet.on) .sheet{top:calc(136px + var(--g-bar));max-height:calc(100% - 160px - var(--g-bar))}}
+@container (max-width:1000px){.g-top{width:calc(100% - 40px)}.g-steps{top:58px;width:100%}.g-clue{width:calc(100% - 40px)}
+ .app[data-g]:not([data-g=done]) .view{padding-top:118px}.app[data-g]:not([data-g=done]):has(.sheet.on) .sheet{top:112px;max-height:calc(100% - var(--g-bar) - 152px)}}
 .g-ex{display:none}
 /* Phones: one card at a time, the clue at the bottom, and one white button within reach of the thumb. */
 @container (max-width:560px){
  .g-top{top:14px;height:40px}.g-steps{top:52px;gap:4px}.g-steps span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.g-skip{height:40px;padding:0 0 0 20px;background:none;box-shadow:none;font-size:15px}.g-skip:hover{background:none}.g-skip span{display:none}
- .g-go,.app[data-p=read] .g-go,.g-ex{height:54px;border-radius:999px;background:#f5f5f7;box-shadow:none;color:#141517;font-size:17px;font-weight:600}:is(.g-go,.g-ex):hover{background:#fff}.g-go.alt{background:rgba(255,255,255,.17);color:#fff}
+ .g-go,.g-ex{height:54px;border-radius:999px;background:var(--ink);box-shadow:none;color:var(--on);font-size:17px;font-weight:600}:is(.g-go,.g-ex):hover{background:rgb(var(--white))}.g-go.alt{background:rgba(var(--white),.17);color:#fff}
  /* First screen */
  .app[data-g=food] .view{visibility:hidden}.g-hero{bottom:calc(50% + 74px)}.g-hero h2{font-size:38px;letter-spacing:-.032em}
- .app[data-g=food] .dock{bottom:calc(50% - 14px);height:64px;background:rgba(58,60,66,.92);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55),0 18px 50px -12px rgba(0,0,0,.8)}
- .g-try{top:calc(50% + 34px);bottom:20px}.g-info{display:contents}.g-try>div:first-child,.g-try .g-dev{display:none}.g-try .g-about{order:-1;font-size:15px}.g-ex{margin-top:auto}.g-ex{display:block;width:100%}.g-try .g-ex{height:54px;background:#f5f5f7;font-size:17px}.g-try .g-fine{margin-top:14px}
- /* The clue: a sheet from the bottom before a step, a slim bar while the step is open */
- .g-veil{background:rgba(9,10,11,.5);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
- .g-clue{top:auto;bottom:12px;left:12px;width:calc(100% - 24px);transform:none;padding:12px;gap:12px;border-radius:28px}.g-clue .g-pulse{display:none}.g-clue h2{font-size:17px}.g-p{font-size:14px;line-height:1.35}
- .app[data-p=do] .g-txt{flex:1;min-height:48px}.app[data-p=do] .g-go{height:48px;padding:0 22px;font-size:16px}
- .app[data-p=do] .g-back{width:48px;height:48px;padding:0}.app[data-p=do] .g-back span{display:none}.app[data-p=do] .g-back svg{width:15px;height:15px;margin-left:-2px}
- .app:is([data-g=est],[data-g=sleep],[data-g=setup]) .g-clue:has(.g-btn) .g-back.out{display:none}.app:is([data-g=est],[data-g=sleep],[data-g=setup]) .g-back.in{display:flex}
- .app:is([data-g=est],[data-g=sleep],[data-g=setup])[data-p=do] .g-clue:has(.g-btn){flex-direction:column;align-items:stretch;padding:16px}.app:is([data-g=est],[data-g=sleep],[data-g=setup])[data-p=do] .g-clue:has(.g-btn) .g-txt{min-height:0;padding:0 4px}.app[data-p=do]:is([data-g=est],[data-g=setup]) .g-go{flex:1}.g-btn:has(.g-sel){display:grid;grid-template-columns:auto 1fr auto}.g-sel select{height:48px}.g-sel>svg{top:16px}
- .app[data-p=read] .g-clue{top:auto;bottom:0;left:0;width:100%;transform:none;gap:22px;padding:26px 20px 20px;border-radius:32px 32px 0 0;animation-name:g-up}@keyframes g-up{from{opacity:0;transform:translateY(40px)}}
- .app[data-p=read] .g-n{margin:0 0 6px}.app[data-p=read] .g-clue h2{font-size:30px}.app[data-p=read] .g-btn{display:flex}.g-ok{margin:0}
+ .app[data-g=food] .dock{bottom:calc(50% - 14px);height:64px;background:rgba(var(--glass),.92);box-shadow:inset 0 0 0 1.5px rgba(var(--white),.55),0 18px 50px -12px rgba(var(--black),.8)}
+ .g-try{top:calc(50% + 34px);bottom:20px}.g-info{display:contents}.g-try>div:first-child,.g-try .g-dev{display:none}.g-try .g-about{order:-1;font-size:15px}.g-ex{margin-top:auto}.g-ex{display:block;width:100%}.g-try .g-ex{height:54px;background:var(--ink);font-size:17px}.g-try .g-fine{margin-top:14px}
+ /* The clue: a slim bar within reach of the thumb */
+ .g-clue{bottom:12px;left:12px;width:calc(100% - 24px);transform:none;padding:12px;gap:12px;border-radius:28px}.g-clue .g-pulse{display:none}.g-clue h2{font-size:17px}.g-p{font-size:14px;line-height:1.35}
+ .app .g-txt{flex:1;min-height:48px}.app .g-go{height:48px;padding:0 22px;font-size:16px}
+ .app .g-back{width:48px;height:48px;padding:0}.app .g-back span{display:none}.app .g-back svg{width:15px;height:15px;margin-left:-2px}
+ .app:is([data-g=est],[data-g=week],[data-g=recap],[data-g=setup],[data-g=sleep]) .g-clue:has(.g-btn) .g-back.out{display:none}.app:is([data-g=est],[data-g=week],[data-g=recap],[data-g=setup],[data-g=sleep]) .g-back.in{display:flex}
+ .app:is([data-g=est],[data-g=week],[data-g=recap],[data-g=setup],[data-g=sleep]) .g-clue:has(.g-btn){flex-direction:column;align-items:stretch;padding:16px}.app:is([data-g=est],[data-g=week],[data-g=recap],[data-g=setup],[data-g=sleep]) .g-clue:has(.g-btn) .g-txt{min-height:0;padding:0 4px}.app:is([data-g=est],[data-g=week],[data-g=recap],[data-g=setup]) .g-go{flex:1}.g-btn:has(.g-sel){display:grid;grid-template-columns:auto 1fr auto}.g-sel{width:auto}.g-sel select{height:48px}.g-sel>svg{top:16px}
  /* The page behind it */
  .app[data-g]:not([data-g=done]) .view,.app[data-g]:not([data-g=done]):not([data-g=food]) .view{padding-top:86px;padding-bottom:calc(var(--g-bar) + 32px)}.app[data-g]:not([data-g=done]) .fade,.app[data-g]:not([data-g=done]):not([data-g=food]) .fade{height:102px}
  .app[data-g]:not([data-g=done])::after{height:calc(var(--g-bar) + 56px)}
  .app:is([data-g=est],[data-g=train],[data-g=weight]) .wrap{min-height:100%;display:grid;align-content:center}
  .app:is([data-g=est],[data-g=saved]) .today .col,.app[data-g=train] .today :is(.food,.wgt),.app[data-g=weight] .today :is(.food,.tr){display:none}
- .app:is([data-g=est],[data-g=saved],[data-g=train],[data-g=weight]) .today .pane{box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
- .app[data-g=saved] .food :is(.flist,.flist~p){display:none}.app:is([data-g=saved][data-p=do],[data-bad]:not([data-g=food]):not([data-g=done])) .dock{bottom:calc(var(--g-bar) + 24px)}
+ .app:is([data-g=est],[data-g=saved],[data-g=train],[data-g=weight]) .today .pane{box-shadow:inset 0 0 0 1px rgba(var(--white),.2)}
+ .app[data-g=saved] .food :is(.flist,.flist~p){display:none}.app:is([data-g=saved],[data-bad]:not([data-g=food]):not([data-g=done])) .dock{bottom:calc(var(--g-bar) + 24px)}
  .app[data-g=train] .tr .seg{height:56px}.app[data-g=train] .tr .seg button{font-size:15px}
- .app[data-g=weight] .wgt>.g-note{order:3}.app[data-g=weight] .g-row{margin-top:16px;padding-top:14px;border-top:.5px solid var(--line);justify-content:space-between}.app[data-g=weight] .wt button{background:#f5f5f7;color:#141517}
+ .app[data-g=weight] .wgt>.g-note{order:3}.app[data-g=weight] .g-row{margin-top:16px;padding-top:14px;border-top:.5px solid var(--line);justify-content:space-between}.app[data-g=weight] .wt button{background:var(--ink);color:var(--on)}
  .app[data-g]:not([data-g=done]):has(.sheet.on) .sheet{top:82px;bottom:0;height:auto;max-height:none;margin:0;border-radius:28px 28px 0 0}.app[data-g]:not([data-g=done]) .sbody{padding-bottom:calc(var(--g-bar) + 32px)}.app[data-g]:not([data-g=done]):not([data-away]) .shd .back{visibility:hidden}.app[data-g=sleep] .sbody .seg button{white-space:nowrap;font-size:14px;padding-inline:4px}
  .g-foot{margin-inline:6px}}
 @media (max-width:560px) and (max-height:600px){.g-hero h2{font-size:31px}}
 @media (max-width:560px){.app:not([data-g=done]) .botnav{visibility:hidden}.app[data-g=done] .botnav{animation:g-nav .4s .4s both}@keyframes g-nav{from{opacity:0}}}
-@media(prefers-reduced-transparency:reduce){.app[data-g=food] .today .pane{filter:none;opacity:.14}.g-veil{background:rgba(9,10,11,.94)}.g-clue{background:#44474f;-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(prefers-reduced-transparency:reduce){.app[data-g=food] .today .pane{filter:none;opacity:.14}.g-clue{background:#3a4a50;-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media(prefers-contrast:more){.g-steps,.g-fine,.g-try :is(p,span),.g-foot{color:var(--ink)}}
 .g-try p{text-wrap:balance}
 /* The walkthrough shows saved meals in its own step, so the question waits until it is over. */
@@ -110,11 +102,13 @@
 
 @container (max-width:860px){.g-card{flex-wrap:wrap;gap:14px;padding:18px}.g-card .g-pulse{width:30px;height:20px}.g-two{width:100%}.g-two button{flex:1 1 auto;padding:0 10px;white-space:nowrap}}@container (max-width:560px){.g-card{margin-bottom:12px}.g-card p{font-size:14px}.g-two{gap:8px}.g-two button{font-size:14px}}@container (max-width:340px){.g-two button{padding:0 6px;font-size:13px}}
 /* Getting a real copy: the last card of the tour, and the three steps */
-.g-own{width:min(520px,calc(100% - 32px));max-height:calc(100% - 32px);padding:0;border:0;border-radius:32px;overflow-y:auto;color:#f5f5f7;background:linear-gradient(#4a4d56,#34363d);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 24px 60px -16px rgba(0,0,0,.85)}.g-own[open]{animation:g-in .4s var(--g-ease)}.g-own::backdrop{background:rgba(9,10,11,.74);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-.g-own>div{position:relative;padding:32px}.g-own .g-pulse{width:30px;height:20px;--go:#19c37d}.g-own h2{font-size:30px;line-height:1.14;font-weight:600;letter-spacing:-.022em;padding-right:44px}.g-own .g-pulse+h2{margin-top:14px;padding:0}.g-own .g-p{margin-top:8px;font-size:17px}
-.g-main{display:inline-flex;align-items:center;justify-content:center;flex:none;height:44px;padding:0 20px;border-radius:999px;background:#f5f5f7;color:#141517;font-weight:600;text-decoration:none}.g-main:hover{background:#fff}.g-alt{flex:none;height:44px;padding:0 18px;border-radius:999px;color:#f5f5f7;font-weight:500;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}.g-alt:hover{background:rgba(255,255,255,.2)}.g-act{display:grid;gap:12px;margin-top:24px}.g-act button{height:50px;font-size:17px}div>.g-main[data-g=send]{width:100%;height:50px;margin-top:20px}
-.g-x{position:absolute;top:24px;right:24px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1)}.g-x:hover{background:rgba(255,255,255,.2)}.g-x svg{width:16px}
-.g-how{list-style:none;margin:20px 0 0;padding:0;counter-reset:n}.g-how li{counter-increment:n;display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid rgba(255,255,255,.14)}.g-how li::before{content:counter(n);flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.14);font-size:14px;font-weight:600}.g-how div{flex:1;min-width:0}.g-how b{display:block;font-weight:600}.g-how span{display:block;color:#d3d5da;font-size:14px;line-height:1.35}
-.g-own details{padding:12px 0;border-block:1px solid rgba(255,255,255,.14)}.g-own summary{cursor:pointer;color:#d3d5da}.g-own pre{margin:12px 0 0;padding:14px;border-radius:14px;background:rgba(0,0,0,.28);white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.5;user-select:text}.g-own .g-fine{margin-top:16px;color:#d3d5da}.g-own a:not(.g-main){color:#fff}.g-own :is(button,a,summary):focus-visible{outline:2px solid #9cc2ff;outline-offset:2px}
+.g-own{width:min(520px,calc(100% - 32px));max-height:calc(100% - 32px);padding:0;border:0;border-radius:32px;overflow-y:auto;color:var(--ink);background:linear-gradient(#40525a,#2c3a3f);box-shadow:inset 0 0 0 1px rgba(var(--white),.2),0 24px 60px -16px rgba(var(--black),.85)}.g-own[open]{animation:g-in .4s var(--g-ease)}.g-own::backdrop{background:rgba(var(--deep),.74);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.g-own>div{position:relative;padding:32px}.g-own .g-pulse{width:30px;height:20px}.g-own h2{font-size:30px;line-height:1.14;font-weight:600;letter-spacing:-.022em;padding-right:44px}.g-own .g-pulse+h2{margin-top:14px;padding:0}.g-own .g-p{margin-top:8px;font-size:17px}
+.g-main{display:inline-flex;align-items:center;justify-content:center;flex:none;height:44px;padding:0 20px;border-radius:999px;background:var(--ink);color:var(--on);font-weight:600;text-decoration:none}.g-main:hover{background:rgb(var(--white))}.g-alt{flex:none;height:44px;padding:0 18px;border-radius:999px;color:var(--ink);font-weight:500;background:rgba(var(--white),.1);box-shadow:inset 0 0 0 1px rgba(var(--white),.16)}.g-alt:hover{background:rgba(var(--white),.2)}.g-act{display:grid;gap:12px;margin-top:24px}.g-act button{height:50px;font-size:17px}div>.g-main[data-g=send]{width:100%;height:50px;margin-top:20px}
+.g-x{position:absolute;top:24px;right:24px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(var(--white),.1)}.g-x:hover{background:rgba(var(--white),.2)}.g-x svg{width:16px}
+.g-how{list-style:none;margin:20px 0 0;padding:0;counter-reset:n}.g-how li{counter-increment:n;display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid rgba(var(--white),.14)}.g-how li::before{content:counter(n);flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:rgba(var(--white),.14);font-size:14px;font-weight:600}.g-how div{flex:1;min-width:0}.g-how b{display:block;font-weight:600}.g-how span{display:block;color:#d3d9db;font-size:14px;line-height:1.35}
+.g-own details{padding:12px 0;border-block:1px solid rgba(var(--white),.14)}.g-own summary{cursor:pointer;color:#d3d9db}.g-own pre{margin:12px 0 0;padding:14px;border-radius:14px;background:rgba(var(--black),.28);white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.5;user-select:text}.g-own .g-fine{margin-top:16px;color:#d3d9db}.g-own a:not(.g-main){color:#fff}.g-own :is(button,a,summary):focus-visible{outline:2px solid #9cc2ff;outline-offset:2px}
 @media (max-width:480px){.g-own{border-radius:28px}.g-own>div{padding:24px 20px}.g-x{top:16px;right:16px}.g-own h2{font-size:26px}.g-own .g-p{font-size:16px}.g-how li:has(a,button){flex-wrap:wrap}.g-how li>:is(a,button){width:100%}}
 @media (prefers-reduced-motion:reduce){.g-own[open]{animation:none}}
+/* The demo is always the newest version, so it has nothing to update */
+.app[data-g] .srow:has(.upl){display:none}

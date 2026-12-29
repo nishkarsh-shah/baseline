@@ -10,6 +10,10 @@ Every entry is an estimate, and the app says so by showing a likely range. Askin
 
 "Missed" has to be chosen, for a day that was meant for training. A day nobody logged stays open and can be answered later.
 
+<img src="images/training.png" width="440" alt="The Training calendar for December: 8 sessions, 2 missed, 1 not answered. Days 2 and 18 are red for missed, and day 16 is an empty dashed circle for not answered.">
+
+The 2nd and the 18th were missed, so they are red. The 16th was never answered, so it stays an empty circle.
+
 Today asks about one such day at most, and only from the past week. Older ones become a single link to the Training page. Two rows of the same buttons looked like a mistake, and made it easy to answer for the wrong day.
 
 ## Eating too little never counts as a good day
@@ -32,11 +36,15 @@ Recovery, readiness and energy are different scores with different levels, so no
 
 ## No pep talk
 
-Claude is told to write recaps in plain sentences, use only the numbers in the log, and say when there is too little data.
+The app works out the recaps from the log, so their numbers can't be made up. They say when there is too little data.
 
-## Claude picks the insight, the app does the math
+## The app works out the insights
 
-A fixed list of insights would soon repeat itself, and a language model left to write numbers gets some wrong. So Claude decides what stands out, and the app calculates each number and drops a finding that doesn't hold.
+A language model left to write numbers gets some wrong, and picks a different insight each time. So the app compares the days itself, in a fixed order of topics, and shows less when the log has nothing clear to say. Claude estimates foods and suggests a few.
+
+## Food goes by weeks, sleep by the last seven nights
+
+Food weeks run Monday to Sunday, so the Week page, the recap and the calorie goal all talk about the same days. Sleep uses the last seven nights instead, because on a Monday "this week" would be a single night.
 
 ## Only habits are offered for saving
 
