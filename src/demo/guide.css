@@ -6,7 +6,7 @@
 .g-top{position:absolute;z-index:8;top:20px;left:50%;width:min(1180px,calc(100% - 64px));height:48px;transform:translateX(-50%);display:flex;align-items:center;justify-content:flex-end;pointer-events:none;transition:opacity .3s,visibility 0s .3s}
 .g-steps{position:absolute;left:50%;transform:translateX(-50%);width:min(640px,calc(100% - 340px));display:grid;grid-template-columns:repeat(5,1fr);gap:8px;list-style:none;margin:0;padding:0;font-size:13px;color:var(--ink3)}
 .g-steps i{display:block;height:4px;border-radius:2px;background:rgba(var(--white),.16);overflow:hidden}.g-steps i::after{content:"";display:block;height:100%;border-radius:2px;background:var(--ink);transform:scaleX(0);transform-origin:left;transition:transform .45s var(--g-ease)}
-.g-steps .on i::after{transform:none}.g-steps .now i::after{transform:scaleX(.5)}
+.g-steps .on i::after{transform:none}.g-steps .now i::after{transform:scaleX(var(--g-p,.5))}
 .g-steps span{display:flex;align-items:center;justify-content:center;gap:4px;margin-top:7px;white-space:nowrap}.g-steps svg{width:10px;height:10px;display:none}.g-steps .on svg{display:block}.g-steps .on{color:var(--ink2)}.g-steps .now{color:#fff;font-weight:600}
 .g-steps button{display:block;width:100%;padding:12px 0;margin:-12px 0;color:inherit;font:inherit;pointer-events:auto}.g-steps button:disabled{pointer-events:none}.g-steps .been{color:var(--ink2)}.g-steps .been i{background:rgba(var(--white),.34)}.g-steps button:not(:disabled):hover{color:#fff}.g-steps button:not(:disabled):hover i{background:rgba(var(--white),.45)}
 .g-back{flex:none;display:flex;align-items:center;justify-content:center;gap:7px;height:44px;padding:0 18px 0 14px;border-radius:999px;color:var(--ink);font-weight:500;background:rgba(var(--white),.1);box-shadow:inset 0 0 0 1px rgba(var(--white),.16);transition:background .15s,transform .1s}.g-back:hover{background:rgba(var(--white),.2)}.g-back:active{transform:scale(.97)}.g-back svg{width:13px;height:13px}.g-back.in{display:none}
@@ -48,14 +48,15 @@
 .app:is([data-g=saved],[data-bad]:not([data-g=food]):not([data-g=done])) .dock{bottom:calc(var(--g-bar) + 36px)}
 .app[data-g]:not([data-g=done]) .today .wgt .cv{display:none}
 
+/* Before a step: the panel is in the middle, large, and everything else is dark and blurred. Only the progress and Skip stay clear. */
+.g-veil{position:absolute;inset:0;z-index:7;background:rgba(var(--deep),.62);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);opacity:0;visibility:hidden;transition:opacity .4s,visibility 0s .4s}.app[data-p=read] .g-veil{opacity:1;visibility:visible;transition:opacity .4s}
 /* The clue: a raised bar of frosted glass at the bottom, where the food bar was. */
 .g-clue{position:absolute;z-index:9;left:50%;bottom:24px;transform:translate(-50%,0);width:min(800px,calc(100% - 64px));box-sizing:border-box;padding:14px;border-radius:29px;background:linear-gradient(rgba(82,102,110,.74),rgba(54,70,76,.74));-webkit-backdrop-filter:blur(30px) saturate(1.5);backdrop-filter:blur(30px) saturate(1.5);color:var(--ink);box-shadow:inset 0 0 0 1px rgba(var(--white),.2),inset 0 1px 0 rgba(var(--white),.26),0 24px 60px -16px rgba(var(--black),.85);display:flex;align-items:center;justify-content:space-between;gap:14px 24px}
 .app:is([data-g=food],[data-g=done]) .g-clue{display:none}
 .g-txt{display:flex;flex:1;gap:14px;align-items:center;min-width:0}.g-clue .g-pulse{flex:none;width:30px;height:20px}
 .g-clue h2{font-size:19px;line-height:1.25;font-weight:600;letter-spacing:-.012em;text-wrap:balance}.g-p{margin-top:2px;color:#d3d9db;font-size:15px;line-height:1.4;text-wrap:balance}
 .g-btn{display:flex;gap:10px;flex:none;align-items:center}.g-go{height:44px;padding:0 20px;border-radius:999px;background:rgba(var(--white),.17);box-shadow:inset 0 0 0 1px rgba(var(--white),.24);color:#fff;font-weight:600;white-space:nowrap;transition:background .15s,transform .1s}.g-go:hover{background:rgba(var(--white),.26)}.g-go:active{transform:scale(.97)}
-.g-clue :is(button,select):focus-visible{outline:2px solid #9cc2ff;outline-offset:2px}
-.g-sel{position:relative;display:block;width:200px}.g-sel select{-webkit-appearance:none;text-overflow:ellipsis;appearance:none;height:44px;width:100%;padding:0 40px 0 16px;border:1px solid rgba(var(--white),.2);border-radius:14px;background:rgba(var(--shade),.5);color:var(--ink);color-scheme:dark;font:inherit;font-weight:500;cursor:pointer}.g-sel>svg{position:absolute;right:14px;top:14px;width:16px;height:16px;pointer-events:none}
+.g-clue button:focus-visible{outline:2px solid #9cc2ff;outline-offset:2px}
 .g-lk{flex:none;height:44px;padding:0 6px;color:var(--ink2);font-size:15px;text-decoration:underline;text-decoration-color:rgba(var(--white),.35);text-underline-offset:4px;white-space:nowrap}.g-lk:hover{color:#fff}
 .g-note{margin-top:4px;outline:0;animation:g-in .5s var(--g-ease)}@keyframes g-in{from{opacity:0;transform:translateY(6px)}}
 .g-fine{color:var(--ink3);font-size:13px}.g-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:10px}
@@ -80,7 +81,7 @@
  .app .g-txt{flex:1;min-height:48px}.app .g-go{height:48px;padding:0 22px;font-size:16px}
  .app .g-back{width:48px;height:48px;padding:0}.app .g-back span{display:none}.app .g-back svg{width:15px;height:15px;margin-left:-2px}
  .app:is([data-g=est],[data-g=week],[data-g=recap],[data-g=setup],[data-g=sleep]) .g-clue:has(.g-btn) .g-back.out{display:none}.app:is([data-g=est],[data-g=week],[data-g=recap],[data-g=setup],[data-g=sleep]) .g-back.in{display:flex}
- .app:is([data-g=est],[data-g=week],[data-g=recap],[data-g=setup],[data-g=sleep]) .g-clue:has(.g-btn){flex-direction:column;align-items:stretch;padding:16px}.app:is([data-g=est],[data-g=week],[data-g=recap],[data-g=setup],[data-g=sleep]) .g-clue:has(.g-btn) .g-txt{min-height:0;padding:0 4px}.app:is([data-g=est],[data-g=week],[data-g=recap],[data-g=setup]) .g-go{flex:1}.g-btn:has(.g-sel){display:grid;grid-template-columns:auto 1fr auto}.g-sel{width:auto}.g-sel select{height:48px}.g-sel>svg{top:16px}
+ .app:is([data-g=est],[data-g=week],[data-g=recap],[data-g=setup],[data-g=sleep]) .g-clue:has(.g-btn){flex-direction:column;align-items:stretch;padding:16px}.app:is([data-g=est],[data-g=week],[data-g=recap],[data-g=setup],[data-g=sleep]) .g-clue:has(.g-btn) .g-txt{min-height:0;padding:0 4px}.app:is([data-g=est],[data-g=week],[data-g=recap],[data-g=setup],[data-g=sleep]) .g-go{flex:1}
  /* The page behind it */
  .app[data-g]:not([data-g=done]) .view,.app[data-g]:not([data-g=done]):not([data-g=food]) .view{padding-top:86px;padding-bottom:calc(var(--g-bar) + 32px)}.app[data-g]:not([data-g=done]) .fade,.app[data-g]:not([data-g=done]):not([data-g=food]) .fade{height:102px}
  .app[data-g]:not([data-g=done])::after{height:calc(var(--g-bar) + 56px)}
@@ -94,7 +95,19 @@
  .g-foot{margin-inline:6px}}
 @media (max-width:560px) and (max-height:600px){.g-hero h2{font-size:31px}}
 @media (max-width:560px){.app:not([data-g=done]) .botnav{visibility:hidden}.app[data-g=done] .botnav{animation:g-nav .4s .4s both}@keyframes g-nav{from{opacity:0}}}
-@media(prefers-reduced-transparency:reduce){.app[data-g=food] .today .pane{filter:none;opacity:.14}.g-clue{background:#3a4a50;-webkit-backdrop-filter:none;backdrop-filter:none}}
+.app.app[data-p=read] .g-clue.g-clue.g-clue{left:50%;top:50%;bottom:auto;transform:translate(-50%,-50%);width:min(480px,calc(100% - 32px));flex-direction:column;align-items:stretch;gap:26px;padding:32px;border-radius:32px;animation:g-pop .5s var(--g-ease)}@keyframes g-pop{from{opacity:0;transform:translate(-50%,-46%) scale(.97)}}
+.app.app[data-p=read] .g-txt.g-txt{display:block;flex:none;min-height:0;padding:0}.app[data-p=read] .g-clue .g-pulse{display:block;width:36px;height:24px;margin-bottom:14px}.app[data-p=read] .g-clue h2{font-size:30px;line-height:1.14;letter-spacing:-.022em}.app[data-p=read] .g-p{margin-top:8px;font-size:17px}
+.app.app[data-p=read] .g-btn .g-go{flex:1;height:52px;background:var(--ink);box-shadow:none;color:var(--on);font-size:17px}.app.app[data-p=read] .g-btn .g-go:hover{background:rgb(var(--white))}
+/* Every device at once */
+.g-pick{flex:1;min-width:0}.g-pick h3{margin:0 0 8px;color:var(--ink2);font-size:14px;font-weight:500}.g-pick div+h3{margin-top:18px}.g-pick div{display:grid;grid-template-columns:1fr 1fr;gap:8px}.g-pick button{min-height:46px;padding:6px 12px;border-radius:16px;background:rgba(var(--white),.11);box-shadow:inset 0 0 0 1px rgba(var(--white),.18);color:var(--ink);font-size:15px;font-weight:500;line-height:1.2;text-wrap:balance;transition:background .15s,transform .1s}.g-pick button:hover{background:rgba(var(--white),.22)}.g-pick button:active{transform:scale(.98)}.g-pick button:only-child,.g-pick button:last-child:nth-child(odd){grid-column:1/-1}.g-pick button[aria-current]{box-shadow:inset 0 0 0 2px var(--ink)}
+.app.app[data-p=read] .g-clue.g-clue.g-clue:has(.g-pick){width:min(560px,calc(100% - 32px));gap:20px;max-height:calc(100% - 130px);overflow-y:auto}
+@media (min-width:561px){.g-pick div{grid-template-columns:repeat(3,1fr)}}
+/* The button is ready for Enter. Its ring shows only for someone who uses Tab. */
+.app[data-p=read]:not([data-tab]) .g-clue button:focus-visible{outline:none}
+@media (max-width:560px){.app.app[data-p=read] .g-clue.g-clue.g-clue:has(.g-pick){gap:16px;max-height:calc(100% - 124px)}.app[data-p=read] .g-clue:has(.g-pick) .g-pulse{display:none}.g-pick button{font-size:14px;padding-inline:8px}.app.app[data-p=read] .g-clue.g-clue.g-clue{padding:26px 22px 22px;border-radius:30px}.app[data-p=read] .g-clue h2{font-size:27px}}
+@media (max-width:560px) and (max-height:680px){.app.app[data-p=read] .g-clue.g-clue.g-clue:has(.g-pick){gap:12px;padding:18px 18px 16px}.app[data-p=read] .g-clue:has(.g-pick) h2{font-size:21px}.g-pick div+h3{margin-top:12px}.g-pick button{min-height:44px}.app[data-p=read] .g-clue:has(.g-pick) .g-p{font-size:15px;margin-top:4px}}
+@media(prefers-reduced-motion:reduce){.app.app[data-p=read] .g-clue.g-clue.g-clue{animation:none}.g-veil{transition:none}}
+@media(prefers-reduced-transparency:reduce){.g-veil{background:rgba(var(--deep),.94);-webkit-backdrop-filter:none;backdrop-filter:none}.app[data-g=food] .today .pane{filter:none;opacity:.14}.g-clue{background:#3a4a50;-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media(prefers-contrast:more){.g-steps,.g-fine,.g-try :is(p,span),.g-foot{color:var(--ink)}}
 .g-try p{text-wrap:balance}
 /* The walkthrough shows saved meals in its own step, so the question waits until it is over. */
@@ -110,5 +123,3 @@
 .g-own details{padding:12px 0;border-block:1px solid rgba(var(--white),.14)}.g-own summary{cursor:pointer;color:#d3d9db}.g-own pre{margin:12px 0 0;padding:14px;border-radius:14px;background:rgba(var(--black),.28);white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.5;user-select:text}.g-own .g-fine{margin-top:16px;color:#d3d9db}.g-own a:not(.g-main){color:#fff}.g-own :is(button,a,summary):focus-visible{outline:2px solid #9cc2ff;outline-offset:2px}
 @media (max-width:480px){.g-own{border-radius:28px}.g-own>div{padding:24px 20px}.g-x{top:16px;right:16px}.g-own h2{font-size:26px}.g-own .g-p{font-size:16px}.g-how li:has(a,button){flex-wrap:wrap}.g-how li>:is(a,button){width:100%}}
 @media (prefers-reduced-motion:reduce){.g-own[open]{animation:none}}
-/* The demo is always the newest version, so it has nothing to update */
-.app[data-g] .srow:has(.upl){display:none}

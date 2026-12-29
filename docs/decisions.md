@@ -36,7 +36,7 @@ Recovery, readiness and energy are different scores with different levels, so no
 
 ## No pep talk
 
-The app works out the recaps from the log, so their numbers can't be made up. They say when there is too little data.
+The app works out the recaps from the log, so their numbers can't be made up. They say when there is too little data. A finding has to point to something you can change. "Days with a big meal had more calories" was dropped, because it is always true.
 
 ## The app works out the insights
 

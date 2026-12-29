@@ -26,5 +26,5 @@ async function sync(desk,ask){
   try{if(r.truncated)throw 0;j=JSON.parse(r.stdout)}catch{throw {m:'The sync didn’t work. Press Sync now to try again.'}}
   if(j?.error)throw {m:String(j.error).slice(0,200)};if(!j?.days||typeof j.days!=='object')throw {m:'The sync didn’t work. Press Sync now to try again.'};
   const n=saveNights(j.days);say(n?`${n} ${n===1?'day':'days'} updated.`:'Nothing new.')}
- catch(e){const t=String(e?.message||'');say(e?.m||(t.startsWith('EPERM')?'This app isn’t allowed to run the sync. Press Sync now, then Allow.':t.startsWith('ECANCELED')?'The sync was cancelled.':t.startsWith('ENOTSUP')?'Claude couldn’t ask for your permission. Quit BaseLine, open it again, then press Sync now.':'The sync failed: '+(t.slice(0,120)||'unknown error')),1)}}
+ catch(e){const t=String(e?.message||'');say(e?.m||(t.startsWith('EPERM')?'This app isn’t allowed to run the sync. Press Sync now, then Allow.':t.startsWith('ECANCELED')?'The sync was cancelled.':t.startsWith('ENOTSUP')?'Claude couldn’t ask for your permission. Quit both BaseLine and Claude. Open Claude first, then BaseLine, and press Sync now.':'The sync failed: '+(t.slice(0,120)||'unknown error')),1)}}
 return {name:'WHOOP',state,sync}}

@@ -1,0 +1,12 @@
+// A new copy has no goals, and nothing is judged until one is set.  Run: node --test src/tests/*.test.js
+const test=require('node:test'),A=require('node:assert/strict'),fs=require('fs'),path=require('path');
+const app=path.join(__dirname,'../app');global.PROFILE=new Function(fs.readFileSync(path.join(app,'profile.js'),'utf8')+';return PROFILE')();
+global.Device=new Function(fs.readFileSync(path.join(app,'devices.js'),'utf8')+';return Device')();global.DL=require('../app/logic.js');const D=global.DL,Recap=require('../app/recap.js');
+const make=(cfg,to='2027-02-03')=>{const r={foods:new Map,days:new Map,weights:new Map,nights:new Map,reviews:new Map,config:new Map([['main',cfg]])};
+ for(const d of D.range('2027-01-04',to)){r.foods.set(d,{d,t:'soup',k:2000+D.dow(d)*60,p:60+D.dow(d)*5});r.days.set(d,{t:D.dow(d)%3?'R':'T'});if(D.dow(d)%2)r.weights.set(d,{d,kg:64+D.diff(d,'2027-01-04')*.03})}return D.build(r,to)};
+test('without goals nothing is reached or missed',()=>{const M=make({});A.equal(M.plan,null);A.equal(M.lose,false);A.equal(M.protein(M.today),0);A.equal(D.trainGoal(M.today,M.cfg),0);A(M.targets.every(t=>t.k==null));A.equal(D.stats(M,'2027-01-04','2027-01-31').pOK,0);
+ const say=[...D.weekText(M,'2027-01-25'),D.weekLead(M,'2027-02-01'),D.weekLead(M,'2027-01-25'),D.trainLead(M),D.foodLead(M),D.monthLead(M,'2027-01',null),JSON.stringify(Recap.weekly(M,'2027-01-25')),JSON.stringify(Recap.monthly(M,'2027-01'))].join('\n');
+ A.doesNotMatch(say,/undefined|NaN|Infinity|of 0|below 0|\b0 g|calorie goal|goal of|on plan|short/);A.equal(Recap.monthly(M,'2027-01').thing.t,'Set your goals in Settings')});
+test('goals count from the week they are set',()=>{const m='2027-02-01',M=make({plans:[{m,a:'lose'}],protein:[{m,g:90}],gym:[{m,n:2}]});A.equal(M.plan,'lose');A.equal(M.target('2027-01-28'),null);A(M.target(m)>0);A.equal(M.protein('2027-01-31'),0);A.equal(M.protein(m),90);A.equal(D.trainGoal('2027-01-31',M.cfg),0);A.equal(D.trainGoal(m,M.cfg),2);A.match(D.trainLead(M),/this week/);A.doesNotMatch(D.trainLead(M),/last/i)});
+test('a cleared goal is no goal',()=>{const M=make({protein:[{m:'2027-01-11',g:90},{m:'2027-02-01',g:0}],gym:[{m:'2027-01-11',n:3},{m:'2027-02-01',n:0}]});A.equal(M.protein('2027-01-20'),90);A.equal(M.protein(M.today),0);A.equal(D.trainGoal(M.today,M.cfg),0)});
+test('a goal saved while Gain was the starting value still works',()=>{A.equal(make({goal:{kg:70,by:'2027-08-30'}}).plan,'gain');A.equal(make({targets:[{m:'2027-01-11',k:2300}]}).target('2027-01-12'),2300)});

@@ -1,12 +1,12 @@
 /* The guided first visit. It sits on top of the app and never changes the app's own code:
    the step is kept on #app, which the app doesn't redraw, and the cards are lit or dimmed from guide.css. */
 const Guide=(()=>{
-const KEY='baseline-guide',P=new URLSearchParams(location.search),ORDER=['food','est','saved','train','weight','week','month','recap','setup','sleep','done'];
+const KEY='baseline-guide',P=new URLSearchParams(location.search),ORDER=['food','est','saved','train','weight','week','recap','setup','sleep','done'];
 const get=()=>{try{return localStorage.getItem(KEY)}catch{return null}};
 const wipe=()=>{try{Object.keys(localStorage).filter(k=>k.startsWith('baseline')).forEach(k=>localStorage.removeItem(k))}catch{}};
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 const seen=get(),now0=new Date(P.get('now')||Date.now()),stamp=now0.toDateString();
-let stage=seen?'done':'food',told='',slept=false,history={},today,A,V,seenDay=seen===stamp,moving=0,typing=0,asked=false,far=0,was='';
+let stage=seen?'done':'food',phase='do',opened=new Set,told='',slept=false,history={},today,A,V,seenDay=seen===stamp,moving=0,typing=0,asked=false,far=0,was='';
 const kept=(()=>{try{return localStorage.getItem('baseline-kind')}catch{return null}})();
 /* A visit that was left halfway, or finished on another day, starts from clean data. */
 if(!seenDay){wipe();if(!seen)try{window.history.replaceState(null,'',location.pathname+(P.get('now')?'?now='+P.get('now'):''))}catch{}}
@@ -14,7 +14,7 @@ if(!seenDay){wipe();if(!seen)try{window.history.replaceState(null,'',location.pa
 const $=i=>document.getElementById(i);
 const el=(tag,cls,html)=>{const e=document.createElement(tag);e.className=cls;e.innerHTML=html;return e};
 
-/* ---------- Data: hold the invented days back until the month is shown ---------- */
+/* ---------- Data: hold the invented days back until the week is shown ---------- */
 function seed(){
  today=DL.todayAt(Date.now());const S=MOCK.data();
  if(seen){const k=kindOf();if(KIND[k])PROFILE.sleepFrom=KIND[k].from||KIND[k].n;if(!seenDay){tidy(S);nights(KIND[kept]?kept:'whoop');MOCK.set('config/main',S['config/main']);try{localStorage.setItem(KEY,stamp)}catch{}}return}
@@ -66,9 +66,10 @@ function meal(){const K='bl-example';let last;try{last=localStorage.getItem(K)}c
 const PULSE='<svg class="g-pulse" viewBox="0 0 24 16" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 10.5c2-1.4 4-1.2 6 .3 1.500 1 2.600.7 3.400-1.800L12.300 3c.4-1.200 1.200-1.200 1.600 0l2 7.500c.5 1.700 1.500 2 3 1.300 1.300-.6 2.600-.8 4.100-.8" stroke="currentColor"/><path d="M11.300 6.200 12.300 3c.4-1.200 1.200-1.200 1.600 0l.9 3.200" stroke="var(--go)"/></svg>';
 const TRAIN={T:'Logged. It counts toward your week.',M:'Logged as missed.',R:'Logged as planned rest.'};
 /* Only the weight card gets something extra: a number to use, and the other unit. */
-function words(){const lb=DL.unit()==='lb';return stage==='weight'?{wgt:`<div class="g-row"><button type="button" class="pill q" data-g="usual">Use ${DL.wtu(usual())}</button><button type="button" class="link" data-act="wunit" data-u="${lb?'kg':'lb'}">Switch to ${lb?'kilograms':'pounds'}</button></div>`}:{}}
+function words(){const lb=DL.unit()==='lb';return stage==='weight'&&phase==='do'?{wgt:`<div class="g-row"><button type="button" class="pill q" data-g="usual">Use ${DL.wtu(usual())}</button><button type="button" class="link" data-act="wunit" data-u="${lb?'kg':'lb'}">Switch to ${lb?'kilograms':'pounds'}</button></div>`}:{}}
 let kind='whoop';
-const picker=()=>{const o=k=>`<option value="${k}"${k===kind?' selected':''}>${KIND[k].n}</option>`;return `<label class="g-sel"><span class="sr">Device</span><select id="g-kind">${`<optgroup label="Ready to connect">${o('whoop')}</optgroup><optgroup label="Claude builds it with you">${Object.keys(KIND).filter(k=>k!=='whoop').map(o).join('')}</optgroup>`}</select><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.500 8 10.500 12 6.500"/></svg></label>`};
+/* Every device at once, as buttons in the middle card. Pressing one opens the step with it. */
+const picker=()=>{const o=k=>`<button type="button" data-g="pick" data-k="${k}"${opened.has('sleep')&&k===kind?' aria-current="true"':''}>${KIND[k].n}</button>`;return `<div class="g-pick"><h3>Ready to connect</h3><div>${o('whoop')}</div><h3>Claude builds it with you</h3><div>${Object.keys(KIND).filter(k=>k!=='whoop').map(o).join('')}</div></div>`};
 /* On a Monday or Tuesday the current week is nearly empty, so show the last one. */
 const early=()=>DL.diff(today,DL.monday(today))<2;
 /* The recap to show: the newest full week with something to try. The monthly one needs a finished month with enough in it. */
@@ -81,31 +82,44 @@ const CLUE={
  saved:()=>{const l=App.M.get(today).items.filter(x=>x.pre);return !l.length?['Eat something often? Save it once','Then it takes one tap. Try Boiled egg.','Next','',1]:l.some(x=>DL.portions(x)>1)?['Counted, nothing to type','Foods that come in pieces can be counted. Others are one tap.','Next']:l.some(x=>/egg/i.test(DL.title(x)))?['Added in one tap','Had more than one? Press +.','Next']:['Added in one tap','Foods that come in pieces, such as eggs, can be counted.','Next']},
  train:()=>App.M.get(today).t?(told?[told,'']:['You already answered','Choose again to change it.','Next']):['Did you train today?','One answer a day keeps your week complete.'],
  weight:()=>App.M.get(today).w!=null?(told?[told,'']:[DL.wtu(App.M.get(today).w)+' is saved','Add another number, or go on.','Next']):['What do you weigh today?','A few mornings a week is enough. Type it in, or use the sample.'],
- week:()=>[early()?'Last week, side by side':'This week so far','One day says little. A week shows the pattern.','Show the month'],
- month:()=>['The month works the same way','It shows if the weeks are adding up.','Next'],
+ week:()=>at()==='month'?['The month works the same way','It shows if the weeks are adding up.','Next','<button type="button" class="g-lk" data-g="toweek">Back to the week</button>']:[early()?'Last week, side by side':'This week so far','One day says little. A week shows the pattern.','Next','<button type="button" class="g-lk" data-g="tomonth">See the month</button>'],
  recap:()=>onMonth()?['The monthly recap looks further','It checks if your plan is working, and picks one thing for next month.','Next',other()]:['A week, summed up','What stood out in your log, and what to try next.','Next',other()],
- setup:()=>['Set it up your way','Goals, saved meals and devices are all here.','Connect a device'],
- sleep:()=>['Your device’s own scores',KIND[kind].say||LATER,'Finish',picker()]};
-const STEPS=['Food','Check in','Week and month','Recap','Settings'],AT={food:0,est:0,saved:0,train:1,weight:1,week:2,month:2,recap:3,setup:4,sleep:4,done:5},FIRST=['est','train','week','recap','setup'];
-const steps=()=>$('g-steps').querySelectorAll('li').forEach((l,i)=>{const n=AT[stage];l.className=i<n?'on':i===n?'now':i<=far?'been':'';l.firstChild.disabled=i>far;i===n?l.setAttribute('aria-current','step'):l.removeAttribute('aria-current')});
+ setup:()=>['Set it up your way','Goals, food and devices are all here.','Next'],
+ sleep:()=>[{other:'Scores from your own device',typed:'Sleep without a device'}[kind]||'Scores from your '+KIND[kind].n,KIND[kind].say||LATER,'Finish','<button type="button" class="g-lk" data-g="devices">Other devices</button>']};
+/* Each new part of the tour starts in the middle, with everything else blurred: [title, text, button, extra]. The button opens it.
+   The daily check-in is one part, so it runs through without stopping. */
+const READ={
+ week:['One day says little','A week shows the pattern in your food, training and weight.','Show the week'],
+ recap:['A week, summed up','What stood out in your log, and what to try next.','Show the recap'],
+ setup:['Set it up your way','Goals, food and devices are all in Settings.','Open Settings'],
+ sleep:['Have a watch, band or ring?','Choose one to see its scores in BaseLine.','',picker]};
+const STEPS=['Check in','Week','Recap','Settings','Devices'],AT={food:0,est:0,saved:0,train:0,weight:0,week:1,recap:2,setup:3,sleep:4,done:5},FIRST=['est','week','recap','setup','sleep'];
+/* How full the current part of the bar at the top is */
+const FULL={food:0,est:.2,saved:.4,train:.6,weight:.8};
+const steps=()=>{$('g-steps').style.setProperty('--g-p',FULL[stage]??.5);$('g-steps').querySelectorAll('li').forEach((l,i)=>{const n=AT[stage];l.className=i<n?'on':i===n?'now':i<=far?'been':'';l.firstChild.disabled=i>far;i===n?l.setAttribute('aria-current','step'):l.removeAttribute('aria-current')})};
 /* ---------- Steps ---------- */
-/* The clue is one panel at the bottom, where the food bar was, so Next stays in one place. */
+/* The clue is one panel. It opens in the middle with everything else blurred, then moves to the bottom and stays there. */
 /* Back sits opposite Next, in the same panel. On a phone an open step has it as a round arrow. */
 const BACK=c=>`<button type="button" class="g-back ${c}" data-g="back" aria-label="Back"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 2 3.500 6l4 4"/></svg><span>Back</span></button>`;
 let shown='';
 function clue(){
- const C=CLUE[stage];if(!C)return;const [t,p,b,x='',alt]=C(),n=AT[stage]+1,key=[stage,t,p,b,kind,!!x].join('|');if(key===shown)return;shown=key;const e=$('g-clue');
- e.innerHTML=`${stage!=='est'||b||A.hasAttribute('data-bad')?BACK('out'):''}<div class="g-txt">${PULSE}<div><h2>${t}</h2>${p?`<p class="g-p">${p}</p>`:''}</div></div>${x||b?`<div class="g-btn">${BACK('in')}${x}${b?`<button type="button" class="g-go${alt?' alt':''}" data-g="go">${b}</button>`:''}</div>`:''}`;
+ const read=phase==='read',C=read?()=>READ[stage]:CLUE[stage];if(!C)return;const [t,p,b,y='',alt]=C(),x=typeof y==='function'?y():y,n=AT[stage]+1,key=[stage,phase,t,p,b,kind,!!x].join('|');if(key===shown)return;shown=key;const e=$('g-clue');
+ e.innerHTML=`${!read&&(stage!=='est'||b||A.hasAttribute('data-bad'))?BACK('out'):''}<div class="g-txt">${PULSE}<div><h2>${t}</h2>${p?`<p class="g-p">${p}</p>`:''}</div></div>${x||b?`<div class="g-btn">${read?'':BACK('in')}${x}${b?`<button type="button" class="g-go${alt?' alt':''}" data-g="go">${b}</button>`:''}</div>`:''}`;
  $('g-live').textContent=`Step ${n} of ${STEPS.length}, ${STEPS[n-1]}. ${t}. ${p}`;fit();
- if(!calm.matches)e.querySelector('.g-txt>div').animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'})}
+ if(!read&&!calm.matches)e.querySelector('.g-txt>div').animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'})}
 /* The page always leaves room for the clue. */
-const fit=()=>{if(stage!=='food'&&stage!=='done')A.style.setProperty('--g-bar',$('g-clue').offsetHeight+'px')};
-function set(s){
- if(stage===s)return;
- stage=s;far=Math.max(far,Math.min(STEPS.length-1,AT[s]));was=mark();A.dataset.g=s;if(s==='done'){steps();return sync()}
+const fit=()=>{if(phase==='do'&&stage!=='food'&&stage!=='done')A.style.setProperty('--g-bar',$('g-clue').offsetHeight+'px')};
+function set(s,p='do'){
+ if(stage===s&&phase===p)return;const e=$('g-clue'),from=p==='do'&&phase==='read'&&stage===s?e.getBoundingClientRect():null;
+ stage=s;phase=p;if(p==='do')opened.add(s);far=Math.max(far,Math.min(STEPS.length-1,AT[s]));was=mark();A.dataset.g=s;A.dataset.p=p;if(s==='done'){steps();return sync()}
  /* These steps happen on Today. A page opened along the way, such as Edit saved meals, would cover them. */
- if(AT[s]<2&&at()!=='today')App.go('today');
+ if(AT[s]<1&&at()!=='today')App.go('today');
  steps();clue();sync();fit();
+ /* The panel glides from the middle to its place at the bottom. */
+ if(from&&!calm.matches){const to=e.getBoundingClientRect();e.animate([{translate:`0 ${from.top+from.height/2-to.top-to.height/2}px`,scale:'.96'},{translate:'0 0',scale:'1'}],{duration:520,easing:'cubic-bezier(.22,1,.36,1)'})}
+ /* Without a stop in the middle, a small hop shows that the panel says something new. */
+ else if(p==='do'&&AT[s]<1&&s!=='food'&&!calm.matches)e.animate([{translate:'0 0'},{translate:'0 -10px',offset:.35},{translate:'0 0'}],{duration:460,easing:'cubic-bezier(.22,1,.36,1)'});
+ if(p==='read'){e.scrollTop=0;return (e.querySelector('.g-go')||e.querySelector('.g-pick [aria-current]')||e.querySelector('.g-pick button')).focus({preventScroll:true})}
  const c={est:'.food',saved:'.food',train:'.tr',weight:'.wgt'}[s];if(c)requestAnimationFrame(()=>{const q=V.querySelector(c);show(q);if(!calm.matches)q?.animate([{transform:'scale(.975)'},{transform:'none'}],{duration:520,easing:'cubic-bezier(.22,1,.36,1)'})})}
 /* The answer that was there when the step opened. Only a new one moves the tour on, so going back doesn't jump ahead again. */
 const mark=()=>{const e=App.M?.get(today);return e?(stage==='train'?e.t||'':stage==='weight'&&e.w!=null?e.w+'/'+e.wn:''):''};
@@ -118,20 +132,19 @@ const later=(s,ms)=>{if(moving)return;moving=setTimeout(()=>{moving=0;enter(s)},
 function sync(){
  const M=App.M;if(!M||Store.phase!=='ready')return;A.dataset.ready='1';
  if(stage==='done'){A.removeAttribute('data-away');const w=V.querySelector('.wrap');if(w&&!w.querySelector('.g-foot'))w.append(FOOT);if(at()!=='today')OWN.remove();else if(w&&!w.contains(OWN))w.append(OWN);return}
- const e=M.get(today),i=ORDER.indexOf(stage);
+ const e=M.get(today),i=ORDER.indexOf(stage),read=phase==='read',on=$('sheet').classList.contains('on');
  /* A page that isn't part of this step keeps its back button. */
- A.toggleAttribute('data-away',!TAB.includes(at())&&(AT[stage]<2||at()!==stage));
+ A.toggleAttribute('data-away',!read&&!TAB.includes(at())&&(AT[stage]<1||at()!==stage));
  if(stage==='food'&&e.items.length)return set('est');if(stage==='est'&&!e.items.length){A.removeAttribute('data-bad');shown='';return set('food')}
- if(!mark())was='';if(stage==='train'&&e.t&&mark()!==was){told=TRAIN[e.t];later('weight',1300)}if(stage==='weight'&&e.w!=null&&mark()!==was){told=DL.wtu(e.w)+' saved.';later('week',1300)}
+ if(!read){if(!mark())was='';if(stage==='train'&&e.t&&mark()!==was){told=TRAIN[e.t];later('weight',1300)}if(stage==='weight'&&e.w!=null&&mark()!==was){told=DL.wtu(e.w)+' saved.';later('week',1300)}
   /* Closing a page of the tour counts as moving on. */
-  if(!moving&&stage==='week'&&at()==='month')return enter('month');if(!moving&&stage==='month'&&at()==='week')return enter('week');
-  if(!moving&&stage==='recap'&&TAB.includes(at()))return enter('setup');if(!moving&&stage==='setup'&&TAB.includes(at()))return enter('sleep');if(!moving&&stage==='sleep'&&TAB.includes(at()))return GO.end();clue();
+  if(!moving&&stage==='recap'&&TAB.includes(at()))return enter('setup');if(!moving&&stage==='setup'&&TAB.includes(at()))return enter('sleep');if(!moving&&stage==='sleep'&&TAB.includes(at()))return GO.end();clue()}
  const o=words();
- for(const [k,s] of [['food','est'],['tr','train'],['wgt','weight']]){const c=V.querySelector('.today .'+k);if(!c)continue;inert(c,stage!==s&&!(k==='food'&&stage==='saved'));let n=c.querySelector(':scope>.g-note');
+ for(const [k,s] of [['food','est'],['tr','train'],['wgt','weight']]){const c=V.querySelector('.today .'+k);if(!c)continue;inert(c,read||stage!==s&&!(k==='food'&&stage==='saved'));let n=c.querySelector(':scope>.g-note');
   if(!o[k]){n?.remove();continue}if(!n){n=NOTES[k]||=el('aside','g-note','');c.append(n)}if(n.dataset.h!==o[k]){n.dataset.h=o[k];n.innerHTML=o[k]}}
  /* A question from the app inside the weight card should be fully in view, too. */
  const q=!!V.querySelector('.wgt .warn,.wgt .wait');if(q!==asked){asked=q;if(q&&stage==='weight')requestAnimationFrame(()=>show(V.querySelector('.wgt')))}
- inert($('dock'),i>1&&stage!=='saved'||stage==='est'&&!A.hasAttribute('data-bad'));for(const q of ['nav1','nav2','when'])inert($(q),true);inert(A.querySelector('.top h1'),true);inert($('g-hero'),i>0);inert($('g-try'),i>0);inert($('g-clue'),!i)}
+ inert(V,read||on);inert($('sheet'),read||!on);inert($('dock'),read||i>1&&stage!=='saved'||stage==='est'&&!A.hasAttribute('data-bad'));for(const q of ['nav1','nav2','when'])inert($(q),true);inert(A.querySelector('.top h1'),true);inert($('g-hero'),i>0);inert($('g-try'),i>0);inert($('g-clue'),!i)}
 const wait=()=>{clearTimeout(moving);moving=setTimeout(()=>{moving=0;sync()},400)};
 /* After the tour: the first card on Today. It says what this page is, and leads to a real copy or back into the tour. */
 const OWN=el('section','g-card',`${PULSE}<div><h2>Make it your own</h2><p>This demo uses made-up data. Your own copy is private.</p></div><div class="g-two"><button type="button" class="g-alt g-tour" data-g="again">Show me around</button><button type="button" class="g-main" data-g="own">Get your own copy</button></div>`);
@@ -146,7 +159,7 @@ const SHUT='<button type="button" class="g-x" data-g="shut" aria-label="Close"><
 const PAGE={
  end:()=>`${PULSE}<h2 id="g-ot">Want your own?</h2><p class="g-p">Your copy keeps a private log in your Claude account, and Claude estimates your real meals.</p><div class="g-act"><button type="button" class="g-main" data-g="own">Get your own copy</button><button type="button" class="g-alt" data-g="shut">Keep exploring</button></div>`,
  own:()=>{const m=phone();return `${SHUT}<h2 id="g-ot">Get your own copy</h2><p class="g-p">${m?'Set it up on a computer. You':'You'} need a paid Claude plan, because Claude Code does the setup.</p>${m?'<button type="button" class="g-main" data-g="send">Send this page to my computer</button>':''}
-  <ol class="g-how"><li><div><b>Download the project</b><span>Then unzip it.</span></div>${m?'':`<a class="g-main" href="${ZIP}">Download ZIP</a>`}</li><li><div><b>Open the folder in Claude Code</b><span>In the Claude desktop app, it’s the Code tab.</span></div></li><li><div><b>Paste this prompt</b><span>Claude sets it up and gives you your private link.</span></div>${m?'':'<button type="button" class="g-alt" data-g="copy">Copy prompt</button>'}</li></ol>
+  <ol class="g-how"><li><div><b>Download the project</b><span>Then unzip it.</span></div>${m?'':`<a class="g-main" href="${ZIP}">Download ZIP</a>`}</li><li><div><b>Open the folder in Claude Code</b><span>In the Claude desktop app, it’s the Code tab.</span></div></li><li><div><b>Paste this prompt</b><span>Claude sets it up and gives you your private link. Then set your goals in Settings.</span></div>${m?'':'<button type="button" class="g-alt" data-g="copy">Copy prompt</button>'}</li></ol>
   <details><summary>Read the prompt</summary><pre id="g-pr">${esc(PROMPT())}</pre></details><p class="g-fine">A personal project, without support. <a href="${REPO}" target="_blank" rel="noopener">View on GitHub</a></p>`}};
 let box;
 /* The browser's own dialog: Escape closes it, and focus goes back to where it was. */
@@ -157,18 +170,18 @@ const copy=async t=>{try{await navigator.clipboard.writeText(t);return true}catc
 
 function finish(){clearTimeout(moving);moving=0;reveal();if(!slept)nights(kind);try{localStorage.setItem(KEY,stamp)}catch{}
  V.querySelectorAll('.g-note').forEach(n=>n.remove());V.querySelectorAll('.pane').forEach(p=>inert(p,false));for(const q of ['dock','nav1','nav2','when'])inert($(q),false);inert(A.querySelector('.top h1'),false);for(const q of ['g-hero','g-try','g-clue','g-top'])inert($(q),true);
- $('sheet').setAttribute('aria-modal','true');A.removeAttribute('data-bad');stage='';set('done')}
+ $('sheet').setAttribute('aria-modal','true');A.removeAttribute('data-bad');for(const [q,x] of [[V,1],[$('sheet'),0]])inert(q,$('sheet').classList.contains('on')===!!x);stage='';set('done')}
 async function type(t){if(typing)return;typing=1;const i=$('eat');i.value='';if(!calm.matches)for(const c of t){i.value+=c;await new Promise(r=>setTimeout(r,26))}i.value=t;if(!calm.matches)await new Promise(r=>setTimeout(r,220));typing=0;if(stage==='food')$('food').requestSubmit()}
 /* Opens a step and the page it happens on. */
-function enter(s){
- told='';if(AT[s]>=2){wait();reveal()}
+function enter(s,p=opened.has(s)||!READ[s]?'do':'read'){
+ told='';if(p==='read')return set(s,p);if(AT[s]>=1){wait();reveal()}
  if(s==='sleep')nights(kind);
- set(s);
+ set(s,p);
  if(s==='saved'){if($('pmb').getAttribute('aria-expanded')!=='true')$('pmb').click();setTimeout(()=>$('pre').querySelector('.pmr')?.focus({preventScroll:true}),60)}
  if(s==='train')V.querySelector('.tr [data-t]')?.focus({preventScroll:true});
  if(s==='weight'&&matchMedia('(hover:hover)').matches)V.querySelector('[data-form=weight]')?.kg.focus({preventScroll:true});
  /* Early in a month the current page is nearly empty, so show the last full one. */
- const to={week:()=>early()?'week-'+lastWeek():'week',month:()=>+today.slice(8)<8?'month-'+lastMonth():'month',recap:()=>'recap-'+recapWeek(),setup:()=>'setup',sleep:()=>KIND[kind].has.includes('r')?'sleep-r':'sleep-s'}[s];
+ const to={week:()=>early()?'week-'+lastWeek():'week',recap:()=>'recap-'+recapWeek(),setup:()=>'setup',sleep:()=>KIND[kind].has.includes('r')?'sleep-r':'sleep-s'}[s];
  if(to)setTimeout(()=>{if(stage===s)App.go(to())},60)}
 /* Closes the saved meals list and stops a step that was about to start. */
 const leave=()=>{if($('pmb').getAttribute('aria-expanded')==='true')$('pmb').click();told='';clearTimeout(moving);moving=0};
@@ -177,11 +190,14 @@ const GO={
  usual(){const F=V.querySelector('[data-form=weight]');F.kg.value=DL.wt(usual());F.requestSubmit()},
  back(){
   const i=ORDER.indexOf(stage);if(i<1||moving&&!told)return;leave();
+  if(phase==='do'&&stage==='week'&&at()==='month')return GO.toweek();if(phase==='do'&&stage==='recap'&&onMonth())return GO.weekly();
   if(stage==='est'){const S=MOCK.data();if(App.M.get(today).items.some(x=>x.st==='wait'))return;for(const p of Object.keys(S))if(p.startsWith('foods/')&&S[p].d===today)MOCK.set(p,null);return}
   enter(ORDER[i-1])},
  /* Any step that was already reached, from the bar at the top */
  jump(b){const n=+b.dataset.i;if(n>far||n===AT[stage])return;leave();enter(FIRST[n])},
- go(){if(stage==='sleep')return GO.end();leave();enter(ORDER[ORDER.indexOf(stage)+1])},
+ go(){if(phase==='read'&&stage!=='sleep')return enter(stage,'do');if(stage==='sleep')return GO.end();leave();enter(ORDER[ORDER.indexOf(stage)+1])},
+ toweek(){App.go(early()?'week-'+lastWeek():'week')},tomonth(){App.go(+today.slice(8)<8?'month-'+lastMonth():'month')},
+ devices(){set('sleep','read')},pick(b){kind=b.dataset.k;enter('sleep','do')},
  weekly(){App.go('recap-'+recapWeek())},monthly(){App.go('recap-'+lastMonth())},
  own(){page('own')},shut(){box.close()},
  async copy(b){if(await copy(PROMPT()))return said(b,'Copied');const d=box.querySelector('details');d.open=true;getSelection().selectAllChildren($('g-pr'));said(b,'Selected, now copy')},
@@ -196,12 +212,12 @@ function start(){
  /* The app asks to confirm a first weigh-in. Here an ordinary number is taken as it is, and only an unusual one is questioned. */
  document.addEventListener('submit',e=>{const F=e.target;if(stage!=='weight'||F.dataset.form!=='weight')return;const kg=DL.toKg(parseFloat(F.kg.value.replace(',','.')));const other=DL.toKg(parseFloat(F.kg.value.replace(',','.')),DL.unit()==='lb'?'kg':'lb'),ok=x=>x>=40&&x<=130;PROFILE.startKg=ok(kg)?kg:ok(other)?other:0},true);
  document.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b&&b!==A)GO[b.dataset.g]?.(b)});
- document.addEventListener('change',e=>{if(e.target.id!=='g-kind')return;kind=e.target.value;nights(kind);const q=location.hash.split('-')[1];if(q!=='s'&&!KIND[kind].has.includes(q))App.go('sleep-s');clue();$('g-kind').focus({preventScroll:true})});
  if(stage!=='done'){if(location.hash)window.history.replaceState(null,'',location.pathname+location.search);
   const tp=el('div','g-top',`<ol class="g-steps" id="g-steps" aria-label="Progress">${STEPS.map((x,n)=>`<li><button type="button" data-g="jump" data-i="${n}"><i></i><span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6.4 4.8 9.2 10 3.4"/></svg>${x}</span></button></li>`).join('')}</ol><button type="button" class="g-skip" data-g="skip" aria-label="Skip to the full app">Skip<span>&nbsp;to the full app</span></button>`);tp.id='g-top';A.append(tp);steps();
   const hero=el('div','g-hero','<h2>Start with something you ate</h2>');hero.id='g-hero';$('dock').before(hero);
   const tr=el('div','g-try',`<div><span>Or try</span>${mix(MEALS).slice(0,3).map(x=>`<button type="button" data-g="try">${x}</button>`).join('')}</div><button type="button" class="g-ex" data-g="example">Use an example</button><div class="g-info"><p class="g-about">A private daily log for food, training, weight and sleep</p><p class="g-dev"><span>Sleep graphs for</span>${['whoop','watch','garmin'].map(k=>`<b>${KIND[k].i}${KIND[k].n}</b>`).join('')}<span>and more</span></p><p class="g-fine">Live demo with a made-up goal.<br>What you type stays in this browser.</p></div>`);tr.id='g-try';$('dock').after(tr);
   const en=el('section','g-clue','');en.id='g-clue';en.setAttribute('aria-label','What to do next');$('sheet').after(en);$('sheet').setAttribute('aria-modal','false');
+  $('sheet').after(el('div','g-veil',''));document.addEventListener('keydown',e=>{if(e.key==='Tab')A.dataset.tab='';if(e.key==='Escape'&&phase==='read'){e.stopPropagation();GO.back()}},true);
   const lv=el('p','sr','');lv.id='g-live';lv.setAttribute('role','status');A.append(lv);
   new ResizeObserver(fit).observe(en);if(matchMedia('(hover:hover) and (min-width:861px)').matches)setTimeout(()=>stage==='food'&&$('eat').focus(),700)}
  new MutationObserver(sync).observe(V,{childList:true,subtree:true,attributes:true,attributeFilter:['inert']});new MutationObserver(sync).observe($('when'),{childList:true,subtree:true});addEventListener('hashchange',sync);sync();if(P.has('own')){window.history.replaceState(null,'',location.pathname+(P.get('now')?'?now='+P.get('now'):'')+location.hash);page('own')}}

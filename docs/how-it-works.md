@@ -40,6 +40,12 @@ A day runs until 4 am, so a midnight snack belongs to the evening before.
 
 Weights are always saved and calculated in kilograms, whatever unit is chosen in Settings (`unit` in `config/main`). `wt`, `wtu` and `goalText` in `logic.js` turn them into text, and `toKg` reads what was typed. Use these for any new weight on a page, and never write "kg" by hand.
 
+## Backups
+
+**Download** saves every record as one JSON file, including foods older than the 14 months the app loads (`Store.all`). **Restore a backup** reads such a file on the device and first shows what it would add. `restore` in `logic.js` keeps only plain values of the expected kind and leaves out anything damaged.
+
+A restore only fills gaps. A record that already exists stays as it is, and goals come back only if none are set. Something deleted after the backup does come back. The records wait in the same queue as everything else, behind anything typed meanwhile, so a restore continues after a lost connection or a reload.
+
 ## Which numbers are compared
 
 - Food trends go by full weeks, Monday to Sunday. The sleep page goes by the last 7 nights.
@@ -47,6 +53,8 @@ Weights are always saved and calculated in kilograms, whatever unit is chosen in
 - A change from last week or last month only shows when both sides have enough days.
 
 ## Saved meals
+
+The protein goal is saved with the week it starts (`protein` in `config/main`), so earlier weeks keep theirs. Ask `M.protein(day)` for it.
 
 Saved meals are in `presets` in `config/main`, 13 at most. Adding one writes an ordinary food entry, so changing a saved meal never changes days already logged.
 
@@ -63,6 +71,8 @@ The count is `mul` on the entry, and `k` and `p` are for everything in it. `k1` 
 ## The calorie goal
 
 The plan, lose or gain, is saved with the week it starts (`plans` in `config/main`), so earlier weeks keep their rules. A weight goal belongs to the plan it was set for. After a switch it is ignored until a new one is entered.
+
+A new copy has no plan and no goals: `plan`, `proteinMin` and `sessions` in `profile.js` are blank. Until one is set, `M.plan` is null, `M.protein(day)` and `trainGoal` give 0, nothing is counted as reached or missed, and the cards link to Settings (`setGoal` in `app.js`).
 
 Both plans start after a week with at least 4 logged days, are checked every Monday, and stay the same if too few days were logged. A goal set by hand always wins.
 
@@ -88,7 +98,7 @@ Claude names one of four kinds with each estimate: meal, snack, sweet, or shake 
 
 `recap.js` works out both recaps from the log, with no request to Claude. The same log always gives the same recap, and a late entry changes it.
 
-Both cover three topics in a fixed order: food (calories and protein together), training, then sleep and recovery. Within a topic, the clearest difference between two groups of days is shown, such as nights of 8 hours or more against nights under 7. If a topic has nothing clear to say, a backup takes its place. If nothing holds up, less is shown. A comparison shows that two things happened together, not that one caused the other.
+Both cover three topics in a fixed order: food (calories and protein together), training, then sleep and recovery. Within a topic, the clearest difference between two groups of days is shown, such as nights of 8 hours or more against nights under 7. For food while gaining, days that ended one snack under the goal come first, with a snack from the log that would have closed the gap. If a topic has nothing clear to say, a backup takes its place. If nothing holds up, less is shown. A comparison shows that two things happened together, not that one caused the other.
 
 - **Week:** opened from the button beside the arrows on Week. Each insight has a headline, its numbers and, where it fits, one thing to try.
 - **Month:** opened from the button beside the arrows on Month, once the month is over and has at least 7 logged days. It sets weight against the plan, checks the training goal week by week, and ends with one thing for the next month.

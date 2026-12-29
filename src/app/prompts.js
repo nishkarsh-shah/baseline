@@ -7,7 +7,8 @@ const PROMPTS=[
 1. Read README.md and all the code first. Tell me in plain words what the app can access and where my data is kept.
 2. Create a new private artifact called "BaseLine" from the files in src/app/, leaving out src/app/addons/. Declare only these capabilities:
    {"db":{"rules":[{"path":"","read":"owner","write":"owner"}]},"sample":{},"downloads":{}}
-3. Compare the SHA-256 of every uploaded file with the local one, then give me the link.`},
+3. Compare the SHA-256 of every uploaded file with the local one, then give me the link.
+4. Don't ask me about goals and don't fill any in. Tell me to open Settings, then Goals, and set my own there.`},
 
 {id:'manual',g:'Sleep and recovery',n:'Type it in',s:'One number each morning. No device needed.',p:
 `Let me type my sleep in by hand in my BaseLine app.

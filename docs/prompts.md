@@ -17,6 +17,7 @@ Set up BaseLine for me from this folder.
 2. Create a new private artifact called "BaseLine" from the files in src/app/, leaving out src/app/addons/. Declare only these capabilities:
    {"db":{"rules":[{"path":"","read":"owner","write":"owner"}]},"sample":{},"downloads":{}}
 3. Compare the SHA-256 of every uploaded file with the local one, then give me the link.
+4. Don't ask me about goals and don't fill any in. Tell me to open Settings, then Goals, and set my own there.
 ```
 
 ## Sleep and recovery

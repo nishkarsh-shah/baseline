@@ -1,7 +1,7 @@
 /* BaseLine: all the rules, with no page code, so they can be tested on their own.
    Dates are 'YYYY-MM-DD' strings. Weeks start on Monday. */
 const DL=(()=>{
-const DAY=864e5, MIN_P=PROFILE.proteinMin, STEP=150, MAX_K=PROFILE.maxKcal, NEED_DAYS=4;
+const DAY=864e5, MIN_P=PROFILE.proteinMin||0, STEP=150, MAX_K=PROFILE.maxKcal, NEED_DAYS=4;
 /* Losing: start a little under the usual average, go down in smaller steps, and never under a floor. */
 const MIN_K=Math.max(1200,PROFILE.minKcal||1500), LESS=250, DOWN=100, CALM=.5;
 
@@ -23,14 +23,19 @@ const num=(v,lo=-1e15,hi=1e15)=>{if(v===null||v===undefined||v==='')return null;
 
 /* ---- Plans and goals ---- */
 /* Lose or gain, counted from the week it was chosen, so earlier weeks keep the rules they had. */
-const planAt=(d,cfg)=>(Array.isArray(cfg?.plans)?cfg.plans:[]).filter(x=>isDate(x?.m)&&(x.a==='lose'||x.a==='gain')&&x.m<=monday(d)).sort((a,b)=>a.m<b.m?-1:1).pop()?.a||(PROFILE.plan==='lose'?'lose':'gain');
+/* Nothing chosen means no plan. A goal saved without one is from when Gain was the starting value. */
+const plan0=cfg=>PROFILE.plan==='lose'||PROFILE.plan==='gain'?PROFILE.plan:PROFILE.goal.kg||!cfg?.plans?.length&&(cfg?.goal?.kg||ownGoals(cfg).some(x=>x.k))?cfg?.goal?.a==='lose'?'lose':'gain':null;
+const planAt=(d,cfg)=>(Array.isArray(cfg?.plans)?cfg.plans:[]).filter(x=>isDate(x?.m)&&(x.a==='lose'||x.a==='gain')&&x.m<=monday(d)).sort((a,b)=>a.m<b.m?-1:1).pop()?.a||plan0(cfg);
 /* A weight goal belongs to the plan it was set for. After a switch it is ignored until a new one is set. */
 const NONE={kg:null,by:null},fits=(g,plan)=>(g?.a||(PROFILE.plan==='lose'?'lose':'gain'))===plan;
 /* Is this calorie number good for this goal? Losing needs a range: eating far too little is not a success. */
 const lowest=T=>r50(T*.8), meets=(k,T,lose)=>!!T&&k!=null&&(lose?k<=T&&k>=lowest(T):k>=T);
 
-/* A gym goal the person sets counts from the week they set it, so earlier weeks keep the goal they had. 0 means automatic. */
-const trainGoal=(d,cfg)=>{const g=(Array.isArray(cfg?.gym)?cfg.gym:[]).filter(x=>isDate(x?.m)&&num(x.n,0,7)!=null&&x.m<=monday(d)).sort((a,b)=>a.m<b.m?-1:1).pop();return (g?Math.round(num(g.n,0,7)):num(cfg?.train,1,7))||(PROFILE.sessions)};
+/* A gym goal the person sets counts from the week they set it, so earlier weeks keep the goal they had. 0 means no goal. */
+const trainGoal=(d,cfg)=>{const g=(Array.isArray(cfg?.gym)?cfg.gym:[]).filter(x=>isDate(x?.m)&&num(x.n,0,7)!=null&&x.m<=monday(d)).sort((a,b)=>a.m<b.m?-1:1).pop();return (g?Math.round(num(g.n,0,7)):num(cfg?.train,1,7))||PROFILE.sessions||0};
+
+/* The protein goal works the same way: each week keeps the one it had, and 0 means no goal. */
+const protein=(d,cfg)=>{const g=(Array.isArray(cfg?.protein)?cfg.protein:[]).filter(x=>isDate(x?.m)&&(x.g===0||num(x.g)>=20&&x.g<=400)&&x.m<=monday(d)).sort((a,b)=>a.m<b.m?-1:1).pop();return g&&Math.round(num(g.g))||MIN_P};
 
 /* ---- Weight unit ----
    Every weight is saved and calculated in kg. Pounds are only a way to show and type them, so switching never changes an entry. */
@@ -66,7 +71,7 @@ function build(raw,today){
   st:d=>d>today?0:D[d]?.t||(d===today||(own.length&&d>=start)?'?':null)};
  /* Which sleep numbers this person's source records. A number that was never saved is left out of every page. */
  const all4=['r','s','h','b'];M.mets=all4.filter(q=>Object.values(D).some(e=>e[q]!=null));if(!M.mets.length)M.mets=all4;
- M.kind=kinds(raw);M.targets=targets(M);M.target=d=>M.targets.find(t=>t.m===monday(d))?.k??null;
+ M.protein=d=>protein(d,cfg);M.kind=kinds(raw);M.targets=targets(M);M.target=d=>M.targets.find(t=>t.m===monday(d))?.k??null;
  /* hit: does this number meet that day's goal? met: the same for the day itself. While losing, today stays open until it is over. */
  M.loseAt=d=>planAt(d,cfg)==='lose';M.hit=(d,k)=>meets(k,M.target(d),M.loseAt(d));M.met=d=>M.hit(d,M.get(d).k)&&!(d>=today&&M.loseAt(d));
  return M}
@@ -75,7 +80,7 @@ const ONE=(M,a,b)=>range(a,b).map(M.get);
 function stats(M,a,b){
  const all=ONE(M,a,b),v=all.filter(x=>x.d<=M.today),c=q=>v.map(x=>x[q]).filter(x=>x!=null),done=v.filter(x=>x.k!=null&&(x.d<M.today)),W=v.filter(x=>x.w!=null);
  return {from:a,to:b,days:v,n:done.length,k:mean(done.map(x=>x.k)),p:mean(done.map(x=>x.p)),T:v.filter(x=>x.t==='T').length,Mi:v.filter(x=>x.t==='M').length,R:v.filter(x=>x.t==='R').length,
-  un:v.filter(x=>x.d<M.today&&M.st(x.d)==='?').length,s:mean(c('s')),r:mean(c('r')),z:mean(c('z')),h:mean(c('h')),b:mean(c('b')),nights:c('r').length||c('s').length,w:mean(W.map(x=>x.w)),wd:W.length,readings:W.reduce((m,x)=>m+x.wn,0),pOK:done.filter(x=>x.p>=MIN_P).length}}
+  un:v.filter(x=>x.d<M.today&&M.st(x.d)==='?').length,s:mean(c('s')),r:mean(c('r')),z:mean(c('z')),h:mean(c('h')),b:mean(c('b')),nights:c('r').length||c('s').length,w:mean(W.map(x=>x.w)),wd:W.length,readings:W.reduce((m,x)=>m+x.wn,0),pOK:done.filter(x=>M.protein(x.d)&&x.p>=M.protein(x.d)).length}}
 
 /* ---- Weight ---- */
 const weighed=(M,at=M.today)=>M.W.filter(x=>x.d<=at);
@@ -127,9 +132,10 @@ function targets(M){
  for(let m=monday(M.start);m<=M.today;m=add(m,7)){
   const L=stats(M,add(m,-7),add(m,-1)),e={m,avg:L.k,n:L.n,k:prev,why:''},pc=pace(M,add(m,-1)),nd=need(M,add(m,-1));
   const set=own.filter(x=>x.m>seen&&x.m<=m).pop();seen=m;if(set&&!set.k&&L.n>=NEED_DAYS)prev=null;
-  const lose=planAt(m,M.cfg)==='lose';if(o.length&&lose!==(planAt(add(m,-7),M.cfg)==='lose'))e.k=prev=null;
+  const lose=planAt(m,M.cfg)==='lose';if(o.length&&planAt(m,M.cfg)!==planAt(add(m,-7),M.cfg))e.k=prev=null;
   const floor=floorAt(m,M.cfg),fast=maxPace(current(M,add(m,-1)));
   if(set?.k){e.k=set.k;e.why='Set by you.'}
+  else if(!planAt(m,M.cfg)){if(prev==null)e.why='Choose Lose or Gain in Settings to get a calorie goal.'}
   else if(lose&&prev!=null&&prev<floor&&floor>floorAt(add(m,-7),M.cfg)){e.k=floor;e.why=`You raised the lowest goal to ${F(floor)}.`}
   else if(L.n<NEED_DAYS)e.why=prev==null?`Starts after a week with ${NEED_DAYS} logged days.`:`Only ${L.n} ${L.n===1?'day was':'days were'} logged the week before, so it stayed the same.`;
   else if(lose)losing(e,L,prev,pc,nd,o[o.length-2]?.k,floor,fast);
@@ -179,8 +185,9 @@ function readEstimate(j,allowAsk){
 
 /* ---- Usual level: the 30 nights before, needs 5 ---- */
 function usualNight(M,q,d){const v=range(add(d,-30),add(d,-1)).map(x=>M.get(x)[q]).filter(x=>x!=null);return v.length<5?null:{m:mean(v),sd:Math.sqrt(mean(v.map(x=>(x-mean(v))**2))),n:v.length}}
-/* Above, below or within the usual range, judged on the rounded numbers people see, so the word always agrees with them. */
-const band=(u,v)=>{const s=Math.max(1,u.sd),a=u.m-s,b=u.m+s,r=Math.round(v);return {a,b,lo:Math.round(a),hi:Math.round(b),out:r>Math.round(b)?1:r<Math.round(a)?-1:0}};
+/* Above, below or within the usual range, judged on the rounded numbers people see, so the word always agrees with them.
+   Far: twice as far from the usual as the range goes, and at least a tenth of it, so a very steady person gets no false alarm. */
+const band=(u,v)=>{const s=Math.max(1,u.sd),a=u.m-s,b=u.m+s,r=Math.round(v);return {a,b,lo:Math.round(a),hi:Math.round(b),out:r>Math.round(b)?1:r<Math.round(a)?-1:0,far:Math.abs(r-u.m)>Math.max(2*s,u.m*.1)}};
 /* Only what the device itself names weightlifting or strength training counts as possible training. */
 
 const isLift=w=>/weight.?lifting|strength.?train/i.test(String(w?.n||''));
@@ -194,8 +201,8 @@ const syncDays=(raw,now)=>{const c=raw.config.get('nights'),at=num(c?.at);return
 /* ---- Plain summaries built from the numbers alone ---- */
 function weekText(M,m){
  const A=stats(M,m,add(m,6)),B=stats(M,add(m,-7),add(m,-1)),o=[];
- if(A.n){let t=`Food averaged ${F(A.k)} kcal a day over ${A.n} logged ${A.n===1?'day':'days'}`;if(B.n>=3)t+=Math.abs(A.k-B.k)<30?', about the same as the week before':`, ${A.k>B.k?'up':'down'} from ${F(B.k)} the week before`;o.push(t+`. Protein averaged ${Math.round(A.p)} g${A.pOK?` and reached ${MIN_P} g on ${A.pOK} ${A.pOK===1?'day':'days'}`:`, below ${MIN_P} g every day`}.`)}
- if(A.T+A.Mi+A.R)o.push(`Training: ${A.T>trainGoal(m,M.cfg)?`${A.T} sessions, above the goal of ${trainGoal(m,M.cfg)}`:`${A.T} of ${trainGoal(m,M.cfg)} sessions`}${A.Mi?`, ${A.Mi} missed`:''}${A.un?`, ${A.un} ${A.un===1?'day':'days'} not answered`:''}.`);
+ if(A.n){let t=`Food averaged ${F(A.k)} kcal a day over ${A.n} logged ${A.n===1?'day':'days'}`;if(B.n>=3)t+=Math.abs(A.k-B.k)<30?', about the same as the week before':`, ${A.k>B.k?'up':'down'} from ${F(B.k)} the week before`;o.push(t+`. Protein averaged ${Math.round(A.p)} g${!M.protein(m)?'':A.pOK?` and reached ${M.protein(m)} g on ${A.pOK} ${A.pOK===1?'day':'days'}`:`, below ${M.protein(m)} g every day`}.`)}
+ if(A.T+A.Mi+A.R)o.push(`Training: ${!trainGoal(m,M.cfg)?N(A.T,'session'):A.T>trainGoal(m,M.cfg)?`${A.T} sessions, above the goal of ${trainGoal(m,M.cfg)}`:`${A.T} of ${trainGoal(m,M.cfg)} sessions`}${A.Mi?`, ${A.Mi} missed`:''}${A.un?`, ${A.un} ${A.un===1?'day':'days'} not answered`:''}.`);
  if(A.nights>=3){const v=[A.s!=null&&`sleep averaged ${hm(A.s)}`,A.r!=null&&Device.say(A.r),A.h!=null&&`${Device.h().n} ${Math.round(A.h)} ms`,A.b!=null&&`${Device.b().n.replace(/^R/,'r')} ${Math.round(A.b)} bpm`].filter(Boolean),t=v.length>1?v.slice(0,-1).join(', ')+' and '+v[v.length-1]:v[0];o.push(t.charAt(0).toUpperCase()+t.slice(1)+'.')};
  if(A.w!=null){const same=A.wd>=3&&B.wd>=3,g=B.w==null?0:rd(wn(A.w)-wn(B.w));o.push(same?`Weight averaged ${wtu(A.w)}, ${Math.abs(g)<.1?'the same as':Math.abs(g).toFixed(1)+' '+unit()+' '+(g>0?'above':'below')} the week before.`:`Weight averaged ${wtu(A.w)}. ${B.w!=null?'Comparing weeks needs 3 weigh-ins in each.':'There is no earlier week to compare with.'}`)}
  return o}
@@ -211,6 +218,7 @@ function weekLead(M,m){
  if(T&&M.loseAt(m)){const a=now?'averages':'averaged';return M.hit(m,S.k)?`Food ${now?'is':'was'} at goal, averaging ${hi('g',F(S.k)+' kcal')} a day.`:S.k>T?`Food ${a} ${hi('w',F(S.k-T)+' kcal')} a day over goal.`:`Food ${a} ${hi('w',F(S.k)+' kcal')} a day, well under goal.`}
  if(T){const g=Math.round(T-S.k);return g<=0?`Food ${now?'is':'was'} at goal, averaging ${hi('g',F(S.k)+' kcal')} a day.`:`Food ${now?'averages':'averaged'} ${hi('w',F(g)+' kcal')} a day under goal.`}
  if(!now)return `Food averaged ${hi('w',F(S.k)+' kcal')} over ${N(S.n,'logged day')}.`;
+ if(!M.plan)return S.n<3?`Food is logged on ${hi('w',N(c,'day'))} this week.`:`Food averages ${hi('w',F(S.k)+' kcal')} over ${N(S.n,'full day')}.`;
  const left=NEED_DAYS-c,free=6-dow(M.today)+(M.get(M.today).k==null?1:0);
  return left<=0?'Enough days are logged. Your calorie goal starts Monday.':left<=free?`${hi('w',N(left,'more logged day'))} this week ${left===1?'sets':'set'} your calorie goal.`:`Your calorie goal starts after a week with ${NEED_DAYS} logged days.`}
 /* Gaining only: nobody should be told to eat less to make up for yesterday. */
@@ -244,7 +252,8 @@ function nightLead(M,q){
  const u=usualNight(M,q,M.today),w=mean(range(add(M.today,-6),M.today).map(d=>M.get(d)[q]).filter(x=>x!=null)),nm=Device[q]().n,un=q==='h'?'ms':'bpm';if(!u||w==null)return `${nm} needs 5 nights to learn your usual range.`;
  const c=Math.round(w)-Math.round(u.m);return Math.abs(w-u.m)<=u.sd/2||!c?`${nm} over the last 7 nights is at your usual level.`:`${nm} over the last 7 nights is ${hi((c>0)===(q==='h')?'g':'w',Math.abs(c)+' '+un)} ${c>0?'above':'below'} your usual.`}
 function trainLead(M){
- const m=monday(M.today),S=stats(M,m,add(m,6)),g=trainGoal(m,M.cfg),left=g-S.T,o=[];let k=0,n=0;for(let i=1;i<=4;i++){const a=add(m,-7*i);if(a<monday(M.start))break;n++;if(stats(M,a,add(a,6)).T>=trainGoal(a,M.cfg))k++}
+ const m=monday(M.today),S=stats(M,m,add(m,6)),g=trainGoal(m,M.cfg),left=g-S.T,o=[];let k=0,n=0;for(let i=1;i<=4;i++){const a=add(m,-7*i);if(a<monday(M.start))break;if(!trainGoal(a,M.cfg))continue;n++;if(stats(M,a,add(a,6)).T>=trainGoal(a,M.cfg))k++}
+ if(!g)return `${hi('w',N(S.T,'session'))} this week.`;
  o.push(left<=0?`This week’s goal is ${hi('g','reached')}.`:`${hi('w',N(left,'session'))} to go this week.`);if(n===1)o.push(k?`Last week’s goal was ${hi('g','reached')}.`:'Last week’s goal wasn’t reached.');else if(n)o.push(`The goal was reached in ${hi(half(k,n),`${k} of the last ${n} weeks`)}.`);return o.join(' ')}
 /* wd: the change over the month, already in the shown unit */
 function monthLead(M,m,wd){
@@ -260,6 +269,38 @@ function kinds(raw){const m=new Map();for(const [,x] of raw.foods)if(KINDS.inclu
 /* Shares that add up to exactly 100. */
 function shares(v){const t=v.reduce((a,b)=>a+b,0);if(!t)return v.map(()=>0);const e=v.map(x=>x/t*100),o=e.map(Math.floor);let n=100-o.reduce((a,b)=>a+b,0);e.map((x,i)=>[x-o[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(n-->0)o[i]++});return o}
 
-return {KINDS,KNAME,kinds,shares,plain,askDay,qty,portions,count,one,setQty,stepQty,roomFor,already,twin,hi,hm,gap,weekLead,catchUp,path,pathText,gapTo,old,foodLead,nightLead,trainLead,monthLead,NEED_DAYS,DAY,MIN_P,STEP,MAX_K,band,MIN_K,maxPace,floorAt,inText,LESS,DOWN,lowest,meets,planAt,MON,WDL,parse,iso,add,diff,dow,monday,isDate,todayAt,long,short,span,range,monthDays,addMonth,mean,rd,num,trainGoal,ownGoals,build,stats,weighed,daily,pace,current,need,typical,checkWeight,unit,wn,wt,wtu,goalText,toKg,norm,explicit,known,usual,readEstimate,usualNight,title,amount,isLift,nightIn,syncDays,weekText,F}
+/* ---- Restoring a backup. Returns only what is missing from "have", as [path, entry] pairs, or null if it isn't a backup.
+   The file could be damaged or come from anywhere, so only plain values of the expected kind are kept. ---- */
+const RSGOAL=['plans','goal','goals','targets','target','floors','protein','gym','train'],RSTEXT=['t','n','a','d','m','by','id','unit','st','kd'],RSNUM=['k','p','lo','hi','k1','p1','mul','at','at0','kg','g'];
+const obj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+const inside=(v,a,b)=>typeof v==='number'&&v>=a&&v<=b?v:null;
+const flat=x=>{const o={};if(obj(x))for(const [k,v] of Object.entries(x).slice(0,40)){if(!/^[a-z][a-z0-9]{0,15}$/i.test(k)||k==='constructor')continue;const t=typeof v;if(v===null||t==='boolean'||t==='number'&&Number.isFinite(v)||t==='string'&&v.length<=400)o[k]=v}return o};
+const flats=(l,n)=>(Array.isArray(l)?l:[]).slice(0,n).filter(obj).map(flat);
+/* A food or weigh-in: words where words belong, numbers where numbers belong. */
+const entry=x=>{const o=flat(x);for(const k of Object.keys(o))if(o[k]!==null&&(RSTEXT.includes(k)&&typeof o[k]!=='string'||RSNUM.includes(k)&&typeof o[k]!=='number'))delete o[k];return o};
+function restore(j,have,today,okReview){
+ if(!obj(j)||j.app!=='BaseLine'||!['foods','days','weights','config'].some(c=>obj(j[c])))return null;
+ const l=[],n={foods:0,weights:0,days:0,nights:0,reviews:0,meals:0,goals:false,other:false,kept:false,bad:0};
+ const each=(from,c,key,make)=>{for(const [id,x] of Object.entries(obj(from)?from:{})){if(have[c].has(id))continue;const v=/^[\w-]{1,80}$/.test(id)&&obj(x)?make(id,x):null;if(v){l.push([c+'/'+id,v]);n[key]++}else n.bad++}};
+ const past=d=>typeof d==='string'&&isDate(d)&&d>='2000-01-01'&&d<=today;
+ each(j.foods,'foods','foods',(id,x)=>{const o=entry(x);if(!past(o.d)||!(o.t||o.n))return null;for(const k of ['k','p','lo','hi'])if(o[k]!=null)o[k]=inside(o[k],0,20000);o.items=flats(x.items,40).map(entry);o.q=null;if(o.st!=='ok'||o.k==null&&!o.n)o.st=o.k!=null?'ok':'fail';return o});
+ each(j.weights,'weights','weights',(id,x)=>{const o=entry(x);return past(o.d)&&inside(o.kg,20,400)!=null?o:null});
+ each(j.days,'days','days',(id,x)=>past(id)&&['T','M','R'].includes(x.t)?entry(x):null);
+ each(j.nights,'nights','nights',(id,x)=>{const o={};for(const [q,a,b] of [['s',0,24],['r',0,100],['z',0,100],['h',0,400],['b',20,200]])o[q]=inside(x[q],a,b);if(!past(id)||Object.values(o).every(v=>v==null))return null;o.w=flats(x.w,5);if(num(x.at)!=null)o.at=x.at;return o});
+ each(j.reviews,'reviews','reviews',(id,x)=>{let ok=false;try{ok=/^(mid|week)-/.test(id)&&past(id.slice(id.indexOf('-')+1))&&JSON.stringify(x.body).length<2e4&&okReview(id,x.body)}catch{}return ok?{body:x.body,at:num(x.at)||1}:null});
+ /* Settings. Goals belong together, so they come back only where none are set yet. */
+ const c=obj(j.config)?j.config:{},f=obj(c.main)?c.main:{},now=have.config.get('main')||{},add={},val=v=>Array.isArray(v)?flats(v,100):obj(v)?flat(v):v;
+ const own=RSGOAL.filter(k=>f[k]!=null&&(Array.isArray(f[k])||obj(f[k])||num(f[k])!=null));
+ if(own.length){if(RSGOAL.some(k=>now[k]!=null))n.kept=true;else{for(const k of own)add[k]=val(f[k]);n.goals=true}}
+ const mine=Array.isArray(now.presets)?now.presets:[],meals=flats(f.presets,13).map(entry).filter(x=>x.id&&/^[a-z0-9]{1,40}$/i.test(x.id)&&x.n&&inside(x.k,1,6000)!=null&&inside(x.p,0,400)!=null&&!mine.some(y=>y?.id===x.id||norm(y?.n??'')===norm(x.n))).slice(0,Math.max(0,13-mine.length));
+ if(meals.length){add.presets=[...mine,...meals];n.meals=meals.length}
+ const set=(k,v)=>{if(now[k]==null&&v!=null){add[k]=v;n.other=true}};
+ set('unit',f.unit==='kg'||f.unit==='lb'?f.unit:null);set('sleep',typeof f.sleep==='boolean'?f.sleep:null);set('eats',typeof f.eats==='string'&&f.eats?f.eats.slice(0,300):null);set('height',obj(f.height)&&inside(f.height.cm,100,250)!=null?{cm:f.height.cm,u:f.height.u==='cm'?'cm':'ft'}:null);set('noSave',Array.isArray(f.noSave)&&f.noSave.length?f.noSave.filter(x=>typeof x==='string'&&x.length<=100).slice(-60):null);
+ if(Object.keys(add).length)l.push(['config/main',{...now,...add,at:0}]);
+ const ks=have.config.get('kinds')?.list,k0=Array.isArray(ks)?ks:[],kn=new Set(k0.map(x=>x?.n)),k1=flats(c.kinds?.list,500).filter(x=>typeof x.n==='string'&&KINDS.includes(x.k)&&!kn.has(x.n));
+ if(k1.length){l.push(['config/kinds',{list:[...k1,...k0].slice(-500),at:0}]);n.other=true}
+ return {l,n}}
+
+return {restore,KINDS,KNAME,kinds,shares,plain,askDay,qty,portions,count,one,setQty,stepQty,roomFor,already,twin,hi,hm,gap,weekLead,catchUp,path,pathText,gapTo,old,foodLead,nightLead,trainLead,monthLead,NEED_DAYS,DAY,MIN_P,STEP,MAX_K,band,MIN_K,maxPace,floorAt,inText,LESS,DOWN,lowest,meets,planAt,MON,WDL,parse,iso,add,diff,dow,monday,isDate,todayAt,long,short,span,range,monthDays,addMonth,mean,rd,num,trainGoal,protein,ownGoals,build,stats,weighed,daily,pace,current,need,typical,checkWeight,unit,wn,wt,wtu,goalText,toKg,norm,explicit,known,usual,readEstimate,usualNight,title,amount,isLift,nightIn,syncDays,weekText,F}
 })();
 if(typeof module!=='undefined')module.exports=DL;

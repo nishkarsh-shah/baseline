@@ -34,16 +34,19 @@ Both depend on a complete record, so logging is quick: describe a meal in plain 
 
 ## How it works
 
-| | |
-|---|---|
-| **Food** | Rough words in, calories and protein out, with a likely range. You can change any estimate or enter your own numbers. |
-| **Training** | One question a day: trained, missed or planned rest. |
-| **Weight** | A few weigh-ins a week, with one bar that shows where you started, where you are and what is left. Kilograms or pounds. |
-| **Saved meals** | Save what you eat often and add it with one click. For foods you count, such as eggs or slices of bread, choose how many. A meal logged four times in a month is offered for saving. |
-| **Sleep and recovery** | Optional. Off until you turn it on in Settings. |
-| **Week and month** | What changed, in one sentence and a few charts. [See a full month](docs/how-it-works.md#the-month-page). |
-| **Recaps** | A short summary after each week and month: what stood out, and one thing to try next. |
-| **Past days** | Forgot to log something? Pick the day from the calendar and add it. |
+**You log three things**
+
+- **Food:** describe it in plain words. Claude estimates the calories and protein, and you can correct them.
+- **Training:** one question a day. Trained, missed or planned rest?
+- **Weight:** a few weigh-ins a week, in kilograms or pounds.
+
+**You see if it's adding up**
+
+- **Today:** each one next to its goal.
+- **Week and month:** what changed, in one sentence and a few charts. [See a full month](docs/how-it-works.md#the-month-page).
+- **Recap:** what stood out, and what to try next.
+
+Forgot a day? Pick it from the calendar and fill it in.
 
 ## Lose or gain
 
@@ -67,16 +70,16 @@ You can switch at any time. Earlier weeks keep the rules they had.
 
 <picture>
 <source media="(max-width: 600px)" srcset="docs/images/recap-phone.png">
-<img src="docs/images/recap.png" width="600" alt="The recap for 7 to 13 December. Food: days with a chicken rice bowl had more calories, 2,268 against 2,041. Training: goal met, with 3 sessions. Sleep and recovery: 81% after 7 hours or more, 57% after less.">
+<img src="docs/images/recap.png" width="600" alt="The recap for 7 to 13 December. Food: one snack short of the goal on 3 days, 2,210 against 2,400 calories. Training: goal met, with 3 sessions. Sleep and recovery: 81% recovery after 7 hours of sleep or more, 57% after less.">
 </picture>
 
-<sub>Two of the three findings come with something to try. The training goal was met, so there is nothing to add.</sub>
+<sub>Training has no tip this week, because the goal was met.</sub>
 
 </div>
 
-A log is only useful if it leads somewhere. After each week, the app compares your own days and shows what stood out: what you ate on the days that reached the goal, or how recovery changed after short nights. Each finding comes with its numbers and, where it fits, one thing to try. When there isn't enough to go on, it shows less.
+After each week, the app compares your own days and shows what stood out. Where it fits, it adds one thing to try.
 
-A month works the same way. It also checks whether weight is moving as planned, and ends with one thing for the next month.
+The monthly recap also checks if your weight is moving as planned.
 
 ## Why it works this way
 
@@ -89,9 +92,9 @@ More in [docs/decisions.md](docs/decisions.md).
 
 ## Settings
 
-- **Goals:** lose or gain, calories, target weight and training days.
-- **Saved meals:** the foods you add with one click.
-- **Devices and data:** backups, updates, and optional sleep tracking. Type the numbers in, or have Claude connect your watch, ring or band with [a ready-made prompt](docs/prompts.md).
+- **Goals:** lose or gain, target weight, calories, protein and training days. A new copy starts with none, and each card tells you where to set yours.
+- **Food:** saved meals you add with one click, and a few words on what you eat, so Claude's estimates and ideas fit.
+- **Devices and data:** download or restore a backup, updates, and optional sleep tracking. Type the numbers in, or have Claude connect your watch, ring or band with [a ready-made prompt](docs/prompts.md).
 
 ## Try it
 

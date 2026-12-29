@@ -14,6 +14,6 @@ test('a check by itself asks for a press instead of showing an error code',async
 test('a press brings the window up and tries once more',async()=>{const s=await sync(true,1);
  A.deepEqual([s.runs,s.shown,s.saved,s.bad,s.t],[2,1,1,0,'1 day updated.'])});
 test('a press that still can’t ask stops after two tries',async()=>{const s=await sync(true,9);
- A.deepEqual([s.runs,s.saved,s.bad,s.busy],[2,0,1,0]);A.match(s.t,/Quit BaseLine/)});
+ A.deepEqual([s.runs,s.saved,s.bad,s.busy],[2,0,1,0]);A.match(s.t,/Quit both BaseLine and Claude/)});
 test('other errors are not tried again',async()=>{const s=await sync(true,9,'EPERM');
  A.deepEqual([s.runs,s.shown,s.bad],[1,0,1])});
