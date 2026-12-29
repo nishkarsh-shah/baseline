@@ -64,7 +64,7 @@ function build(raw,today){
   st:d=>d>today?0:D[d]?.t||(d===today||(own.length&&d>=start)?'?':null)};
  /* Which sleep numbers this person's source records. A number that was never saved is left out of every page. */
  const all4=['r','s','h','b'];M.mets=all4.filter(q=>Object.values(D).some(e=>e[q]!=null));if(!M.mets.length)M.mets=all4;
- M.targets=targets(M);M.target=d=>M.targets.find(t=>t.m===monday(d))?.k??null;
+ M.kind=kinds(raw);M.targets=targets(M);M.target=d=>M.targets.find(t=>t.m===monday(d))?.k??null;
  /* hit: does this number meet that day's goal? met: the same for the day itself. While losing, today stays open until it is over. */
  M.loseAt=d=>planAt(d,cfg)==='lose';M.hit=(d,k)=>meets(k,M.target(d),M.loseAt(d));M.met=d=>M.hit(d,M.get(d).k)&&!(d>=today&&M.loseAt(d));
  return M}
@@ -142,11 +142,29 @@ function targets(M){
 /* The tidy name to show. What was typed stays in t. */
 const cap=s=>{s=String(s??'').trim().replace(/\s+/g,' ');return s.charAt(0).toUpperCase()+s.slice(1)};
 const title=x=>cap(x?.n)||cap(x?.t)||'Food';
-const amount=x=>{const a=String(x?.a??'').trim(),m=num(x?.mul,.01,100)??1;return a?a+(m===1?'':` × ${rd(m,2)}`):''};
+/* mul is how many portions an entry holds; none means one. k1 and p1 are one portion, kept so that going to half and back gives the same number. They stop counting once the numbers are changed by hand. */
+const qty=x=>num(x?.mul,.01,100)??1;
+const portions=x=>Math.max(1,Math.floor(qty(x)));
+const count=m=>m%1===.5?(m>1?Math.floor(m):'')+'½':String(rd(m,2));
+const one=x=>{const m=qty(x),k=num(x.k)||0,p=num(x.p)||0,k1=num(x.k1),p1=num(x.p1)||0;return k1!=null&&Math.round(k1*m)===Math.round(k)&&Math.round(p1*m)===Math.round(p)?{k:k1,p:p1}:{k:k/m,p:p/m}};
+const setQty=(x,m)=>{const o=one(x),r=m/qty(x),s=v=>num(v)==null?null:num(v)*r;return {...x,mul:m===1?null:m,k1:o.k,p1:o.p,k:Math.round(o.k*m),p:Math.round(o.p*m),lo:s(x.lo),hi:s(x.hi),items:(Array.isArray(x.items)?x.items:[]).filter(Boolean).map(q=>({...q,k:s(q.k),p:s(q.p)}))}};
+/* The next count for minus, plus and the half button. Half is the least. */
+const stepQty=(m,s)=>s==='h'?(m<1?1:m%1?Math.floor(m):m+.5):s==='+'?(m<1?1:m+1):m>=1.5?m-1:.5;
+const roomFor=(x,m)=>{const o=one(x);return m<=99&&o.k*m<=6000&&o.p*m<=400};
+const amount=x=>{const a=String(x?.a??'').trim(),m=qty(x);return !a||m===1?a:/^\d+$/.test(a)?'':m>1?a+' each':m===.5?'Half of '+a:`${a} × ${count(m)}`};
 const norm=t=>String(t).toLowerCase().replace(/[^\p{L}\p{N}./]+/gu,' ').trim();
 /* "shake 500 kcal 30g protein" needs no estimate */
 function explicit(t){const k=/(\d[\d,]{1,5})\s*(?:k?cals?|calories)\b/i.exec(t),p=/(\d{1,3}(?:\.\d)?)\s*(?:g|grams?)\s*(?:of\s*)?protein|protein\s*:?\s*(\d{1,3})/i.exec(t);if(!k||!p)return null;const kk=+k[1].replace(/,/g,'');return kk>0&&kk<=6000?{k:kk,p:Math.round(+(p[1]||p[2]))}:null}
-function known(raw,t,before){const n=norm(t);let b=null;for(const [,x] of raw.foods)if((x.st==='ok')&&num(x.k)!=null&&norm(x.t)===n&&(!b||(num(x.at)||0)>(num(b.at)||0)))b=x;return b}
+/* What was typed, without the differences that don't matter: spacing in "200ml", word order, "a" or "1", and small words. A number stays with the word after it. Words like "no" or "large" belong to the next word, so then the order counts. */
+const SMALL=new Set(['a','an','the','of','some','and','with','w','w/']),ORDER=new Set(['no','not','without','w/o','less','more','extra','only','half','double','small','medium','large','big','little']);
+function words(t){const o=[],n=norm(String(t).replace(/(\d)\s*%/g,'$1pct')).replace(/(\d)(\p{L})/gu,'$1 $2').split(' ').map(w=>w==='one'?'1':w).filter(w=>w&&!SMALL.has(w));
+ for(let i=0;i<n.length;i++)if(n[i]==='1'&&n[i+1]!=='pct')continue;else if(/^[\d./]+$/.test(n[i])&&n[i+1])o.push(n[i]+n[++i]);else o.push(n[i]);
+ return (o.some(w=>ORDER.has(w))?o:o.sort()).join(' ')||String(t).trim()}
+function known(raw,t){const n=words(t);let b=null;for(const [,x] of raw.foods)if((x.st==='ok')&&num(x.k)!=null&&words(x.t)===n&&(!b||(num(x.at)||0)>(num(b.at)||0)))b=x;return b&&setQty(b,1)}
+/* An entry that Claude gave the same name and amount, on this day or, without one, the newest of any day. */
+function twin(raw,n,a,not,d){const N=norm(n??''),W=words(a??'');let b=null;if(N&&W)for(const [i,x] of raw.foods)if(i!==not&&x?.st==='ok'&&num(x.k)!=null&&(!d||x.d===d)&&x.a&&norm(x.n??'')===N&&words(x.a)===W&&(!b||(num(x.at)||0)>=(num(b.x.at)||0)))b={id:i,x};return b}
+/* The entry that the same words, or the same saved meal, already have on this day. */
+function already(raw,d,t,id){const n=words(t);let b=null;for(const [i,x] of raw.foods)if(x?.d===d&&(i===id||words(x.t)===n)&&(x.st==='wait'||x.st==='ok'&&num(x.k)!=null)&&(!b||(num(x.at0)||0)>=(num(b.x.at0)||0)))b={id:i,x};return b}
 function usual(raw,today,skip=[],n=5){const m=new Map(),cut=add(today,-45);for(const [,x] of raw.foods){if(x.st!=='ok'||num(x.k)==null||!isDate(x.d)||x.d<cut)continue;const q=norm(x.t),e=m.get(q)||{n:0,x,at:0};e.n++;if((num(x.at)||0)>=e.at){e.at=num(x.at)||0;e.x=x}m.set(q,e)}
  return [...m].filter(([q])=>!skip.includes(q)).map(([,e])=>e).sort((a,b)=>b.n-a.n||b.at-a.at).slice(0,n)}
 function readEstimate(j,allowAsk){
@@ -155,7 +173,7 @@ function readEstimate(j,allowAsk){
  if(!items.length)return {st:'none'};if(items.some(x=>!Number.isFinite(x.k)))throw {code:'invalid_json'};
  const k=items.reduce((a,x)=>a+x.k,0),p=items.reduce((a,x)=>a+x.p,0);let lo=Math.round(num(j.low,0,20000)??k*.8),hi=Math.round(num(j.high,0,20000)??k*1.25);if(lo>k)lo=Math.round(k*.8);if(hi<k)hi=Math.round(k*1.25);
  const o=allowAsk&&Array.isArray(j.question?.options)?j.question.options.map(x=>({l:String(x?.label??'').slice(0,40),k:Math.round(num(x?.kcal,0,6000)??NaN),p:Math.round(num(x?.protein,0,400)??0)})).filter(x=>x.l&&Number.isFinite(x.k)).slice(0,3):[];
- return {st:'ok',n:cap(j.title??(items.length===1?items[0].n:'')).slice(0,80)||null,a:String(j.amount??'').trim().slice(0,60)||null,mul:null,items,k,p,lo,hi,q:o.length>1&&j.question.q?{q:String(j.question.q).slice(0,120),o}:null}}
+ return {st:'ok',n:cap(j.title??(items.length===1?items[0].n:'')).slice(0,80)||null,a:String(j.amount??'').trim().slice(0,60)||null,mul:null,kd:KINDS.includes(j.kind)?j.kind:null,items,k,p,lo,hi,q:o.length>1&&j.question.q?{q:String(j.question.q).slice(0,120),o}:null}}
 
 /* ---- Usual level: the 30 nights before, needs 5 ---- */
 function usualNight(M,q,d){const v=range(add(d,-30),add(d,-1)).map(x=>M.get(x)[q]).filter(x=>x!=null);return v.length<5?null:{m:mean(v),sd:Math.sqrt(mean(v.map(x=>(x-mean(v))**2))),n:v.length}}
@@ -222,6 +240,46 @@ function monthLead(M,m,wd){
  return o.length?o.join(', and ').replace(/^w/,'W')+'.':''}
 /* The unanswered day to ask about on Today: the newest one from the past week. Older ones stay open, but only as a link. */
 const askDay=(un,today)=>un.filter(d=>diff(today,d)<7).pop();
-return {plain,askDay,hi,hm,gap,weekLead,catchUp,path,pathText,foodLead,nightLead,trainLead,monthLead,NEED_DAYS,DAY,MIN_P,STEP,MAX_K,MIN_K,maxPace,floorAt,inText,LESS,DOWN,lowest,meets,planAt,MON,WDL,parse,iso,add,diff,dow,monday,isDate,todayAt,long,short,span,range,monthDays,addMonth,mean,rd,num,trainGoal,ownGoals,build,stats,weighed,daily,pace,current,need,typical,checkWeight,unit,wn,wt,wtu,goalText,toKg,norm,explicit,known,usual,readEstimate,usualNight,title,amount,isLift,nightIn,syncDays,weekText,F}
+/* ---- Kinds of food ---- Claude names the kind with each estimate. A kind chosen by hand is kept by food name and wins everywhere. */
+const KINDS=['meal','snack','sweet','shake'],KNAME={meal:'Meals',snack:'Snacks',sweet:'Sweets',shake:'Shakes and bars'};
+function kinds(raw){const m=new Map();for(const [,x] of raw.foods)if(KINDS.includes(x?.kd))m.set(norm(title(x)),x.kd);const l=raw.config.get('kinds')?.list;for(const x of Array.isArray(l)?l:[])if(typeof x?.n==='string'&&KINDS.includes(x.k))m.set(x.n,x.k);return x=>m.get(norm(title(x)))||null}
+/* Shares that add up to exactly 100. */
+function shares(v){const t=v.reduce((a,b)=>a+b,0);if(!t)return v.map(()=>0);const e=v.map(x=>x/t*100),o=e.map(Math.floor);let n=100-o.reduce((a,b)=>a+b,0);e.map((x,i)=>[x-o[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(n-->0)o[i]++});return o}
+
+/* ---- Recap ---- Claude picks what is worth saying and names the facts behind it. Every number is worked out here from the log,
+   every comparison is tested here, and a finding that doesn't hold is left out. So a late sync changes the numbers by itself. */
+const topBy=(e,q)=>e.items.filter(i=>i.k!=null).map(i=>({v:one(i)[q]*Math.min(1,qty(i)),n:title(i)})).sort((a,b)=>b.v-a.v)[0]||null;
+const kindSum=(M,e,k,q)=>e.k==null?null:e.items.reduce((a,i)=>a+(M.kind(i)===k?num(i[q])||0:0),0);
+const kc=v=>F(v)+' kcal',gr=v=>Math.round(v)+' g';
+const METRICS={kcal:[e=>e.k,kc],protein:[e=>e.p,gr],sleep:[e=>e.s,v=>hm(v)],recovery:[e=>e.r,v=>Device.num(Device.r(),v)],sleepScore:[e=>e.z,v=>Device.num(Device.z(),v)],hrv:[e=>e.h,v=>Math.round(v)+' ms'],restingHr:[e=>e.b,v=>Math.round(v)+' bpm'],weight:[e=>e.w,v=>wtu(v)],
+ biggestProtein:[e=>topBy(e,'p')?.v??null,gr],biggestKcal:[e=>topBy(e,'k')?.v??null,kc],mealKcal:[(e,M)=>kindSum(M,e,'meal','k'),kc],snackKcal:[(e,M)=>kindSum(M,e,'snack','k'),kc],sweetKcal:[(e,M)=>kindSum(M,e,'sweet','k'),kc],shakeProtein:[(e,M)=>kindSum(M,e,'shake','p'),gr]};
+const DRAWN={biggestProtein:'Biggest protein serving each day, in grams',shakeProtein:'Protein from shakes and bars each day, in grams',biggestKcal:'Biggest serving each day, in kcal',mealKcal:'Calories from meals each day',snackKcal:'Calories from snacks each day',sweetKcal:'Calories from sweets each day'};
+function fact(M,m,x){
+ if(!x||!Object.hasOwn(METRICS,x.m))return null;const [get,say]=METRICS[x.m],z=add(m,6),b=add(m,-28),days=x.days==='week'?range(m,z):x.days==='before'?range(b,add(m,-1)):Array.isArray(x.days)&&x.days.length&&x.days.every(d=>isDate(d)&&d>=b&&d<=z)?[...new Set(x.days)]:null;if(!days)return null;
+ const v=days.filter(d=>d<M.today).map(d=>[d,get(M.get(d),M)]).filter(q=>q[1]!=null),named=Array.isArray(x.days);if(!v.length||named&&v.length<days.length||x.days==='before'&&v.length<4)return null;
+ const n=v.map(q=>q[1]),at=num(x.at);let r;
+ if(x.f==='value'){if(v.length!==1)return null;r=n[0]}else if(x.f==='avg'){if(n.length<2)return null;r=mean(n)}else if(x.f==='sum')r=n.reduce((a,c)=>a+c,0);else if(x.f==='max')r=Math.max(...n);else if(x.f==='min')r=Math.min(...n);
+ else if((x.f==='daysAtLeast'||x.f==='daysUnder')&&at!=null)return {v:n.filter(q=>x.f==='daysAtLeast'?q>=at:q<at).length,s:String(n.filter(q=>x.f==='daysAtLeast'?q>=at:q<at).length),u:'days',days:named?days:[],at};else return null;
+ if(x.f==='sum'&&!['kcal','protein','mealKcal','snackKcal','sweetKcal','shakeProtein'].includes(x.m))return null;
+ return {v:r,s:say(r),u:say(1).replace(/[\d.,\s]/g,'')||x.m,days:named?days:[],at:null,food:x.f==='value'&&/^biggest/.test(x.m)?topBy(M.get(v[0][0]),x.m==='biggestProtein'?'p':'k')?.n:null}}
+const CMP=/\b(?:(?:more|less|fewer|most|least|fewest|highest|lowest|higher|lower|best|worst|biggest|smallest|longest|shortest|longer|shorter|only|every|never|none|same|twice|half|double|dropped|rose|fell|steady|unchanged|than|better|worse|improved|increased|decreased|up|down|each|all)\b|(?:above|below|under|over) \{)/i;
+/* One finding: its words with the numbers filled in, or nothing if any part of it can't be shown to be true. */
+function finding(M,m,x){
+ if(!x||typeof x.title!=='string'||typeof x.text!=='string'||!Array.isArray(x.facts)||!x.facts.length)return null;
+ const F1=new Map();for(const q of x.facts.slice(0,8)){const r=fact(M,m,q);if(!r||!/^[a-z]$/.test(q.id))return null;F1.set(q.id,r)}
+ const tests=Array.isArray(x.checks)?x.checks.slice(0,8):[];for(const c of tests){const a=F1.get(c?.a),b=F1.get(c?.b);if(!a||!b||a.u!==b.u)return null;const e=['hm','kg','lb'].includes(a.u)?.05:.5,d=a.v-b.v;if(!(c.is==='>'?d>e:c.is==='<'?d<-e:c.is==='='?Math.abs(d)<=e:c.is==='about'?Math.abs(d)<=Math.abs(b.v)*.1:false))return null}
+ const all=x.title+' '+x.text,bare=all.replace(/\{[a-z](\.food)?\}/g,' ');if(/[{}[\]|<>]/.test(bare)||CMP.test(all)&&!tests.length&&![...F1.values()].some(f=>f.u==='days'))return null;
+ const okN=new Set([MIN_P,M.target(m),M.target(add(m,7)),...[...F1.values()].map(f=>f.at)].filter(v=>v!=null).map(v=>F(v)));for(const n of bare.match(/\d[\d,.]*\d|\d/g)||[])if(!okN.has(F(+n.replace(/,/g,''))))return null;
+ const seen=new Set([...F1.values()].flatMap(f=>f.days).map(dow));for(let i=0;i<7;i++)if(new RegExp('\\b'+WDL[i]+'\\b','i').test(bare)&&!seen.has(i))return null;
+ let miss=0;const fill=s=>s.trim().slice(0,240).replace(/\{([a-z])(\.food)?\}/g,(_,i,fd)=>{const f=F1.get(i),t=f&&(fd?f.food:f.s);if(!t)miss=1;return fd?String(t).replace(/[[\]|]/g,' '):hi('w',t)});
+ const t={title:fill(x.title),text:fill(x.text)};return miss||!plain(t.title)?null:t}
+/* Seven bars for the main finding, only of something the page's own graphs don't show. Green means that day's goal was reached. */
+function strip(M,m,q){if(!Object.hasOwn(DRAWN,q))return null;const P=/rotein$/.test(q),get=METRICS[q][0],v=range(m,add(m,6)).map(d=>{const e=M.get(d),z=get(e,M);return {d,v:z,ok:z!=null&&(P?e.p>=MIN_P:M.met(d))}});return v.filter(x=>x.v>0).length<3?null:{v,label:DRAWN[q]+(v.some(x=>x.ok)?P?`. Green days reached ${MIN_P} g.`:'. Green days met the goal.':'.')}}
+/* What the recap was written from. If this changes later, as with a late sync, the recap is written again. */
+const weekSig=(M,m)=>range(m,add(m,6)).map(d=>{const e=M.get(d);return [e.k,e.p,e.r,e.z,e.h,e.b].map(v=>v==null?'':Math.round(v)).concat(e.s==null?'':rd(e.s,1),e.w==null?'':rd(e.w,1),e.t||'').join(',')}).join(';');
+function recap(M,m,b){if(b?.v!==2||!Array.isArray(b.findings))return null;const l=b.findings.slice(0,6).map(x=>{const r=finding(M,m,x);return r&&{...r,chart:strip(M,m,x.chart)}}).filter(Boolean).slice(0,3);
+ const next=(Array.isArray(b.next)?b.next:[]).map(o=>({n:cap(o?.name).slice(0,40),k:Math.round(num(o?.kcal,0,1500)??0),p:Math.round(num(o?.protein,0,100)??0)})).filter(o=>o.n&&o.k>0).slice(0,3);return l.length?{l,next}:null}
+
+return {KINDS,KNAME,METRICS,kinds,shares,fact,finding,recap,weekSig,plain,askDay,qty,portions,count,one,setQty,stepQty,roomFor,already,twin,hi,hm,gap,weekLead,catchUp,path,pathText,foodLead,nightLead,trainLead,monthLead,NEED_DAYS,DAY,MIN_P,STEP,MAX_K,MIN_K,maxPace,floorAt,inText,LESS,DOWN,lowest,meets,planAt,MON,WDL,parse,iso,add,diff,dow,monday,isDate,todayAt,long,short,span,range,monthDays,addMonth,mean,rd,num,trainGoal,ownGoals,build,stats,weighed,daily,pace,current,need,typical,checkWeight,unit,wn,wt,wtu,goalText,toKg,norm,explicit,known,usual,readEstimate,usualNight,title,amount,isLift,nightIn,syncDays,weekText,F}
 })();
 if(typeof module!=='undefined')module.exports=DL;

@@ -25,12 +25,12 @@ Entries live in the artifact's own private database, which only its owner can re
 
 | Collection | One record |
 |---|---|
-| `foods` | One entry: day, text, calories, protein, range |
+| `foods` | One entry: day, text, calories, protein, range, kind of food |
 | `days` | Training answer: `T` trained, `M` missed, `R` planned rest |
 | `weights` | One weigh-in, in kg |
 | `nights` | `s` hours slept, `r` the device's morning score (recovery, readiness or energy), `z` its sleep score, `h` HRV in ms, `b` resting heart rate |
-| `reviews` | Written recaps |
-| `config` | Settings |
+| `reviews` | Written recaps. A weekly one holds findings and the facts behind them, not finished numbers |
+| `config` | Settings, and the kinds of food chosen by hand |
 
 A day runs until 4 am, so a midnight snack belongs to the evening before.
 
@@ -41,6 +41,12 @@ Weights are always saved and calculated in kilograms, whatever unit is chosen in
 Saved meals are in `presets` in `config/main`, 13 at most. Adding one writes an ordinary food entry, so changing a saved meal never changes days already logged.
 
 `habits` in `app.js` finds meals logged at least 4 times in the last 30 days that aren't saved yet. Only those are offered: one at a time on Today, up to three in Settings. A meal that was turned down is kept in `noSave` and never offered again.
+
+## How many
+
+A food has one entry a day. Typing the same words again, or the name of a saved meal, adds one to it instead of making a second row. Spacing, word order and small words don't matter, so "200ml latte" and "1 latte, 200 ml" are the same, while "large latte" stays apart from "latte". Foods typed in other words are also joined when Claude gives them the same name and amount, and on another day they get the calories they had before.
+
+The count is `mul` on the entry, and `k` and `p` are for everything in it. `k1` and `p1` keep one portion, so going to half and back gives the same number. Claude's estimates and the offer to save a meal go by one portion, and the list of what is eaten most counts every portion.
 
 ## The calorie goal
 
@@ -61,6 +67,18 @@ Both plans start after a week with at least 4 logged days, are checked every Mon
 "Fast enough" when losing never means more than 0.5 kg a week, whatever the goal date asks for. The form also refuses a goal weight under the healthy range (BMI 18.5) for the height in Settings. That is all height is used for, so Settings only asks for it while losing.
 
 `meets` in `logic.js` decides whether a day was good. Every page and chart asks it through `M.met` or `M.hit`, so use those and never compare calories with the goal by hand.
+
+## Kinds of food
+
+Claude names one of four kinds with each estimate: meal, snack, sweet, or shake and bar (`kd` on the entry). The Food page shows how the calories split between them. It counts calories, not servings, so a black coffee changes nothing. A kind changed by hand is kept by food name in `config/kinds` and wins over the estimate. Foods without a kind are sorted by name in one request.
+
+## The weekly recap
+
+Claude chooses what is worth saying, and the app supplies the numbers. Claude's answer has up to four findings, each with the facts it uses, such as "protein, on these days, the highest", and a check for each comparison, such as "a is more than b". `finding` in `logic.js` works out every number from the log and tests every check. A finding is dropped if a check fails, a fact has no data, a weekday isn't in its facts, a number was typed by Claude, or a comparing word has no check at all. Up to three are shown.
+
+The app can't tell whether a suggested cause is right, so Claude is told to word causes with "may". The calories and protein of the suggested foods are Claude's estimates.
+
+Because only facts are saved, a late sync changes the numbers by itself. `weekSig` is a short record of what the week looked like when the recap was written. If it no longer matches, last week's recap is written again on the next visit, and older weeks get a button.
 
 ## The Month page
 

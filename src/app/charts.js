@@ -63,6 +63,8 @@ const dates=(ds,x,H,R,today)=>{const t=ds.indexOf(today),s=ds.length<=10?(R<420?
 const avg7=(M,ds,q)=>{const r=[];let s=[];ds.forEach((d,i)=>{const z=d<M.today?D.range(D.add(d,-6),d).map(k=>M.get(k)[q]).filter(k=>k!=null):[];if(z.length>3)s.push([i,D.mean(z)]);else if(s.length){r.push(s);s=[]}});if(s.length)r.push(s);return r.filter(a=>a.length>1)};
 /* The days on the food page: the last 30, or since the start. Never fewer than a week, so a new log is not one wide bar. */
 const foodDays=M=>{const a=D.add(M.today,-29),from=a>M.start?a:M.start,w=D.add(from,6);return D.range(from,w>M.today?w:M.today)};
+/* How high a line runs across the width of one label: its top and bottom there, or nothing if it doesn't pass. */
+const over=(runs,X,w)=>{const v=[];runs.forEach(s=>s.slice(1).forEach((b,j)=>{const a=s[j],l=Math.max(a[0],X-w),r=Math.min(b[0],X+w);if(l<=r)[l,r].forEach(p=>v.push(a[1]+(b[1]-a[1])*(p-a[0])/(b[0]-a[0])))}));return v.length?[Math.min(...v),Math.max(...v)]:null};
 /* Food by day, one measure per row. Bars stand on a line, against a labeled scale. With few days each bar carries its number,
    with many the 7-day average is the message. */
 function food(el,M,arg){
@@ -73,8 +75,11 @@ function food(el,M,arg){
  o+=`<line x1="0" x2="${R}" y1="${B}" y2="${B}" stroke="rgba(255,255,255,.22)"/>`;
  /* The goal is one line that steps where the goal changed. */
  const way=tg.map((z,i)=>!z?'':`${tg[i-1]?z===tg[i-1]?'':`V${y(z)}`:`M${i*st+2} ${y(z)}`}${tg[i+1]===z?'':`H${i===n-1?R-2:(i+1)*st}`}`).join('');if(way)o+=`<path d="${way}" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.5" stroke-dasharray="1 5" stroke-linecap="round" stroke-linejoin="round"/>`;if(g)o+=txt(W,y(g)+4,f(g)+(K?'':' g'),'end','fill:var(--ink)');
- avg7(M,ds,q).forEach(r=>{const s=r.map(([i,z])=>[x(i),y(z)]);o+=line(s,1,7).replace('rgba(255,255,255,1)','#1f2023')+line(s,1,2.6)});
- if(num)v.forEach((z,i)=>{if(ds[i]>M.today)return;if(z==null){o+=txt(x(i),B-8,'–','middle');return}const t=tg[i]?y(tg[i]):null;let Y=Math.min(B-3,y(z))-7;if(t!=null&&t>Y-14&&t<Y+4)Y=t-7;o+=txt(x(i),Y,K?f(z):Math.round(z)+' g','middle','fill:var(--ink);font-weight:600'+(st<40?';font-size:11px':''))});
+ const runs=avg7(M,ds,q).map(r=>r.map(([i,z])=>[x(i),y(z)]));runs.forEach(s=>{o+=line(s,1,7).replace('rgba(255,255,255,1)','#1f2023')+line(s,1,2.6)});
+ if(num)v.forEach((z,i)=>{if(ds[i]>M.today)return;if(z==null){o+=txt(x(i),B-8,'–','middle');return}const t=tg[i]?y(tg[i]):null;let Y=Math.min(B-3,y(z))-7;
+  /* A number never sits on the goal or on the average line: it moves up until it is clear of both. */
+  const s=over(runs,x(i),K?19:15);for(let c=0;c<4;c++){if(t!=null&&t>Y-14&&t<Y+4)Y=t-7;else if(s&&s[0]<Y+6&&s[1]>Y-15)Y=s[0]-8;else break}
+  o+=txt(x(i),Y,K?f(z):Math.round(z)+' g','middle','fill:var(--ink);font-weight:600'+(st<40?';font-size:11px':''))});
  if(last)o+=dates(ds,x,H,R,M.today);
  pick(el,svg(el,W,H,`${K?'Calories':'Protein'} by day. ${D.plain(D.foodLead(M))}`,o),n,0,st,last?H:B,i=>ds[i]>M.today?D.short(ds[i])+': still to come':dayLine(M,ds[i],W<520),i=>ds[i]<M.start||ds[i]>M.today?null:ds[i],0,el.closest('.grp'))}
 

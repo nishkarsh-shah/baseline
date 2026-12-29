@@ -34,6 +34,10 @@ Recovery, readiness and energy are different scores with different levels, so no
 
 Claude is told to write recaps in plain sentences, use only the numbers in the log, and say when there is too little data.
 
+## Claude picks the insight, the app does the math
+
+A fixed list of insights would soon repeat itself, and a language model left to write numbers gets some wrong. So Claude decides what stands out, and the app calculates each number and drops a finding that doesn't hold.
+
 ## Only habits are offered for saving
 
 Asking after every entry would turn a shortcut into one more thing to dismiss. A meal is offered once it was logged four times in 30 days, and never again after a no.

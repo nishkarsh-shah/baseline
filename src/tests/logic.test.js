@@ -92,3 +92,29 @@ test('each device uses its maker\u2019s names and levels',()=>{const at=(n,q,v)=
 /* Text sits straight on the background, so no hour may make it too bright: gray text needs 3 to 1 as a headline. */
 test('the background stays dark enough for text at every hour',()=>{const L=p=>{const f=p.map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4});return .2126*f[0]+.7152*f[1]+.0722*f[2]};
  for(const [a,xe] of [[1.7,.56],[.5,.8]])for(let h=0;h<24;h+=.5){const f=Daylight.light(h,a);let m=0;for(let x=.03;x<xe;x+=.02)for(let y=.06;y<.27;y+=.02)m=Math.max(m,L(f(x,y)));A((L([162,162,170])+.05)/(m+.05)>=3.5,`hour ${h}, shape ${a}`)}});
+test('an entry counts portions without losing the size of one',()=>{const x={t:'Soup',k:95,p:3,lo:80,hi:120,st:'ok'};let y=x;for(const s of ['-','+','+','h','-','h'])y=D.setQty(y,D.stepQty(D.qty(y),s));
+ A.deepEqual([D.qty(y),y.k,y.p,Math.round(y.lo),Math.round(y.hi)],[1,95,3,80,120]);A.equal(D.setQty(x,2.5).k,238);
+ A.deepEqual(['-','+','h'].map(s=>D.stepQty(.5,s)),[.5,1,1]);A.deepEqual(['-','+','h'].map(s=>D.stepQty(2.5,s)),[1.5,3.5,2]);A.deepEqual([.5,1,1.5,3,12].map(D.count),['½','1','1½','3','12']);
+ /* Numbers typed by hand later are for all portions. */
+ A.equal(D.one({...D.setQty(x,2),k:300}).k,150);A.equal(D.roomFor({k:2500,p:1},2),true);A.equal(D.roomFor({k:2500,p:1},3),false)});
+test('repeating a doubled food copies one portion',()=>{const r=log();r.foods.set('a',{d:'2026-12-01',t:'Iced Latte',k:400,p:2,mul:2,st:'ok',at:5});const k=D.known(r,'iced latte');A.equal(k.k,200);A.equal(D.qty(k),1);
+ A.equal(D.already(r,'2026-12-01','iced  latte').id,'a');A.equal(D.already(r,'2026-12-02','iced latte'),null);A.equal(D.already(r,'2026-12-01','large iced latte'),null)});
+test('the same food typed a little differently counts as the same',()=>{const r=log();r.foods.set('a',{d:'2026-12-01',t:'200ml iced latte',n:'Iced latte',a:'200 ml',k:110,p:1,st:'ok',at:5});const same=t=>!!D.already(r,'2026-12-01',t);
+ for(const t of ['200 ml iced latte','1 iced latte 200 ml','an Iced Latte, 200ml','one 200 ml iced latte'])A(same(t),t);for(const t of ['iced latte','300 ml iced latte','200 ml latte','2 200 ml iced latte','large 200 ml iced latte','200 ml iced latte no sugar'])A(!same(t),t);
+ const apart=(a,b)=>{const q=log();q.foods.set('a',{d:'2026-12-01',t:a,k:1,st:'ok'});A(!D.already(q,'2026-12-01',b),a+' / '+b)};
+ apart('2 eggs 3 toast','3 eggs 2 toast');apart('coffee with sugar no milk','coffee with milk no sugar');apart('small fries large coke','large fries small coke');apart('milk','1% milk');apart('2% milk','1% milk');apart('1/2 banana','banana');
+ A.equal(D.twin(r,'Iced latte','200ml','b','2026-12-01').id,'a');A.equal(D.twin(r,'Iced latte','200 ml','b','2026-12-02'),null);A.equal(D.twin(r,'Iced latte','200 ml','b').id,'a');A.equal(D.twin(r,'Iced latte','300 ml','b'),null);A.equal(D.twin(r,'Iced latte',null,'b'),null);A.equal(D.twin(r,'Iced latte','200 ml','a'),null)});
+
+/* The recap: Claude names the facts, the page works out the numbers and leaves out what isn't true. */
+const recapLog=()=>{const r=log(),put=(d,t,k,p,kd)=>r.foods.set('g'+r.foods.size,{d,t,n:t,k,p,kd,st:'ok',at:1,items:[]});
+ for(const [i,main,extra] of [[0,50,20],[1,20,20],[2,30,20],[3,20,15]]){const d=D.add('2026-12-07',i);put(d,'Rice bowl '+i,700+i*50,main,'meal');put(d,'Yogurt',300,extra,'snack')}return r};
+const V=(id,m,days,f='value')=>({id,m,f,days}),M7='2026-12-07',fi=(x,r=recapLog())=>D.finding(D.build(r,'2026-12-16'),M7,x);
+test('recap: numbers come from the log and follow it',()=>{const x={title:'Monday had the most protein',text:'It had {a}, mostly from {b.food}.',facts:[V('a','protein',[M7]),V('b','biggestProtein',[M7]),V('c','protein','week','max')],checks:[{a:'a',is:'=',b:'c'}]};
+ A.equal(D.plain(fi(x).text),'It had 70 g, mostly from Rice bowl 0.');const r=recapLog();r.foods.set('late',{d:M7,t:'Tofu',k:200,p:30,st:'ok',at:9});A.match(D.plain(fi(x,r).text),/^It had 100 g/)});
+test('recap: a finding that can’t be shown to be true is left out',()=>{const a=V('a','protein',[M7]),b=V('b','protein',['2026-12-08']),ok={title:'Monday had more protein',text:'It had {a}, and Tuesday {b}.',facts:[a,b],checks:[{a:'a',is:'>',b:'b'}]};A.ok(fi(ok));
+ const bad=o=>A.equal(fi({...ok,...o}),null,JSON.stringify(o));
+ bad({checks:[{a:'a',is:'<',b:'b'}]});bad({checks:[]});bad({text:'It had 70 g, and Tuesday {b}.'});bad({text:'Friday had {a} and {b}.'});bad({text:'It had {z}.'});bad({text:'{a} <b>x</b>'});
+ bad({facts:[V('a','protein',['2026-12-13']),b]});bad({facts:[V('a','protein',['2026-12-14']),b]});bad({facts:[V('a','constructor',[M7]),b]});bad({facts:[V('a','kcal',[M7]),b]});for(const x of [null,1,{},{title:1},{title:'a',text:'b',facts:[null]}])A.equal(fi(x),null)});
+test('recap: written again only when that week changed',()=>{const r=recapLog(),s=D.weekSig(D.build(r,'2026-12-16'),M7);A.equal(D.weekSig(D.build(r,'2026-12-20'),M7),s);r.nights.set(M7,{s:7,r:60,h:50,b:55});A.notEqual(D.weekSig(D.build(r,'2026-12-16'),M7),s)});
+test('kinds: shares add up to 100, and a kind chosen by hand wins',()=>{for(const v of [[1,1,1,0],[5,3,2,1],[0,0,7,0],[333,333,334,1]])A.equal(D.shares(v).reduce((a,b)=>a+b),100);A.deepEqual(D.shares([0,0]),[0,0]);
+ const r=recapLog(),k=()=>D.build(r,'2026-12-16').kind({t:'Yogurt',n:'Yogurt'});A.equal(k(),'snack');r.config.set('kinds',{list:[{n:'yogurt',k:'sweet'},null,{n:'x',k:'nope'}]});A.equal(k(),'sweet')});
