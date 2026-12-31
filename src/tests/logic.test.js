@@ -5,6 +5,7 @@ const {DEVICE,Device}=require('../app/devices.js');global.Device=Device;
 /* The background reads its colors from the list at the top of style.css. */
 const css=require('fs').readFileSync(require('path').join(__dirname,'../app/style.css'),'utf8');global.document={documentElement:0};global.getComputedStyle=()=>({getPropertyValue:n=>new RegExp(n+':([^;]*);').exec(css)[1]});
 const D=global.DL=require('../app/logic.js'),Recap=require('../app/recap.js'),Daylight=require('../app/daylight.js');
+global.QUESTIONS=require('../app/questions.js');const Insights=require('../app/insights.js');
 const log=()=>({foods:new Map,days:new Map,weights:new Map,nights:new Map,reviews:new Map,config:new Map});
 const food=(r,d,k,p=60)=>r.foods.set('f'+r.foods.size,{d,t:'x',k,p,st:'ok',at:1}),weigh=(r,d,kg)=>r.weights.set('w'+r.weights.size,{d,kg,at:r.weights.size});
 const week=(r,m,k,days=7)=>{for(let i=0;i<days;i++)food(r,D.add(m,i),k)};
@@ -29,6 +30,12 @@ test('"500 kcal 30g protein" needs no estimate',()=>{A.deepEqual(D.explicit('sha
 test('an estimate is checked before it is saved',()=>{const e=D.readEstimate({items:[{name:'<b>x',kcal:300,protein:10}],low:500,high:100},true);A(e.lo<e.k&&e.hi>e.k);A.equal(D.readEstimate({items:[]}).st,'none');A.throws(()=>D.readEstimate({}));A.throws(()=>D.readEstimate({items:[{name:'a',kcal:'lots'}]}))});
 test('damaged records are ignored',()=>{const r=log();r.foods.set('a',{d:'nope',k:5});r.foods.set('b',null);r.weights.set('c',{d:'2026-12-23',kg:'x'});r.days.set('2026-12-23',{t:'Z'});r.nights.set('2026-12-23',{r:'<b>',w:'x'});const e=D.build(r,'2026-12-23').get('2026-12-23');A.equal(e.k,null);A.equal(e.t,null);A.equal(e.r,null)});
 test('a night is in only when all four numbers are there',()=>{const r=log(),d='2026-12-23';r.nights.set(d,{s:8,r:null,h:1,b:50});A(!D.nightIn(r,d));r.nights.set(d,{s:8,r:0,h:100,b:50});A(D.nightIn(r,d))});
+test('a night is in when it has the numbers that device sends',()=>{const r=log(),d='2026-12-23';r.nights.set(d,{s:7,h:50,b:55});A(D.nightIn(r,d,'shb'));A(!D.nightIn(r,d,'srhb'));A(!D.nightIn(r,d))});
+test('numbers that don’t fit the format are left out and named',()=>{const f=(x,t='2026-12-31')=>D.nightFaults(x,t);A.deepEqual(f({'2026-12-23':{s:7.4,r:61,z:null,h:58,b:55,nd:8,w:[]}}),[]);
+ A.match(f({'2026-12-23':{s:412}})[0],/Sleep on .*23.* came as 412. It should be hours/);A.match(f({'2026-12-22':{s:400},'2026-12-23':{s:412}})[0],/and 1 more like it/);A.match(f({'2026-12-23':{s:'7.4'}})[0],/came as "7.4"/);
+ A.match(f({'23/12/2026':{s:7}})[0],/isn’t a date/);A.match(f({'2027-02-01':{s:7}})[0],/still to come/);A.match(f({'2026-12-23':{hrv:50}})[0],/“hrv” isn’t part/);
+ A.match(f(Object.fromEntries([1,2,3,4,5].map(i=>['2026-12-0'+i,{r:.6}])))[0],/never above 1/);A.deepEqual(D.tidyNight({s:412,r:60,x:1}),{s:null,r:60,z:null,h:null,b:null,nd:null,w:[]})});
+test('typed hours of sleep are read the way people write them',()=>{for(const [t,m,w] of [['7.5','',7.5],['7,5','',7.5],['7:30','',7.5],['7h 30m','',7.5],['7','30',7.5],['7','',7],['','45',.75],['10h','',10]])A.equal(D.readHours(t,m),w,t+'|'+m);for(const [t,m] of [['',''],['730',''],['7.5','30'],['17',''],['0',''],['7','60'],['abc',''],['-7','']])A.equal(D.readHours(t,m),null,t+'|'+m)});
 test('only weightlifting counts as possible training',()=>{for(const n of ['weightlifting','Weight Lifting','strength_trainer'])A(D.isLift({n}),n);for(const n of ['activity','soccer','powerwalking',null])A(!D.isLift({n}),String(n))});
 test('sleep reads as people say it',()=>{A.equal(D.hm(6.4166),'6h 25m');A.equal(D.gap(.5),'30 min')});
 test('a new protein goal leaves earlier weeks as they were',()=>{const r=log(),g=(c,d)=>{r.config.set('main',c);return D.build(r,'2027-01-13').protein(d)};
@@ -193,3 +200,16 @@ test('standing: one answer from the pace of four weeks, silent without one',()=>
  const late=mk(.7,'2027-03-01');A.equal(late.ok,false);A.match(late.text,/^About \d+ (days|weeks) late at this pace$/);A.ok(late.reach>'2027-03-01');
  const good=mk(.7,'2027-06-30');A.equal(good.ok,true);A.equal(good.text,'On track for 30 Jun');
  A.equal(mk(0,'2027-06-30').text,'Not gaining at the moment');A.equal(mk(.7,'2027-06-30',6),null);A.equal(mk(.7,'2027-01-20'),null)});
+/* Monthly insights. Nights made from a fixed list of random numbers, so every run sees the same ones. */
+const rnd=s=>()=>(s=(s*16807)%2147483647)/2147483647;
+const nights=(n,f=()=>0,seed=7,last='2027-03-31')=>{const r=log(),u=rnd(seed);for(let i=n-1;i>=0;i--){const d=D.add(last,-i);night(r,d,{s:7+u()*1.6-.8+f(d),r:Math.round(40+u()*45),h:Math.round(50+u()*25),b:Math.round(52+u()*8)})}return D.build(r,last)};
+const friday=d=>[5,6].includes(D.dow(d))?-1.2:0;
+test('insights: six questions for each number, each with a title and its plain words',()=>{for(const q of 'srhb'){A.equal(QUESTIONS[q].length,6,q);for(const x of QUESTIONS[q])A(x.length===3&&typeof x[1]==='function'&&x[2].length>10,x[0]);A.equal(new Set(QUESTIONS[q].map(x=>x[0])).size,6)}});
+test('insights: nothing before 15 nights, one early sign up to 29, and up to four cards from 30',()=>{const at=(n,q='s')=>Insights.month(nights(n,friday),q,'2027-03');
+ A.deepEqual([14,15,29,30].map(n=>at(n).state),['none','early','early','on']);A.equal(at(14).l.length,0);A.equal(at(14).n,14);for(const q of 'srhb')for(const n of [15,22,29])A(at(n,q).l.length<=1);for(const q of 'srhb')A(at(200,q).l.length<=4)});
+test('insights: a planted pattern is found, and points the right way',()=>{const x=Insights.month(nights(90,friday),'s','2027-03').l.find(x=>x.h==='Your week');A.match(plainOf(x.say),/Friday and Saturday nights are .* shorter/);A(x.bars[0].v<x.bars[1].v);A.equal(x.bars[0].n+x.bars[1].n,90);
+ const up=Insights.month(nights(90,d=>-friday(d)),'s','2027-03').l.find(x=>x.h==='Your week');A(!up||!/Friday and Saturday/.test(plainOf(up.say)))});
+test('insights: random nights rarely give a weekly pattern',()=>{let n=0;for(let i=1;i<=60;i++)n+=Insights.month(nights(90,()=>0,i*997),'s','2027-03').l.some(x=>x.h==='Your week');A(n<=4,n+' of 60')});
+test('insights: a past month stays as it was when later nights arrive',()=>{const a=nights(120,friday),r=log();for(const e of a.range?[]:D.range('2026-12-02','2027-03-31').map(a.get))if(e.s!=null&&e.d<='2027-02-28')night(r,e.d,{s:e.s,r:e.r,h:e.h,b:e.b});const b=D.build(r,'2027-02-28');
+ for(const q of 'srhb')A.deepEqual(Insights.month(a,q,'2027-02').l.map(x=>x.say),Insights.month(b,q,'2027-02').l.map(x=>x.say))});
+test('insights: food questions wait for 30 logged days',()=>{const M=nights(90);A.equal(Insights.month(M,'s','2027-03').food,false);const r=log();for(let i=0;i<40;i++){const d=D.add('2027-03-31',-i);night(r,d,{s:7,r:60,h:60,b:55});food(r,d,2000+i*10)}A.equal(Insights.month(D.build(r,'2027-03-31'),'s','2027-03').food,true)});

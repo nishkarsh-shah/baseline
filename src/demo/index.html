@@ -29,13 +29,15 @@
 <script src="../app/daylight.js"></script>
 <script src="../app/logic.js"></script>
 <script src="../app/recap.js"></script>
+<script src="../app/questions.js"></script>
+<script src="../app/insights.js"></script>
 <script src="mock.js"></script>
 <script src="../app/store.js"></script>
 <script src="../app/charts.js"></script>
 <script src="../app/prompts.js"></script>
 <script>
 /* ?whoop loads the add-on, ?checks loads the page tests. */
-for(const [k,f] of [['whoop','../app/addons/whoop/whoop.js'],['checks','../tests/page-checks.js']])if(new URLSearchParams(location.search).has(k))document.write('<script src="'+f+'"></'+'script>');
+for(const [k,f] of [['whoop','../app/addons/sync.js'],['whoop','../app/addons/whoop/whoop.js'],['checks','../tests/page-checks.js']])if(new URLSearchParams(location.search).has(k))document.write('<script src="'+f+'"></'+'script>');
 </script>
 <script src="../app/app.js"></script>
 <script src="../app/motion.js"></script>

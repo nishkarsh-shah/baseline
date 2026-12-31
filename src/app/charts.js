@@ -1,5 +1,5 @@
 /* The number shown in Settings. src/demo/update.html lists what each version changed. */
-const VERSION='1.2';
+const VERSION='1.2.1';
 /* A second lock on everything drawn. Text is already escaped where it is written into the page; this also drops
    any element the page doesn't use and any attribute that could run code or load something. */
 const Clean=(()=>{

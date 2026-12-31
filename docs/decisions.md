@@ -1,53 +1,53 @@
 # Decisions
 
-The choices behind BaseLine, and the reasons for them.
+Why BaseLine works the way it does.
 
-## Estimates instead of exact amounts
+[Logging](#logging) · [Goals](#goals) · [Recaps](#recaps) · [Sleep](#sleep) · [Colors](#colors)
 
-Every entry is an estimate, and the app says so by showing a likely range. Asking for grams would be more precise, but few people keep that up. When an estimate looks off, the entry can be opened and the right number typed in.
+## Logging
 
-## Unanswered days stay unanswered
+| Choice | Why |
+| --- | --- |
+| **Food is an estimate, with a likely range** | Few people keep weighing every gram. You can correct any entry. |
+| **An unanswered day stays open** | Only you can say a session was missed. |
+| **Today asks about one open day at most** | Two rows of the same buttons made it easy to answer for the wrong day. |
+| **Only habits are offered for saving** | A meal is offered after four times in 30 days, and never again after a no. |
 
-"Missed" has to be chosen, for a day that was meant for training. A day nobody logged stays open and can be answered later.
+<img src="images/training.png" width="380" alt="The Training calendar for December: 8 sessions, 2 missed, 1 not answered. Days 2 and 18 are red for missed, and day 16 is an empty dashed circle for not answered.">
 
-<img src="images/training.png" width="440" alt="The Training calendar for December: 8 sessions, 2 missed, 1 not answered. Days 2 and 18 are red for missed, and day 16 is an empty dashed circle for not answered.">
+*Red was missed. The dashed circle was never answered.*
 
-The 2nd and the 18th were missed, so they are red. The 16th was never answered, so it stays an empty circle.
+## Goals
 
-Today asks about one such day at most, and only from the past week. Older ones become a single link to the Training page. Two rows of the same buttons looked like a mistake, and made it easy to answer for the wrong day.
+| Choice | Why |
+| --- | --- |
+| **Eating far too little is never a good day** | The day isn’t green, and the goal rises if weight falls too fast. |
+| **Claude never suggests skipping meals** | This goes for losing weight too. |
+| **A new goal counts from that week on** | Earlier weeks keep the goal they had. |
 
-## Eating too little never counts as a good day
+## Recaps
 
-When losing weight, a day far under the goal is not green, and Claude is told never to suggest skipping meals. The goal also rises again if weight falls too fast.
+| Choice | Why |
+| --- | --- |
+| **The app works out the insights, not Claude** | A language model gets some numbers wrong and picks something else each time. |
+| **Every finding is something you can change** | “Days with a big meal had more calories” is always true, so it was dropped. |
+| **Too little data is said plainly** | There is no pep talk to fill the space. |
 
-## A new goal only counts from that week on
+## Sleep
 
-This goes for the calorie goal, the training goal and the plan. Earlier weeks are still judged by the goal that applied then.
+| Choice | Why |
+| --- | --- |
+| **Each device keeps its own words** | Recovery, Readiness and Energy Score measure different things. |
+| **A missing score is left out** | An Apple Watch has no recovery score, so none is made up. |
+| **Food goes by week, sleep by the last seven nights** | On a Monday, “this week” would be a single night. |
 
-## What the colors mean
+## Colors
 
-Green is good or a goal reached, yellow is in between, and red is low or missed. Goal lines, rings and labels back them up.
+| Color | Meaning |
+| --- | --- |
+| **Green** | Good, better than usual, or a goal reached |
+| **Yellow** | In between, or a day that can still change |
+| **Red** | Low, worse than usual, or missed |
+| **White** | The main figure in a headline |
 
-A change for the better is green and a change for the worse is red, always with an arrow, a sign or a word next to it. The main figure in a headline is white between gray words, so color is left for changes and graphs.
-
-Yellow also marks today, but only for what can still change before the day ends, such as food and protein. A night is final once it is in, so on the HRV and resting HR graphs it is green, red or white by how it compares with the usual range.
-
-## Each device keeps its own words
-
-Recovery, readiness and energy are different scores with different levels, so none is renamed to fit another. An Apple Watch has no such score, so the app leaves it out.
-
-## No pep talk
-
-The recaps say when there is too little data. A finding has to point to something you can change. "Days with a big meal had more calories" was dropped, because it is always true.
-
-## The app works out the insights
-
-A language model left to write numbers gets some wrong, and picks a different insight each time. So the app compares the days itself, in a fixed order of topics, and shows less when the log has nothing clear to say. Claude estimates foods and suggests a few.
-
-## Food goes by weeks, sleep by the last seven nights
-
-Food weeks run Monday to Sunday, so the Week page, the recap and the calorie goal all talk about the same days. Sleep uses the last seven nights instead, because on a Monday "this week" would be a single night.
-
-## Only habits are offered for saving
-
-Asking after every entry would turn a shortcut into one more thing to dismiss. A meal is offered once it was logged four times in 30 days, and never again after a no.
+An arrow, a sign, a label or a word always backs up the color.

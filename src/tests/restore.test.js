@@ -15,3 +15,5 @@ test('random files never break a page or carry hidden parts',()=>{let s=7;const 
  for(let i=0;i<3000;i++){const mk=k=>Object.fromEntries(k.map(q=>[q,any()])),j={app:'BaseLine',foods:{a:{...file.foods.a1,...mk(['k','p','n','items','mul','k1','q','st'].slice(R(8)))}},days:{'2027-02-01':{t:'T',x:any()}},weights:{w:{d:'2027-02-01',kg:70,at:any()}},nights:{'2027-02-01':{s:any(),w:any()}},reviews:{},config:{main:mk(['plans','goal','goals','targets','target','floors','protein','gym','train','presets','unit','sleep','eats','height','noSave']),kinds:any()}};
   const r=D.restore(j,have(),T,ok);A(r);const h=have();for(const [p,x] of r.l){A(JSON.stringify(x).length<3e4);A(!JSON.stringify(x).includes('constructor'));const [c,id]=p.split('/');h[c].set(id,x)}
   const M=D.build(h,T);D.stats(M,'2027-02-01',T);D.weekText(M,'2027-02-01');D.weekLead(M,'2027-02-01');D.trainLead(M);D.foodLead(M)}});
+
+test('a file with only nights works, for devices that give a file',()=>{const r=D.restore({app:'BaseLine',nights:{'2027-01-20':{s:7.4,h:58,b:55}}},have(),T,ok);A.equal(r.l.length,1);A.equal(r.l[0][0],'nights/2027-01-20');A.equal(r.l[0][1].h,58)});

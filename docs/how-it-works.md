@@ -6,6 +6,8 @@ Plain HTML, CSS and JavaScript. No framework, no build step, no packages.
 |---|---|
 | `src/app/logic.js` | All rules: days, goals, trends, sentences. No page code, so Node can test it. |
 | `src/app/recap.js` | The weekly and monthly recaps: which comparisons to show, and their wording |
+| `src/app/insights.js` | Monthly insights: the rules for when an answer is clear enough to show |
+| `src/app/questions.js` | The 24 questions Monthly insights asks, six for each number. Change or add one here. |
 | `src/app/app.js` | Screens and actions |
 | `src/app/charts.js` | Charts, drawn as SVG |
 | `src/app/devices.js` | What each device maker calls its scores, and where their levels start |
@@ -15,7 +17,7 @@ Plain HTML, CSS and JavaScript. No framework, no build step, no packages.
 | `src/app/store.js` | Saving and syncing |
 | `src/app/prompts.js` | The setup prompt, and one prompt for each sleep source |
 | `src/app/profile.js` | Optional details about the person. Blank here. |
-| `src/app/addons/` | Optional device add-ons. Not loaded by default. |
+| `src/app/addons/` | Optional device add-ons, and `sync.js`, the part they share. Not loaded by default. |
 | `src/demo/` | A stand-in for Claude with invented data, and the walkthrough (`guided.html`, `guide.js`, `guide.css`) and the update page (`update.html`) |
 | `src/make-prompts.js` | Writes `docs/prompts.md` from `src/app/prompts.js` |
 
@@ -58,7 +60,9 @@ A restore only fills gaps. A record that already exists stays as it is, and goal
 
 - Food trends go by full weeks, Monday to Sunday.
 - A night is compared with nights like it from the 60 before: the same kind of day before, and the same side of 7 hours of sleep. With fewer than 5 of them, one of those conditions is dropped.
-- The cards on a month’s sleep pages compare that month with the one before, and up to six whole months of nights by sleep, training and food, such as July to December. They say “No clear difference” when the gap is small, or no larger than chance would make it.
+- A month’s sleep pages first show that month beside up to seven others. Then they answer questions from up to a year of nights, ending with that month. A question without a clear answer has no card.
+- An answer shows when the difference is large enough to matter, larger than chance would make it, and points the same way in both halves of the nights. A question that tries more things is held to a stricter limit. It is still a pattern, not proof, and now and then one will be chance.
+- The first insight can show after 15 nights, as one card marked “Early sign”. From 30 nights there are up to four cards without the mark. Questions about food start after 30 logged days.
 - The usual range comes from the last 30 nights. One night outside it is marked, and two or more in a row are filled in.
 - Today, Weight and Food say if the goal is on track with one calculation, `standing` in `logic.js`: the date the goal is reached at the pace of the last four weeks, against the goal date. Without enough weigh-ins it is left out. A weigh-in older than 7 days is shown with its date, not as today's weight.
 - A change from last week or last month only shows when both sides have enough days.
@@ -133,22 +137,78 @@ Every measure for one month. Each has its own kind of chart, so they are easy to
 
 Sleep and recovery is off until someone turns it on in Settings, or a source is added. While it is off, the pages leave it out, nothing is sent to Claude about it and the device is not read. Nights that were already saved are kept.
 
-A source is one file, loaded in `index.html` before `app.js`, that defines one function:
+Without a device, hours of sleep are typed in on Today. A device needs only its own small part. The cards, the charts, the syncing and the checks are the same for all of them.
+
+### The format of a night
+
+Every source gives the same thing: a date, and the numbers of that night.
+
+```json
+{"2026-12-23": {"s": 7.4, "r": 61, "z": 82, "h": 58, "b": 55, "nd": 8.1}}
+```
+
+| Field | What it is | Unit |
+| --- | --- | --- |
+| `s` | Time asleep, without time awake in bed | Hours, 0 to 24 |
+| `r` | The morning score, such as Recovery, Readiness or Energy Score | 0 to 100 |
+| `z` | The sleep score | 0 to 100 |
+| `h` | Average heart rate variability of the night | Milliseconds, 0 to 400 |
+| `b` | Resting heart rate, or the one asleep if the maker uses that | Beats a minute, 20 to 200 |
+| `nd` | Sleep the maker says the night needed | Hours, 0 to 24 |
+
+- **Date:** the day you woke up, in local time. A day runs until 4 am.
+- **Naps:** left out. The longest sleep of a day is the night.
+- **Missing numbers:** left out, never estimated and never 0.
+- **Anything else:** not saved. After a sync, **Check** in Settings says what didn’t fit, such as sleep sent in minutes.
+- **Different makers:** HRV and scores are measured in different ways, so compare them only with nights from the same device.
+
+### A device that syncs
+
+It takes two files in `src/app/addons/<device>/`, with WHOOP as the example:
+
+1. **A script for the Mac**, like `whoop.py`. `<file> sync <days> <back>` prints `{"days": {…}}` in the format above for that many nights, ending `back` days ago, or `{"error": "…"}` in plain words. Keep what `whoop.py` does for safety: the maker’s address is fixed in the code, redirects are not followed, and the login stays in the Keychain.
+2. **A short file for the page**, like `whoop.js`:
 
 ```js
-function Source({Store, D, saveNights, changed}) {
-  const state = {busy: 0, bad: 0, t: ''};          // t is the short status shown in Settings
-  async function sync(desk, ask) {                 // desk: the Mac app's tools, or null. ask: the person pressed Sync now
-    saveNights({'2026-12-23': {s: 7.4, r: 61, h: 58, b: 55}});
-    changed();                                     // draws the page again
-  }
-  return {name: 'My device', state, sync};
+function Source(api) {
+  return Sync(api, {name: 'Garmin', has: 'shb', file: 'garmin.py', pin: '<SHA-256 of garmin.py>', part: 60, pause: 7000, years: 3});
 }
 ```
 
-`name` picks the maker's own words and levels from `devices.js`, so spell it as it is there. Garmin's morning score is Training Readiness, Samsung's is Energy Score, and an Apple Watch has none. A name that isn't in the file gets plain words. Makers change their scales, so check an entry against their help pages before relying on it.
+`has` lists the numbers a finished night has on that model. The app checks every hour until they are all in. `part` and `pause` are the nights in one request and the wait between requests, for the maker’s limits. `sync.js` does the rest: permission, the hourly check, older nights and messages.
 
-`saveNights` keeps only `s`, `r`, `z`, `h`, `b` and `nd`, within sensible ranges, plus weightlifting sessions. It takes nights from up to about three years back, so a source can hand over all it has. A year of nights draws as fast as a month. The app calls `sync` by itself only inside the installed Mac app. A source that works without it has to start itself.
+To connect it, load `sync.js` and then the device’s file in `index.html` before `app.js`. The page also needs full access and the `desktop` capability, as the [WHOOP prompt](prompts.md#whoop) shows. The script goes into the same folder on the Mac, with the same permissions.
+
+### A device that syncs through your phone
+
+Some makers don’t offer their data online, but the phone has it. The phone saves a small file to a cloud folder, and the Mac reads it from there. No key or password is needed.
+
+| Phone | How the file gets out | Where the Mac finds it |
+| --- | --- | --- |
+| iPhone | A Shortcut reads the Health app. An automation runs it when a certain app is opened | iCloud Drive |
+| Android 14 or later | Health Connect exports everything once a day, to a `Health Connect.zip` | The Google Drive app’s folder |
+
+It takes the same two files as above. The script reads the newest file instead of asking a website. These points are different:
+
+- **Save the last 7 nights each time,** so a day the phone skipped fills itself in.
+- **Last night not there yet:** print the nights there are. The app looks again until it comes.
+- **Older nights:** keep the one big download beside the script and read them from there, so nothing has to be added by hand.
+- **Only the needed file:** its folder is fixed in the script, and nothing else there is opened. The Mac may ask once for access to it.
+- **`has`:** list only what the phone really shares. Scores often stay in the maker’s own app.
+
+### A device that gives you a file
+
+This is for people without a Mac, and for makers that share nothing else. It doesn’t update by itself. Each new file holds every night so far, so one now and then fills the gap, and hours can be typed in between.
+
+
+1. Read the maker’s file on the computer and turn it into the format above.
+2. Write it as a BaseLine backup that holds only nights: `{"app": "BaseLine", "nights": {…}}`.
+3. Set `sleepFrom` in `profile.js` to the device’s name, so its own words and levels are used.
+4. Add the file in Settings, under **Restore a backup**. It fills in missing nights and replaces nothing, so a night typed in by hand stays as it is.
+
+### Names and levels
+
+The name picks the maker’s own words and levels from `devices.js`, so spell it as it is there. Garmin’s morning score is Training Readiness, Samsung’s is Energy Score, and an Apple Watch has none. A name that isn’t in the file gets plain words. Makers change their scales, so check an entry against their help pages before relying on it.
 
 ## Updates
 

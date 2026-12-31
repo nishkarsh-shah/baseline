@@ -44,11 +44,12 @@ const KIND={whoop:{n:'WHOOP',has:'rhb',i:svg('<rect x="4" y="5" width="8" height
  watch:{n:'Apple Watch',has:'zhb',say:'Apple has a Sleep Score but no recovery score. '+LATER,i:svg('<rect x="3.6" y="4" width="8" height="8" rx="2.4"/><path d="M5.4 4 5.9 1.6h3.4l.5 2.4M5.4 12l.5 2.4h3.4l.5-2.4M13.2 7v1.6"/>')},
  fitbit:{n:'Fitbit or Pixel Watch',has:'rzhb',say:'Its score is called Readiness. '+LATER},garmin:{n:'Garmin',has:'rzhb',say:'Its score is Training Readiness, on watches that have it. '+LATER,i:svg('<circle cx="8" cy="8" r="4.4"/><path d="M5.8 3.9 6.2 1.6h3.6l.4 2.3M5.8 12.100l.4 2.300h3.600l.4-2.300M8 5.900V8l1.300 1"/>')},
  oura:{n:'Oura',has:'rzhb',up:.45,say:'Its score is called Readiness. '+LATER},samsung:{n:'Samsung Galaxy Watch',has:'rzhb',up:.5,say:'Its score is called Energy Score. '+LATER},
- other:{n:'Another device',from:'Your device',has:'hb',say:'You fill in its name, and Claude plans it with you.'},typed:{n:'No device, I type it in',from:'Typed in',has:'',say:'One number each morning. Claude adds the box for you.'}};
+ other:{n:'Another device',from:'Your device',has:'hb',say:'You fill in its name, and Claude plans it with you.'},typed:{n:'No device, I type it in',from:'Typed in',has:'',say:'Two small boxes on Today, for hours and minutes.'}};
 const kindOf=()=>{try{return localStorage.getItem('baseline-kind')}catch{return null}};
+/* Two patterns for Monthly insights to find: Friday and Saturday nights are shorter, and training lowers HRV the next morning. */
 function invent(kind){
- const S={};let x=7;const r=()=>(x=(x*16807)%2147483647)/2147483647;r();
- for(let i=60;i>=0;i--){const q=DL.add(today,-i),s0=5.7+r()*2.7+(i<14?.25:0),r0=r(),s=Math.round((i?s0:7.7)*60)/60,rc=Math.round(Math.min(97,Math.max(19,22+(s-5.5)*22+(i?r0:.4)*20))),h=Math.round(46+rc*.3+r()*9),b=Math.round(62-rc*.09+r()*3);
+ const S={},log=MOCK.data();let x=7;const r=()=>(x=(x*16807)%2147483647)/2147483647;r();
+ for(let i=60;i>=0;i--){const q=DL.add(today,-i),s0=5.7+r()*2.7+(i<14?.25:0)+([5,6].includes(DL.dow(q))?-.75:.2),hard=log['days/'+DL.add(q,-1)]?.t==='T',r0=r(),s=Math.round((i?s0:7.7)*60)/60,rc=Math.round(Math.min(97,Math.max(19,22+(s-5.5)*22+(i?r0:.4)*20))),h=Math.round(46+rc*.3+r()*9-(i&&hard?9:0)),b=Math.round(62-rc*.09+r()*3);
   S[q]={s,w:[],at:1,...(kind==='whoop'?{nd:Math.round((7.6+(i*37%11)/10)*60)/60}:{}),...Object.fromEntries(Object.entries({r:KIND[kind].up?Math.round(rc+(100-rc)*KIND[kind].up):rc,z:Math.round(Math.min(98,54+(s-5.7)*14+r0*6)),h,b}).filter(([q])=>KIND[kind].has.includes(q)))}}
  return S}
 function nights(kind){
@@ -215,7 +216,7 @@ function enter(s,p=opened.has(s)||!READ[s]?'do':'read'){
  /* Early in a month the current page is nearly empty, so show the last full one. */
  const to={week:()=>early()?'week-'+lastWeek():'week',recap:()=>'recap-'+recapWeek(),setup:()=>'setup',sleep:()=>weekOf(KIND[kind].has.includes('r')?'r':'s')}[s];
  if(to)setTimeout(()=>{if(stage===s)App.go(to())},60)}
-const weekOf=q=>`sleep-${q}-week-${early()?lastWeek():DL.monday(today)}`,monthOf=q=>`sleep-${q}-month-${+today.slice(8)<8?lastMonth():today.slice(0,7)}`,toCompare=()=>setTimeout(()=>{if(stage==='sleep'&&span()==='month')$('sbody').querySelector('.gw')?.scrollIntoView({block:'start',behavior:calm.matches?'auto':'smooth'})},700);
+const weekOf=q=>`sleep-${q}-week-${early()?lastWeek():DL.monday(today)}`,monthOf=q=>`sleep-${q}-month-${+today.slice(8)<8?lastMonth():today.slice(0,7)}`,toCompare=()=>setTimeout(()=>{if(stage==='sleep'&&span()==='month')$('sbody').querySelector('.qh')?.scrollIntoView({block:'start',behavior:calm.matches?'auto':'smooth'})},700);
 const num=()=>/^#sleep-([a-z])/.exec(location.hash)?.[1]||(KIND[kind].has.includes('r')?'r':'s');
 /* Closes the saved meals list and stops a step that was about to start. */
 const leave=()=>{if($('pmb').getAttribute('aria-expanded')==='true')$('pmb').click();told='';clearTimeout(moving);moving=0};

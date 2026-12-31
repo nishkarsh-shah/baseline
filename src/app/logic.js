@@ -192,7 +192,33 @@ const band=(u,v)=>{const s=Math.max(1,u.sd),a=u.m-s,b=u.m+s,r=Math.round(v);retu
 
 const isLift=w=>/weight.?lifting|strength.?train/i.test(String(w?.n||''));
 /* Last night is in once all four numbers are there. */
-const nightIn=(raw,d)=>{const x=raw.nights.get(d);return !!x&&['s','r','h','b'].every(q=>num(x[q])!=null)};
+/* The one format for a night, whatever device it comes from: the lowest and highest value of each number, and what it is in words. */
+const NIGHT={s:[0,24,'Sleep','hours, from 0 to 24'],r:[0,100,'The morning score','a number from 0 to 100'],z:[0,100,'The sleep score','a number from 0 to 100'],h:[0,400,'HRV','milliseconds, from 0 to 400'],b:[20,200,'Resting heart rate','beats a minute, from 20 to 200'],nd:[0,24,'Sleep needed','hours, from 0 to 24']};
+const fitsNight=(q,v)=>typeof v==='number'&&v>=NIGHT[q][0]&&v<=NIGHT[q][1];
+/* Keeps only the expected numbers, and weightlifting sessions. */
+function tidyNight(x){
+ const v={};for(const q in NIGHT)v[q]=fitsNight(q,x?.[q])?x[q]:null;
+ v.w=(Array.isArray(x?.w)?x.w:[]).filter(w=>isLift(w)&&num(w.m)>0).slice(0,5).map(w=>({n:'weightlifting',m:Math.round(num(w.m,0,1440)||0),st:/^\d{1,2}:\d\d [ap]m$/.test(w.st)?w.st:''}));return v}
+/* What tidyNight would leave out, in words, so a new device with a wrong unit or date says so instead of showing nothing. One line for each kind. */
+function nightFaults(days,today){
+ const o={},put=(k,t)=>{(o[k]??={t,n:0}).n++},show=v=>JSON.stringify(v)?.slice(0,20)??'nothing',ones={r:[],z:[]};
+ for(const [d,x] of Object.entries(days||{})){
+  if(!isDate(d)){put('date',`“${String(d).slice(0,20)}” isn’t a date like 2026-12-23`);continue}
+  if(d>add(today,1)){put('late',`${d} is still to come`);continue}
+  for(const [q,v] of Object.entries(x||{})){if(q==='w'||v==null)continue;if(!NIGHT[q]){put('?'+q,`“${q.slice(0,20)}” isn’t part of the format`);continue}
+   if(!fitsNight(q,v))put(q,`${NIGHT[q][2]} on ${short(d)} came as ${show(v)}. It should be ${NIGHT[q][3]}`);else if(ones[q])ones[q].push(v)}}
+ for(const q in ones)if(ones[q].length>4&&Math.max(...ones[q])<=1)put(q+'1',`${NIGHT[q][2]} is never above 1. It should be ${NIGHT[q][3]}`);
+ return Object.values(o).map(({t,n})=>t+(n>1?`, and ${n-1} more like it.`:'.'))}
+/* Is the night complete? has: the numbers this device sends. WHOOP, for one, sends sleep first and recovery later. */
+const nightIn=(raw,d,has='srhb')=>{const x=raw.nights.get(d);return !!x&&[...has].every(q=>num(x[q])!=null)};
+/* Hours of sleep as people type them: 7.5, 7,5, 7:30, 7h 30m, or 7 with 30 in the box for minutes. Null when it isn't clear. */
+function readHours(t,more=''){
+ const s=String(t??'').trim().toLowerCase().replace(',','.'),x=String(more??'').trim();let m,h=null;
+ if(m=/^(\d{1,2}):([0-5]\d)$/.exec(s))h=+m[1]+m[2]/60;
+ else if(m=/^(\d{1,2}(?:\.\d+)?)\s*(?:h|hrs?|hours?)?$/.exec(s))h=+m[1];
+ else if(m=/^(\d{1,2})\s*(?:h|hrs?|hours?)\s*([0-5]?\d)\s*(?:m|mins?|minutes?)?$/.exec(s))h=+m[1]+m[2]/60;
+ if(h==null&&!s&&x)h=0;if(h==null||x&&(!/^[0-5]?\d$/.test(x)||h%1))return null;
+ h+=(+x||0)/60;return h>0&&h<=16?Math.round(h*60)/60:null}
 /* Sleep time as people say it: 6h 25m. Gaps under an hour read as minutes. */
 const hm=h=>{const m=Math.round(h*60);return `${Math.floor(m/60)}h ${m%60}m`},gap=h=>{const m=Math.round(Math.abs(h)*60);return m<60?m+' min':hm(m/60)};
 /* How many days to ask a device for: the last few, or back to the last sync after a gap. */
@@ -340,7 +366,7 @@ const flats=(l,n)=>(Array.isArray(l)?l:[]).slice(0,n).filter(obj).map(flat);
 /* A food or weigh-in: words where words belong, numbers where numbers belong. */
 const entry=x=>{const o=flat(x);for(const k of Object.keys(o))if(o[k]!==null&&(RSTEXT.includes(k)&&typeof o[k]!=='string'||RSNUM.includes(k)&&typeof o[k]!=='number'))delete o[k];return o};
 function restore(j,have,today,okReview){
- if(!obj(j)||j.app!=='BaseLine'||!['foods','days','weights','config'].some(c=>obj(j[c])))return null;
+ if(!obj(j)||j.app!=='BaseLine'||!['foods','days','weights','nights','config'].some(c=>obj(j[c])))return null;
  const l=[],n={foods:0,weights:0,days:0,nights:0,reviews:0,meals:0,goals:false,other:false,kept:false,bad:0};
  const each=(from,c,key,make)=>{for(const [id,x] of Object.entries(obj(from)?from:{})){if(have[c].has(id))continue;const v=/^[\w-]{1,80}$/.test(id)&&obj(x)?make(id,x):null;if(v){l.push([c+'/'+id,v]);n[key]++}else n.bad++}};
  const past=d=>typeof d==='string'&&isDate(d)&&d>='2000-01-01'&&d<=today;
@@ -362,6 +388,6 @@ function restore(j,have,today,okReview){
  if(k1.length){l.push(['config/kinds',{list:[...k1,...k0].slice(-500),at:0}]);n.other=true}
  return {l,n}}
 
-return {restore,KINDS,KNAME,kinds,shares,plain,askDay,qty,portions,count,one,setQty,stepQty,roomFor,already,twin,hi,hm,gap,weekLead,catchUp,path,pathText,standing,gapTo,old,foodLead,nightLead,trainLead,monthLead,NEED_DAYS,DAY,MIN_P,STEP,MAX_K,band,MIN_K,maxPace,floorAt,inText,LESS,DOWN,lowest,meets,planAt,MON,WDL,parse,iso,add,diff,dow,monday,isDate,todayAt,long,short,span,range,monthDays,addMonth,mean,rd,num,trainGoal,protein,ownGoals,build,stats,weighed,daily,pace,current,need,typical,checkWeight,unit,wn,wt,wtu,goalText,toKg,norm,explicit,known,usual,readEstimate,usualNight,outs,similar,nightSay,weekNight,goesWith,title,amount,isLift,nightIn,syncDays,olderBack,weekText,F}
+return {restore,KINDS,KNAME,kinds,shares,plain,askDay,qty,portions,count,one,setQty,stepQty,roomFor,already,twin,hi,hm,gap,weekLead,catchUp,path,pathText,standing,gapTo,old,foodLead,nightLead,trainLead,monthLead,NEED_DAYS,DAY,MIN_P,STEP,MAX_K,band,MIN_K,maxPace,floorAt,inText,LESS,DOWN,lowest,meets,planAt,MON,WDL,parse,iso,add,diff,dow,monday,isDate,todayAt,long,short,span,range,monthDays,addMonth,mean,rd,num,trainGoal,protein,ownGoals,build,stats,weighed,daily,pace,current,need,typical,checkWeight,unit,wn,wt,wtu,goalText,toKg,norm,explicit,known,usual,readEstimate,usualNight,outs,similar,nightSay,weekNight,goesWith,title,amount,isLift,NIGHT,tidyNight,nightFaults,readHours,nightIn,syncDays,olderBack,weekText,F}
 })();
 if(typeof module!=='undefined')module.exports=DL;

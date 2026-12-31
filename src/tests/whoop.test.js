@@ -1,6 +1,7 @@
 // The WHOOP add-on when the app's window is hidden.  Run: node --test src/tests/*.test.js
 const test=require('node:test'),A=require('node:assert/strict'),fs=require('fs'),path=require('path');
-const Source=new Function(fs.readFileSync(path.join(__dirname,'../app/addons/whoop/whoop.js'),'utf8')+';return Source')();
+const CODE=['sync.js','whoop/whoop.js'].map(f=>fs.readFileSync(path.join(__dirname,'../app/addons',f),'utf8')).join('\n');
+const Source=new Function(CODE+';return Source')();
 /* fails: how many runs are refused before one works. */
 async function sync(ask,fails,code='ENOTSUP'){
  const seen={runs:0,shown:0,saved:0};
@@ -22,7 +23,7 @@ test('other errors are not tried again',async()=>{const s=await sync(true,9,'EPE
 const logic=new Function('PROFILE',fs.readFileSync(path.join(__dirname,'../app/logic.js'),'utf8')+';return DL')({});
 async function older(state,ask,nights,failAt,junk){
  const raw={config:new Map(state?[['nights',state]]:[]),nights:new Map([['x',1]])},backs=[],saved=new Set();let runs=0;
- const src=new Function('setTimeout',fs.readFileSync(path.join(__dirname,'../app/addons/whoop/whoop.js'),'utf8')+';return Source')(f=>f())({changed(){},Store:{phase:'ready',raw:()=>raw},
+ const src=new Function('setTimeout',CODE+';return Source')(f=>f())({changed(){},Store:{phase:'ready',raw:()=>raw},
   D:{...logic,todayAt:()=>'2026-12-31',nightIn:()=>false},
   saveNights(d,more={}){raw.config.set('nights',{...raw.config.get('nights'),at:1,exact:2,...more});const k=Object.keys(d);k.forEach(x=>saved.add(x));return k.length}});
  await src.sync({permissions:{state:async()=>'granted'},childProcess:{exec:async c=>{if(++runs===failAt)return {stdout:'{"error":"WHOOP is busy."}'};
