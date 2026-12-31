@@ -22,13 +22,15 @@ When losing weight, a day far under the goal is not green, and Claude is told ne
 
 ## A new goal only counts from that week on
 
-This goes for the calorie goal, the gym goal and the plan. Earlier weeks are still judged by the goal that applied then.
+This goes for the calorie goal, the training goal and the plan. Earlier weeks are still judged by the goal that applied then.
 
-## Colors that work with red-green color blindness
+## What the colors mean
 
-The green, yellow and red were picked so they stay apart, and checked in simulations. Goal lines, rings and labels back them up.
+Green is good or a goal reached, yellow is in between, and red is low or missed. Goal lines, rings and labels back them up.
 
-A change for the better is green and a change for the worse is red, always with an arrow, a sign or a word next to it. Blue only marks the main figure in a headline.
+A change for the better is green and a change for the worse is red, always with an arrow, a sign or a word next to it. The main figure in a headline is white between gray words, so color is left for changes and graphs.
+
+Yellow also marks today, but only for what can still change before the day ends, such as food and protein. A night is final once it is in, so on the HRV and resting HR graphs it is green, red or white by how it compares with the usual range.
 
 ## Each device keeps its own words
 
@@ -36,7 +38,7 @@ Recovery, readiness and energy are different scores with different levels, so no
 
 ## No pep talk
 
-The app works out the recaps from the log, so their numbers can't be made up. They say when there is too little data. A finding has to point to something you can change. "Days with a big meal had more calories" was dropped, because it is always true.
+The recaps say when there is too little data. A finding has to point to something you can change. "Days with a big meal had more calories" was dropped, because it is always true.
 
 ## The app works out the insights
 

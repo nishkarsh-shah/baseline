@@ -18,7 +18,7 @@ test('Today asks about one unanswered day, and only from the past week',()=>{con
 test('an unanswered day stays unanswered, never missed',()=>{const r=log();food(r,'2026-12-23',1500);const M=D.build(r,'2026-12-26');A.equal(M.st('2026-12-24'),'?');A.equal(D.stats(M,'2026-12-21','2026-12-27').un,3)});
 test('the calorie goal moves in small steps, only after a week that got close',()=>{const r=log();week(r,'2026-12-28',1600);week(r,'2027-01-04',1700);week(r,'2027-01-11',1500);week(r,'2027-01-18',1900,3);week(r,'2027-01-25',1900);
  A.deepEqual(D.build(r,'2027-02-01').targets.map(t=>t.k),[null,1750,1900,1900,1900,2050])});
-test('the goal holds when weight already rises fast enough',()=>{const r=log();week(r,'2026-12-28',2000);week(r,'2027-01-04',2000);[64,64.3,64.7,65,65.4,65.7].forEach((k,i)=>weigh(r,D.add('2026-12-28',i*2+1),k));const M=D.build(r,'2027-01-11');A.equal(M.targets[2].k,M.targets[1].k);A.match(M.targets[2].why,/enough/)});
+test('the goal holds when weight already rises fast enough',()=>{const r=log();week(r,'2026-12-28',2000);week(r,'2027-01-04',2000);[64,64.3,64.7,65,65.4,65.7].forEach((k,i)=>weigh(r,D.add('2026-12-28',i*2+1),k));const M=D.build(r,'2027-01-11');A.equal(M.targets[2].k,M.targets[1].k);A.match(M.targets[2].why,/so it stayed the same/)});
 test('the goal never passes its limit by itself',()=>{const r=log();week(r,'2026-12-28',3300,70);A.equal(D.build(r,'2027-03-08').target('2027-03-08'),3200)});
 test('a new calorie goal leaves earlier weeks as they were',()=>{const r=log();week(r,'2027-01-04',1900,56);const k=c=>{r.config.set('main',c);return D.build(r,'2027-02-28').targets.map(x=>x.k)};
  const a=k({targets:[{m:'2027-01-18',k:2200}]}),b=k({targets:[{m:'2027-01-18',k:2200},{m:'2027-02-15',k:2800}]});A.deepEqual(a.slice(0,6),b.slice(0,6));A.equal(b[6],2800)});
@@ -48,7 +48,7 @@ const losing=(k,kgs,cfg=lose())=>{const r=log();r.config.set('main',cfg);k.forEa
 const line=(from,perWeek,weeks=4)=>[...Array(weeks*2)].map((_,i)=>{const n=Math.floor(i/2)*7+(i%2?3:0);return [D.add(W0,n),from+perWeek*n/7]});
 test('losing: the goal starts a little under the average and only drops when weigh-ins show it is needed',()=>{
  let M=D.build(losing([2300,2050,2050,2050],line(82,0)),W4);A.equal(M.target(W0),null);A.equal(M.target(W1),2050);A.equal(M.target(W2),2050,'changed a week ago');A.match(M.targets[2].why,/every second week/);A.equal(M.target(W3),1950);A.equal(M.target(W4),1950);
- M=D.build(losing([2300,2050,2050,2050],line(82,-.4)),W4);A.equal(M.target(W4),2050);A.match(M.targets.at(-1).why,/which is enough/);
+ M=D.build(losing([2300,2050,2050,2050],line(82,-.4)),W4);A.equal(M.target(W4),2050);A.match(M.targets.at(-1).why,/so it stayed the same/);
  M=D.build(losing([2300,2050,2050],[]),W3);A.equal(M.target(W3),2050,'no weigh-ins, no change')});
 test('losing: too fast raises the goal, eating far too little never lowers it',()=>{
  let M=D.build(losing([2300,2050,2050],line(82,-1.2)),W3);A.deepEqual([W1,W2,W3].map(M.target),[2050,2200,2200]);A.match(M.targets[2].why,/is fast\. It went up 150/);A.match(M.targets[3].why,/went up a week ago/);
@@ -120,7 +120,7 @@ const monthLog=(cfg={})=>{const r=log(),put=(d,t,k,p,kd)=>r.foods.set('g'+r.food
  for(const d of D.range('2026-12-28','2027-01-31')){const w=D.dow(d),i=D.diff(d,'2026-12-28'),T=[0,2,4].includes(w),short=[1,3].includes(w);put(d,'Rice bowl',1500+i%3*20,50,'meal');if(w<5)put(d,'Trail mix',500,10,'snack');if(T)put(d,'Protein shake',200,30,'shake');
   r.days.set(d,{t:T?i>13&&i<21&&w===4?'M':'T':'R'});r.nights.set(d,{s:short?6:8.2,r:short?45+i%4:80+i%5});if(i%2)weigh(r,d,64+i*.03)}return r};
 test('recap: one insight for each topic, in order, and only what the log shows',()=>{const w=Recap.weekly(D.build(monthLog(),'2027-02-01'),'2027-01-04');A.deepEqual(w.l.map(x=>x.topic).slice(0,3),['Food','Training','Sleep and recovery']);A.equal(w.few,false);
- A.equal(w.l[1].title,'Goal met, with 3 sessions');A.match(w.l[2].title,/recovered better after 8 hours of sleep|halved after nights/);for(const x of w.l)for(const q of x.rows)A.notEqual(q.a,q.b);
+ A.equal(w.l[1].title,'Goal met, with 3 sessions');A.match(w.l[2].title,/recovered better after 7 hours of sleep|halved after nights/);for(const x of w.l)for(const q of x.rows)A.notEqual(q.a,q.b);
  const e=wk7(log());A.equal(e.l.length,0);A.equal(e.few,true)});
 test('recap: days alike say nothing, and a late entry changes the numbers',()=>{const r=log();week(r,M7,2000);A.equal(wk7(r).l.filter(x=>x.topic==='Food').length,0);
  const q=recapLog(),f=()=>JSON.stringify(wk7(q).l),a=f();q.foods.set('late',{d:M7,t:'Tofu',n:'Tofu',kd:'meal',k:900,p:60,st:'ok',at:9,items:[]});A.notEqual(f(),a)});
@@ -130,10 +130,10 @@ test('recap: one snack short uses a snack from the log, and never shows while lo
  A(T>0);A.equal(x.title,'You were one snack short of your goal on 7 days');A.match(x.tip,/Trail mix has about 300 kcal/);A.deepEqual([x.rows[0].va,x.rows[0].vb],[T,T-200]);
  for(const y of [mk({plans:[{m:'2026-11-16',a:'lose'}],goal:{kg:60,by:'2027-06-30',a:'lose'}},300,200),mk({},300,500),mk({},300,0)])A.equal(y.x,undefined)});
 test('recap: training is yes or no, and open days are never called missed',()=>{const t=(s,g)=>{const r=log();food(r,M7,2000);if(g!=null)r.config.set('main',{train:g});[...s].forEach((c,i)=>c!=='-'&&r.days.set(ymd(i),{t:c}));return Recap.training(D.build(r,'2026-12-16'),M7)?.title};
- A.equal(t('TRTRTRR'),'Goal met, with 3 sessions');A.equal(t('TRTRTTR'),'1 session more than your goal of 3');A.equal(t('TRTRMRR'),'1 session short of your goal of 3');A.equal(t('RRRRRRR'),'Planned rest, so nothing missed');A.match(t('TRTR--R'),/2 of 3 sessions, with 2 days not answered/);A.match(t('-------'),/not answered/)});
-test('recap: the month counts weeks that ended in it, and opens once it is over',()=>{const r=monthLog({goal:{kg:70,by:'2027-06-30'}}),M=D.build(r,'2027-02-01'),x=Recap.monthly(M,'2027-01');A.equal(Recap.has(M,'2027-01'),true);A.equal(Recap.has(D.build(r,'2027-01-31'),'2027-01'),false);
- A.deepEqual(x.train.weeks.map(w=>w.m),['2026-12-28','2027-01-04','2027-01-11','2027-01-18','2027-01-25']);A.equal(x.train.title,'In 4 of 5 weeks');A.deepEqual(x.train.weeks.map(w=>w.say),['Met','Met','1 short','Met','Met']);
- A.match(x.work.title,/slower than planned/);A.equal(x.work.facts[0][0],'Gained');A.equal(x.work.facts[2][0],'To reach your goal on time');A.equal(x.l.length,3);A.equal(x.thing.t,'Eat 2,150 kcal on weekends'.replace('2,150',D.F(M.target('2027-01-31'))))});
+ A.equal(t('TRTRTRR'),'Goal met, with 3 sessions');A.equal(t('TRTRTTR'),'1 session more than your goal of 3');A.equal(t('TRTRMRR'),'1 session short of your goal of 3');A.equal(t('RRRRRRR'),'Planned rest, so nothing missed');A.match(t('TRTR--R'),/2\/3 sessions, with 2 days not answered/);A.match(t('-------'),/not answered/)});
+test('recap: the month counts weeks mostly in it, and opens once it is over',()=>{const r=monthLog({goal:{kg:70,by:'2027-06-30'}}),M=D.build(r,'2027-02-01'),x=Recap.monthly(M,'2027-01');A.equal(Recap.has(M,'2027-01'),true);A.equal(Recap.has(D.build(r,'2027-01-31'),'2027-01'),false);
+ A.deepEqual(x.train.weeks.map(w=>w.m),['2027-01-04','2027-01-11','2027-01-18','2027-01-25']);A.equal(x.train.title,'In 3/4 weeks');A.deepEqual(x.train.weeks.map(w=>w.say),['Met','1 short','Met','Met']);
+ A.match(x.work.title,/slower than planned/);A.equal(x.work.facts[0][0],'Gained');A.equal(x.work.facts[2][0],'To reach 70 kg on time');A.equal(x.l.length,3);A.equal(x.thing.t,'Eat 2,150 kcal on weekends'.replace('2,150',D.F(M.target('2027-01-31'))))});
 test('recap: too few weigh-ins never say if it is working',()=>{const r=monthLog({goal:{kg:70,by:'2027-06-30'}});r.weights.clear();weigh(r,'2027-01-05',64);weigh(r,'2027-01-25',66);const x=Recap.monthly(D.build(r,'2027-02-01'),'2027-01');A.equal(x.work.title,'Too early to tell');A.equal(x.thing.t,'Weigh in 3 mornings a week')});
 test('recap: gaining never treats more food as a problem, and losing never asks for more',()=>{const all=(cfg)=>{const M=D.build(monthLog(cfg),'2027-02-01');return JSON.stringify([Recap.monthly(M,'2027-01'),...['2027-01-04','2027-01-11','2027-01-18'].map(m=>Recap.weekly(M,m))])};
  A(!/over (your|both|the) goal/i.test(all({})));A(!/extra snack|filling snack|adds calories|on a low day|day you’re behind|Eat [\d,]+ kcal/.test(all({plans:[{m:'2026-12-01',a:'lose'}],goal:{kg:60,by:'2027-06-30',a:'lose'}})))});
@@ -145,3 +145,51 @@ test('the usual range and its word agree with the rounded numbers shown',()=>{co
 test('far off is twice the usual range, and at least a tenth of the usual number',()=>{const u={m:120,sd:20},f=v=>D.band(u,v).far;A.deepEqual([f(80),f(79),f(160),f(161)],[false,true,false,true]);const k={m:57,sd:1};A.deepEqual([D.band(k,60).out,D.band(k,60).far,D.band(k,63).far],[1,false,true])});
 test('one or two days of food make no headline',()=>{const r=log();week(r,'2027-01-04',1700);week(r,'2027-01-11',1800,2);A.match(D.weekLead(D.build(r,'2027-01-13'),'2027-01-11').replace(/<[^>]+>|[\u0001-\u001f]/g,''),/shows after|logged on/)});
 test('a change over the month needs weigh-ins on six days',()=>{const r=log();[1,5,9,13,18].forEach((n,i)=>weigh(r,D.add('2026-12-01',n),64+i*.1));A.equal(Recap.gained(D.build(r,'2026-12-31'),'2026-12-01','2026-12-31').ok,false);weigh(r,'2026-12-28',64.6);A.equal(Recap.gained(D.build(r,'2026-12-31'),'2026-12-01','2026-12-31').ok,true)});
+/* ---- The pages behind the Sleep and recovery card ---- */
+const night=(r,d,x)=>r.nights.set(d,{at:1,...x}),plainOf=t=>D.plain(t),T0='2027-01-20';
+/* 40 nights: h and b steady, sleep 7.5 h, training every other day. */
+const steady=(over={})=>{const r=log();for(let i=40;i>=0;i--){const d=D.add(T0,-i);night(r,d,{s:7.5,r:70+(i%3),h:60+(i%3),b:55+(i%2),...(over[i]||{})});if(i)r.days.set(d,{t:i%2?'T':'R',at:1})}return D.build(r,T0)};
+test('nights in a row outside the usual range are one stretch, and a missing night ends it',()=>{
+ const u={m:60,sd:3},f=(v,q='h')=>D.outs(v,q,u).map(r=>[r.a,r.b,r.n,r.bad]);
+ A.deepEqual(f([60,50,51,60,52]),[[1,2,2,true],[4,4,1,true]]);A.deepEqual(f([50,null,50]),[[0,0,1,true],[2,2,1,true]]);A.deepEqual(f([50,70]),[[0,0,1,true],[1,1,1,false]]);
+ A.deepEqual(f([70,70],'b'),[[0,1,2,true]]);A.deepEqual(f([63,57]),[]);A.deepEqual(D.outs([1,2],'h',null),[])});
+test('one night is compared with nights like it, and says when it is part of a bad stretch',()=>{
+ A.match(plainOf(D.nightSay(steady(),'h',T0)),/^HRV was 60 ms, normal after 7\+ hours of sleep and training\.$/);
+ A.match(plainOf(D.nightSay(steady({0:{h:80}}),'h',T0)),/19 ms higher than usual after 7\+ hours/);
+ A.match(plainOf(D.nightSay(steady({0:{h:45},1:{h:45},2:{h:44}}),'h',T0)),/your third night in a row below your usual range/);
+ A.match(plainOf(D.nightSay(steady({0:{b:75},1:{b:75}}),'b',T0)),/your second night in a row above/);
+ A.match(plainOf(D.nightSay(steady({0:{s:5}}),'s',T0)),/You slept 5h 0m, 2h 30m less than usual after a training day/);
+ const r=log();night(r,T0,{s:7,h:50});A.match(plainOf(D.nightSay(D.build(r,T0),'h',T0)),/A comparison shows after 5 nights/);A.equal(D.nightSay(D.build(log(),T0),'h',T0),'')});
+test('a better night is marked good and a worse one bad, whichever way the number goes',()=>{const c=(o,q)=>/\[([ud])\|/.exec(D.nightSay(steady({0:o}),q,T0))?.[1];A.equal(c({r:95},'r'),'u');A.equal(c({r:30},'r'),'d');A.equal(c({h:45},'h'),'d');A.equal(c({b:49},'b'),'u');A.equal(c({b:70},'b'),'d');A.equal(c({s:9},'s'),'u');A.equal(c({},'h'),undefined);
+ A.equal(D.similar(steady(),'h',T0).tag,'7+ h sleep, trained');A.equal(D.similar(steady({0:{s:5}}),'h',T0).tag,'trained')});
+test('conditions are dropped one at a time when too few nights are alike',()=>{const M=steady({0:{s:5}});const k=D.similar(M,'h',T0);A.equal(k.how,'a training day');A.ok(k.n>=5);A.equal(D.similar(steady(),'h',T0).how,'7+ hours of sleep and training')});
+test('the week names the night that stands out, or says that none does',()=>{
+ const m='2027-01-11',i=d=>D.diff(T0,d),low=i('2027-01-14');
+ A.match(plainOf(D.weekNight(steady(),'h',m)),/HRV stayed about the same all week, 60 ms to 62 ms|HRV stayed about the same all week, 60 to 62 ms/);
+ A.match(plainOf(D.weekNight(steady({[low]:{r:30,s:5}}),'r',m)),/Recovery was lowest on Thursday, 30%, after your shortest night/);
+ A.match(plainOf(D.weekNight(steady({[low]:{h:40},[low-1]:{h:41}}),'h',m)),/below your usual range 2 nights in a row, from Thursday/);
+ const r=log();A.equal(D.weekNight(D.build(r,T0),'s',m),'No nights were recorded this week.')});
+test('missing sleep is counted only when every night has an estimate',()=>{
+ const m='2027-01-11',nd={};for(let i=0;i<=40;i++)nd[i]={nd:7.5};const t=D.diff(T0,'2027-01-13');nd[t]={s:5,nd:8};
+ A.match(plainOf(D.weekNight(steady(nd),'s',m)),/You missed 3h 0m of sleep on the night into Wednesday/);nd[t-1]={s:5};A.doesNotMatch(plainOf(D.weekNight(steady(nd),'s',m)),/missed/);
+ A.match(plainOf(D.weekNight(steady(),'s',m)),/about the same all week, 7h 30m\.$/);nd[t]=nd[t-1]={nd:7.5};A.match(plainOf(D.weekNight(steady(nd),'s',m)),/nearly all the sleep you needed all week/)});
+test('what goes with a better night: a clear gap counts, and chance counts as the same',()=>{
+ const o={};for(let i=0;i<=40;i++)o[i]=i%4===0?{s:5.5,r:50,h:50}:{};const g=D.goesWith(steady(o),'r',T0),s=g.l.find(x=>x.n==='Sleep');A.ok(s.d>=20&&s.good&&!s.same);A.equal(g.top.n,'Sleep');
+ A.equal(D.goesWith(steady(),'r',T0).l.find(x=>x.n==='Training').same,true);A.deepEqual(D.goesWith(D.build(log(),T0),'r',T0).l,[]);
+ const b={};for(let i=0;i<=40;i++)b[i]=i%4===0?{s:5.5,b:70}:{};const x=D.goesWith(steady(b),'b',T0).l.find(x=>x.n==='Sleep');A.ok(x.d<0&&x.good)});
+test('headlines never use the blue or red mark for their number',()=>{const css=require('fs').readFileSync(require('path').join(__dirname,'../app/style.css'),'utf8');A.doesNotMatch(css,/--blue/);A.match(css,/\.kg\{color:var\(--ink\)\}/)});
+test('the Food page sentence covers the same days as its numbers',()=>{const eat=(n,k,...w)=>{const r=log();for(let i=1;i<=n;i++){const d=D.add('2027-01-21',-i);r.foods.set('f'+d,{d,t:'x',n:'x',k:k(i),p:80,st:'ok',items:[],at:1})}r.config.set('main',{goal:70,cal:2000});const M=D.build(r,'2027-01-21');M.target=()=>2000;return D.plain(D.foodLead(M,...w))};
+ A.equal(eat(8,()=>2400),'You averaged 2,400 kcal a day so far, and reached your goal on 3/3 days.','this week');A.equal(eat(12,i=>i>3?2400:1000,'2027-01-11'),'You averaged 2,400 kcal a day, and reached your goal on 7/7 days.','a past week');A.equal(eat(40,i=>i<21?2000:9000,'2027-01-01','2027-01-31'),'You averaged 2,000 kcal a day so far, and reached your goal on 20/20 days.','a month');A.match(eat(8,()=>1500),/haven’t reached your goal yet/);A.match(eat(12,()=>1500,'2027-01-11'),/didn’t reach your goal\.$/);A.match(eat(1,()=>2000),/after 2 full days/)});
+test('the month’s comparisons cover six whole months, not more',()=>{const r=log();D.range(D.add(T0,-399),T0).forEach(d=>night(r,d,{s:7.5,r:60,h:50,b:55}));const g=D.goesWith(D.build(r,T0),'r',T0);const a=D.addMonth(T0.slice(0,7),-5)+'-01';A.equal(g.from,a);A.equal(g.n,D.diff(T0,a)+1)});
+test('recap: a week of only planned rest is shown but not counted, and a mixed week is',()=>{
+ const mk=p=>{const r=monthLog({goal:{kg:70,by:'2027-06-30'}});for(let i=0;i<7;i++){const d=D.add('2027-01-18',i),k=[...r.days].find(([,x])=>x.d===d)?.[0]??d;r.days.set(k,{...r.days.get(k),d,t:p[i]})}return Recap.monthly(D.build(r,'2027-02-01'),'2027-01').train};
+ let t=mk('RRRRRRR');A.equal(t.title,'In 2/3 weeks');A.equal(t.weeks.length,4);A.equal(t.weeks[2].say,'Rest');
+ t=mk('TRRRRRR');A.equal(t.title,'In 2/4 weeks');A.equal(t.weeks[2].say,'2 short')});
+test('recap: a week that runs into the next month joins the month that holds most of it, once it is over',()=>{
+ const M=t=>D.build(monthLog({goal:{kg:70,by:'2027-06-30'}}),t),w=t=>Recap.weeksOf(M(t),'2026-12').map(x=>x.m);
+ A.ok(!w('2027-01-01').includes('2026-12-28'));A.ok(w('2027-01-04').includes('2026-12-28')||M('2027-01-04').start>'2027-01-03')});
+test('standing: one answer from the pace of four weeks, silent without one',()=>{
+ const mk=(per,by,n=28)=>{const r=log();r.config.set('main',{goal:{kg:70,by}});for(let i=0;i<n;i+=2)r.weights.set('w'+i,{d:D.add('2027-01-01',i),kg:60+per*i/7,at:i});return D.standing(D.build(r,'2027-01-28'))};
+ const late=mk(.7,'2027-03-01');A.equal(late.ok,false);A.match(late.text,/^About \d+ (days|weeks) late at this pace$/);A.ok(late.reach>'2027-03-01');
+ const good=mk(.7,'2027-06-30');A.equal(good.ok,true);A.equal(good.text,'On track for 30 Jun');
+ A.equal(mk(0,'2027-06-30').text,'Not gaining at the moment');A.equal(mk(.7,'2027-06-30',6),null);A.equal(mk(.7,'2027-01-20'),null)});

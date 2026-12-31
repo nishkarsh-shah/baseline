@@ -1,17 +1,15 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>BaseLine updates</title><meta name="description" content="What each version of BaseLine changed, and how to update a copy."><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-:root{color-scheme:dark;--ink:#f4f6f6;--ink2:#c4cacc;--ink3:#b0b7ba;--line:rgba(255,255,255,.1);--fill:rgba(255,255,255,.09);--mark:#ffe14d;--blue:#45aaff}
+:root{color-scheme:dark;--ink:#f4f6f6;--ink2:#c4cacc;--ink3:#b0b7ba;--line:rgba(255,255,255,.1);--fill:rgba(255,255,255,.09);--mark:#ffe14d}
 /* The same steel as the app */
 *{box-sizing:border-box;min-width:0}body{margin:0;background:#0e1315 radial-gradient(1000px 700px at 50% -15%,rgba(88,132,145,.3),transparent) fixed;color:var(--ink);font:17px/1.5 -apple-system,BlinkMacSystemFont,system-ui,Roboto,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-wrap:break-word}
 h1,h2,h3,p,ul,ol{margin:0;padding:0}button,a.pill{font:inherit;color:inherit;cursor:pointer;border:0}a{color:inherit}:focus-visible{outline:2px solid #fff;outline-offset:2px}
 main{max-width:1080px;margin:0 auto;padding:28px 20px 48px}.brand{font-size:21px;font-weight:600;letter-spacing:-.02em}
-.top{margin:44px 0 24px}.have{color:var(--ink2)}h1{font-size:42px;line-height:1.12;font-weight:600;letter-spacing:-.025em;text-wrap:balance;margin-top:6px}h1 b{color:var(--blue);font-weight:inherit}.lead{margin-top:10px;color:var(--ink2);max-width:58ch}
+.top{margin:44px 0 24px}.have{color:var(--ink2)}h1{font-size:42px;line-height:1.12;font-weight:600;letter-spacing:-.025em;text-wrap:balance;margin-top:6px}h1 b{font-weight:inherit}.lead{margin-top:10px;color:var(--ink2);max-width:58ch}
 .pane{background:rgba(50,64,70,.42);border-radius:28px;padding:32px;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.2);margin-top:16px}h2{font-size:20px;line-height:1.3;font-weight:600}
 .rel+.rel{margin-top:32px;padding-top:32px;border-top:.5px solid var(--line)}.rh{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px}.rh h2{font-size:28px;line-height:1.2;letter-spacing:-.02em}small{font-size:15px;color:var(--ink3)}
-.cols{display:grid;gap:0 56px;margin-top:14px}.two{grid-template-columns:1fr 1fr}.cols>div{align-self:start}
-.ch summary{min-height:72px;gap:16px;padding:14px 0;font-size:22px;line-height:1.3;letter-spacing:-.01em}.ch p{color:var(--ink2);padding:0 36px 20px 0}.cols>div>.ch+.ch{border-top:.5px solid var(--line)}
-.more{border-top:.5px solid var(--line);margin-bottom:-16px}.more summary{min-height:64px;color:var(--ink2);font-weight:500}.more ul{list-style:none;display:grid;gap:22px 56px;padding:6px 0 18px}.more li b{display:block;font-weight:600}.more li span{color:var(--ink2);font-size:16px}
+.parts{margin-top:18px}.ch{border-top:.5px solid var(--line)}.ch summary,.ch ul{display:grid;grid-template-columns:230px minmax(0,1fr) 20px;gap:0 24px}.ch summary{align-items:center;min-height:68px;padding:12px 0;font-size:20px;line-height:1.3}.ch summary span{font-weight:400;color:var(--ink2)}.ch ul{list-style:none;padding:0 0 22px}.ch li{grid-column:2;padding:5px 0 5px 20px;position:relative}.ch li::before{content:"–";position:absolute;left:0;color:var(--ink3)}.rel .ch:last-child{margin-bottom:-14px}
 ol{list-style:none;counter-reset:s;margin-top:14px;display:grid;gap:10px}ol li{counter-increment:s;display:grid;grid-template-columns:28px minmax(0,1fr);color:var(--ink2)}ol li::before{content:counter(s);color:var(--ink);font-weight:600}
 .act{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}.pill{height:48px;padding:0 20px;border-radius:999px;background:var(--fill);font-weight:600;display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap}.pill.go{background:#f4f6f6;color:#141517;min-width:196px;justify-content:center}.msg{margin-top:12px}.warn{color:var(--mark)}
 pre{margin:16px 0 0;padding:16px;border-radius:16px;background:rgba(0,0,0,.28);box-shadow:inset 0 0 0 .5px var(--line);white-space:pre-wrap;font:14px/1.6 ui-monospace,Menlo,monospace;color:var(--ink2);max-height:340px;overflow:auto}
@@ -19,44 +17,32 @@ pre{margin:16px 0 0;padding:16px;border-radius:16px;background:rgba(0,0,0,.28);b
 summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center}summary::-webkit-details-marker{display:none}summary svg{flex:none;color:var(--ink3);transition:transform .2s}details[open]>summary svg{transform:rotate(180deg)}@media(prefers-reduced-motion:reduce){summary svg{transition:none}}
 .pane>summary{margin:-32px;padding:24px 32px;font-size:20px}.pane[open]>summary{margin-bottom:0}
 @media(min-width:861px){.upd{display:grid;grid-template-columns:1fr 1fr;gap:0 56px}.upd pre{grid-column:1/-1}.upd .keep{grid-template-columns:1fr;margin:0;padding:0;border:0;gap:18px;align-content:start}}
-.foot{margin:24px 0 0;color:var(--ink3);font-size:15px}.ch svg,.more svg,.pane>summary svg{width:20px;height:20px}
-@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}.cols>div+div{border-top:.5px solid var(--line)}}
-@media(max-width:600px){main{padding:20px 16px 40px}.top{margin:30px 0 20px}h1{font-size:32px}.pane{padding:20px;border-radius:24px}.pane>summary{margin:-20px;padding:16px 20px}.rh h2{font-size:25px}.ch summary{font-size:20px;min-height:64px}.ch p{padding-right:0}.more{margin-bottom:-10px}.keep{grid-template-columns:minmax(0,1fr)}.pill{flex:1 1 100%;justify-content:center}}
+.foot{margin:24px 0 0;color:var(--ink3);font-size:15px}.ch svg,.pane>summary svg{width:20px;height:20px}
+@media(max-width:600px){main{padding:20px 16px 40px}.top{margin:30px 0 20px}h1{font-size:32px}.pane{padding:20px;border-radius:24px}.pane>summary{margin:-20px;padding:16px 20px}.rh h2{font-size:25px}.ch summary{grid-template-columns:minmax(0,1fr) 20px;gap:2px 16px;padding:14px 0}.ch summary span{grid-area:2/1;font-size:17px}.ch summary svg{grid-area:1/2/3/3}.ch ul{display:block;padding-bottom:16px}.rel .ch:last-child{margin-bottom:-8px}.keep{grid-template-columns:minmax(0,1fr)}.pill{flex:1 1 100%;justify-content:center}}
 </style></head><body><main id="m"></main>
 <script>
-/* One entry for each version, newest first, at most four big changes in main, the small ones in more. A title in main must make sense with its text closed. The first number must match VERSION in src/app/charts.js. */
+/* One entry for each version, newest first. Each row is a part of the app, its most important change, and the rest in one line each. At most six rows. The first number must match VERSION in src/app/charts.js. */
 const REL=[
-{v:'1.1',d:'29 Dec 2026',
- main:[
- ['Restore a backup','Settings can read a downloaded backup back in. It shows what the file would add before anything is saved. It only fills gaps, so what you already have stays as it is.'],
- ['Set a protein goal','It’s in Settings, under Goals, and counts from the week you set it. Earlier weeks keep the goal they had.'],
- ['Tell Claude what you eat','Describe it in your own words in Settings, such as “vegetarian, mostly home-cooked”. Claude uses it for estimates and food ideas.'],
- ['More useful food findings in the recap','While gaining, the recap can show the days that ended one snack short of your goal, and name a snack from your log that would have closed the gap.']],
- more:[
- ['New copies start without goals','Each card without a goal links to the place in Settings where you set it. If your copy already has goals, they stay.'],
- ['Goals can be cleared','Empty the protein box, or press − until the gym goal shows a dash. In a copy that began with starting goals, clearing goes back to those.'],
- ['Backups include older foods','A download now also has foods from more than 14 months ago.'],
- ['Clearer sleep findings','They say “hours of sleep” in place of “hours”.'],
- ['Clearer food list','Calories and protein each have a named column. On a phone, Today shows the five newest foods, with the rest behind one button.'],
- ['Red for unusual nights','HRV and resting HR turn red when they are far from your usual range on the bad side. The sleep bar now fills from zero, with a fixed mark at 7 h.'],
- ['One night at a time on Month','Select a day under Sleep and recovery and its numbers take the place of the averages, each beside its own chart.'],
- ['Clearer weight chart','The scale beside it only has even steps, and it stays when your plan line shows. On the Weight page, every point shows its week and weight.'],
- ['Simpler Goals page','Your weight goal is in one box, and calories, protein and gym each have a tile you can change. Saved meals is now called Food, and also holds What you eat.'],
- ['A clearer first question','A new copy asks whether you want to lose or gain weight with two large choices. You can skip it.']]},
-{v:'1.0',d:'29 Dec 2026',
- main:[
- ['New steel-blue look','The gray is now a steel blue that stays the same all day. The light behind it stands in five places, from morning to night.'],
- ['Jump to any day','Select the date to open a month, then pick a day. It works on Today and on every day’s page.'],
- ['Choose how many pieces you ate','Saved meals that come in pieces, such as toast or eggs, show − and + once added. A switch in each saved meal turns this on or off.'],
- ['New weekly and monthly recaps','The weekly recap has one card for each topic, with two bars to compare. The monthly one asks “Are you losing weight?” or “Are you gaining weight?” and answers from your weigh-ins.']],
- more:[
- ['Fairer food and weight trends','Food trends go by weeks from Monday to Sunday, and one or two days no longer make a headline. A month’s weight change needs weigh-ins on six days and compares the first three with the last three.'],
- ['Old weigh-ins show their date','Ahead or behind plan goes by your latest weigh-in. One older than a week shows its date.'],
- ['Clearer marks for rest and missing days','Planned rest is gray, and a day before you had a goal is an outline. Missing days and nights are marked.'],
- ['Food and Weight cards line up','On Today both cards end on the same line. A long food list scrolls inside its card, and an opened food saves by itself when you close it.'],
- ['Easier to use on phones','Buttons are taller, long meal names show in full, and the numbers in the monthly recap line up.'],
- ['Clearer labels and messages','Labels are shorter, and messages say what to do next. A change that couldn’t be saved is named, Delete is a soft red button, and removing a training answer can be undone.'],
- ['Four buttons work again','Sync now, Discard, Try now and Run had stopped working for part of 29 December.']]}];
+{v:'1.2',d:'31 Dec 2026',l:[
+ ['Sleep and recovery','A page for each day, week and month',['A day compares last night with your usual after a similar day.','A week shows which night stood out and what came before it.','A month compares nights after training, more food and 7 hours of sleep.','Unusual nights for HRV and resting HR are marked.','On a day’s page, food and sleep turn green when the goal was reached.']],
+ ['Food','Shows the week or month you came from',['On Week, calories and protein each show one number against the goal.','A month shows the goal you had that month.','Today shows five foods at a time, and the rest scroll.','Week says “so far” until the week is over.']],
+ ['Weight','Every page says the same about your goal',['For example, “About 8 days late at this pace”.','The page shows the day, week or month you came from.','A new weight can be undone right away.','A second weight on one day can replace the first or be averaged with it.']],
+ ['Recaps','A clearer monthly recap',['It shows one calorie goal and leaves out weeks of planned rest.','A week counts in the month that holds most of its days.','Suggestions use the whole week so far.']],
+ ['WHOOP','Loads at least a year of nights',['Your Mac needs a new sync file. Claude replaces it with you during the update.','Sync now loads up to three years when WHOOP has them.','A week shows how much sleep you missed, by WHOOP’s own estimate.']],
+ ['Look','Easier to use on a phone',['An X closes a page, and small buttons are easier to tap.','Headline numbers are white. Green means better than usual, and red means worse.','Yellow only marks a day that is still open.','Counts and color keys are shorter, and scrolling is smoother.']]]},
+{v:'1.1',d:'29 Dec 2026',l:[
+ ['Backups','Restore a backup you downloaded',['It shows what the file would add before anything is saved.','It only fills gaps, so what you have stays as it is.','Downloads include foods from more than 14 months ago.']],
+ ['Goals','Set a protein goal',['It counts from the week you set it.','Calories, protein and training each have a tile you can change or clear.','New copies start without goals.']],
+ ['Food','Tell Claude what you eat',['Claude uses it for estimates and food ideas.','While gaining, the recap can name a snack that would have closed the gap.','Calories and protein each have a named column.']],
+ ['Sleep and recovery','Unusual nights turn red',['This covers HRV and resting HR.','The sleep bar has a fixed mark at 7 hours.','Select a day on Month to see its numbers.']],
+ ['Weight','A clearer chart',['The scale has even steps.','Every point on the Weight page shows its week and weight.']]]},
+{v:'1.0',d:'29 Dec 2026',l:[
+ ['Look','One steel-blue look',['The color stays the same all day, and the light behind it moves.','Labels are shorter, and messages say what to do next.','Buttons are taller on phones.']],
+ ['Calendar','Jump to any day',['Select the date to open a month, then pick a day.','Planned rest is gray, and missing days are marked.']],
+ ['Food','Choose how many pieces you ate',['Saved meals such as toast or eggs show − and + once added.','A long food list scrolls inside its card.']],
+ ['Recaps','New weekly and monthly recaps',['Each topic in the weekly recap has its own card.','The monthly recap answers whether you are losing or gaining weight.','Food trends compare whole weeks.']],
+ ['Weight','Old weigh-ins show their date',['Ahead or behind plan goes by your latest weigh-in.']],
+ ['Fixes','Four buttons work again',['They are Sync now, Discard, Try now and Run.']]]}];
 const REPO='https://github.com/nishkarsh-shah/baseline',esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt()+';');
 const cmp=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);return x[0]-y[0]||x[1]-y[1]};/* 1.10 comes after 1.9 */
 let open=0,copied='';
@@ -67,16 +53,16 @@ const prompt=v=>`Update my BaseLine app${v?` from version ${v}`:''} to version $
 1. Download ${REPO} with its history into a new folder. Use the newest release, or the main branch if there are no releases. Leave my current BaseLine folder as it is.
 2. Find my private BaseLine artifact. If there is more than one, ask me which. Compare its files with ${v?`version ${v}`:'the older versions'} in the project’s history to see what I changed myself, such as my starting values or a sleep device.
 3. Tell me in plain words what will change, what of mine you will keep, and anything that clashes. Then wait for my OK.
-4. Save a copy of my current files. Keep my src/app/profile.js, because it holds my starting goals. Before replacing anything, make sure the new version still reads everything I saved. Then update that same artifact, never a new one, so my food log, goals and settings stay. Keep my own changes and the permissions it has now. Don't share it.
+4. Save a copy of my current files. Keep my src/app/profile.js, because it holds my starting goals. Before replacing anything, make sure the new version still reads everything I saved. Then update that same artifact, never a new one, so my food log, goals and settings stay. Keep my own changes and the permissions it has now. If I use the WHOOP add-on, first put its new sync file on my Mac, as its README says. Don't share it.
 5. Compare the SHA-256 of every uploaded file with the local one. Then tell me it's done and how to go back.`;
 const arrow='<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>',shown=new Set();
-const fold=(k,t,body,c='ch')=>`<details class="${c}" data-k="${esc(k)}"${shown.has(k)?' open':''}><summary>${esc(t)}${arrow}</summary>${body}</details>`;
-const rel=l=>l.map(r=>{const m=r.main||[],n=r.more||[],h=Math.ceil(m.length/2),c=[m.slice(0,h),m.slice(h)].filter(x=>x.length);
- return `<div class="rel"><div class="rh"><h2>What’s new in ${r.v}</h2><small>${r.d}</small></div><div class="cols${c.length>1?' two':''}">${c.map(x=>`<div>${x.map(y=>fold(r.v+y[0],y[0],`<p>${esc(y[1])}</p>`)).join('')}</div>`).join('')}</div>${n.length?fold(r.v,n.length===1?'1 smaller change':n.length+' smaller changes',`<ul class="${n.length>1?'two':''}">${n.map(x=>`<li><b>${esc(x[0])}</b><span>${esc(x[1])}</span></li>`).join('')}</ul>`,'more'):''}</div>`}).join('');
+const rel=l=>l.map(r=>`<div class="rel"><div class="rh"><h2>What’s new in ${r.v}</h2><small>${r.d}</small></div><div class="parts">${r.l.map(([n,t,x])=>`<details class="ch" data-k="${esc(r.v+n)}"${shown.has(r.v+n)?' open':''}><summary><b>${esc(n)}</b><span>${esc(t)}</span>${arrow}</summary><ul>${x.map(y=>`<li>${esc(y)}</li>`).join('')}</ul></details>`).join('')}</div></div>`).join('');
 function draw(){const v=have(),top=REL[0],phone=innerWidth<600;
- const c=!v?0:cmp(v,top.v),news=REL.filter(r=>!v||cmp(r.v,v)>0),old=REL.filter(r=>v&&cmp(r.v,v)<=0);let h;
+ const c=!v?0:cmp(v,top.v),news=REL.filter(r=>!v||cmp(r.v,v)>0),old=REL.filter(r=>v&&cmp(r.v,v)<=0);let h;const all=location.hash==='#all';
  const head=(a,b,l='')=>`<div class="top">${a?`<p class="have">${a}</p>`:''}<h1>${b}</h1>${l?`<p class="lead">${l}</p>`:''}</div>`,past=(l,n='Earlier versions')=>l.length?`<details class="pane"><summary>${n}${arrow}</summary>${rel(l)}</details>`:'';
- if(v&&c===0)h=head('You have version '+v,'You’re up to date',`${v} is the newest version.`)+`<section class="pane">${rel([top])}</section>`+past(old.slice(1));
+ /* #all is the link from the README, for people without a copy. */
+ if(all)h=head('','What’s new in BaseLine',`The newest version is ${top.v}.`)+`<section class="pane">${rel([top])}</section>`+past(REL.slice(1));
+ else if(v&&c===0)h=head('You have version '+v,'You’re up to date',`${v} is the newest version.`)+`<section class="pane">${rel([top])}</section>`+past(old.slice(1));
  else if(c>0)h=head('You have version '+v,`The newest version is <b>${top.v}</b>`,'Your copy has a higher number, so there is nothing to update. This can happen if you changed the number yourself, or if this page is a little behind.')+past(REL,'All versions');
  else h=head(v?'You have version '+v:'Your copy didn’t say which version it is',`The newest version is <b>${top.v}</b>`,v?news.length>1?`${news.length} versions came out since yours. One update brings them all.`:'':'Copies without a number in Settings, under Devices and data, are older than 1.0.')
   +`<section class="pane">${rel(news)}</section>

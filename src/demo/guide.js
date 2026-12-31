@@ -1,12 +1,12 @@
 /* The guided first visit. It sits on top of the app and never changes the app's own code:
    the step is kept on #app, which the app doesn't redraw, and the cards are lit or dimmed from guide.css. */
 const Guide=(()=>{
-const KEY='baseline-guide',P=new URLSearchParams(location.search),ORDER=['food','est','saved','train','weight','week','recap','setup','sleep','done'];
+const KEY='baseline-guide',P=new URLSearchParams(location.search),ORDER=['food','est','saved','result','train','weight','week','sleep','recap','setup','done'];
 const get=()=>{try{return localStorage.getItem(KEY)}catch{return null}};
 const wipe=()=>{try{Object.keys(localStorage).filter(k=>k.startsWith('baseline')).forEach(k=>localStorage.removeItem(k))}catch{}};
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 const seen=get(),now0=new Date(P.get('now')||Date.now()),stamp=now0.toDateString();
-let stage=seen?'done':'food',phase='do',opened=new Set,told='',slept=false,history={},today,A,V,seenDay=seen===stamp,moving=0,typing=0,asked=false,far=0,was='';
+let stage=seen?'done':'food',phase='do',opened=new Set,told='',slept=false,history={},today,A,V,seenDay=seen===stamp,moving=0,typing=0,asked=false,far=0,was='',peek=null;
 const kept=(()=>{try{return localStorage.getItem('baseline-kind')}catch{return null}})();
 /* A visit that was left halfway, or finished on another day, starts from clean data. */
 if(!seenDay){wipe();if(!seen)try{window.history.replaceState(null,'',location.pathname+(P.get('now')?'?now='+P.get('now'):''))}catch{}}
@@ -23,7 +23,15 @@ function seed(){
  const T=DL.build(raw,today).target(today)||2400,cfg={...S['config/main']};
  /* A few more saved meals, so the list looks like a real one. */
  cfg.presets=[{id:'g0',n:'Boiled egg',k:75,p:6},...(cfg.presets||[]),{id:'g1',n:'Yogurt with granola',k:380,p:24},{id:'g2',n:'Turkey sandwich',k:430,p:31}];history.cfg=cfg;
- MOCK.set('config/main',{...cfg,targets:[{m:DL.monday(today),k:T}]});MOCK.delay=1100}
+ peek=results(raw,cfg);MOCK.set('config/main',{...cfg,targets:[{m:DL.monday(today),k:T}]});MOCK.delay=1100}
+/* The results shown early, worked out by the app itself from the days held back, so the later steps show the same numbers. */
+function results(raw,cfg){
+ const from=PROFILE.sleepFrom,kg=usual();PROFILE.sleepFrom='WHOOP';
+ for(const [d,x] of Object.entries(invent('whoop')))raw.nights.set(d,x);raw.config.set('main',cfg);raw.weights.set('peek',{d:today,kg,at:1});
+ const M=DL.build(raw,today),end=+today.slice(8)<8?DL.add(today,-+today.slice(8)):today,sleep=DL.goesWith(M,'r',end).l.find(x=>x.n==='Sleep'&&x.good&&!x.same),weight=DL.standing(M),path=DL.path(M);
+ let m=DL.monday(today),w=DL.stats(M,m,DL.add(m,6));const now=!early()&&w.n>=3;if(!now){m=lastWeek();w=DL.stats(M,m,DL.add(m,6))}
+ const T=M.target(m),out={sleep,weight:weight&&path&&{text:weight.text,at:DL.daily(M).slice(-24).map(x=>[DL.diff(x.d,path.from),x.kg,path.on(x.d)])},week:T&&w.n>=3&&{now,T,k:w.k,days:w.days.filter(x=>x.k!=null&&x.d<today).map(x=>({d:x.d,k:x.k,ok:x.k>=T}))}};
+ PROFILE.sleepFrom=from;return out}
 /* Today belongs to the visitor, and every earlier day has an answer, so nothing asks for attention. */
 function tidy(S){for(const p of Object.keys(S)){const c=p.split('/')[0];if(S[p].d===today&&c!=='config'||p==='days/'+today)delete S[p]}
  for(let i=1;i<=60;i++){const p='days/'+DL.add(today,-i);if(!S[p])S[p]={t:'R',at:1}}}
@@ -38,13 +46,15 @@ const KIND={whoop:{n:'WHOOP',has:'rhb',i:svg('<rect x="4" y="5" width="8" height
  oura:{n:'Oura',has:'rzhb',up:.45,say:'Its score is called Readiness. '+LATER},samsung:{n:'Samsung Galaxy Watch',has:'rzhb',up:.5,say:'Its score is called Energy Score. '+LATER},
  other:{n:'Another device',from:'Your device',has:'hb',say:'You fill in its name, and Claude plans it with you.'},typed:{n:'No device, I type it in',from:'Typed in',has:'',say:'One number each morning. Claude adds the box for you.'}};
 const kindOf=()=>{try{return localStorage.getItem('baseline-kind')}catch{return null}};
-function nights(kind){
- slept=true;
- const S=MOCK.data();let x=7;const r=()=>(x=(x*16807)%2147483647)/2147483647;r();
+function invent(kind){
+ const S={};let x=7;const r=()=>(x=(x*16807)%2147483647)/2147483647;r();
  for(let i=60;i>=0;i--){const q=DL.add(today,-i),s0=5.7+r()*2.7+(i<14?.25:0),r0=r(),s=Math.round((i?s0:7.7)*60)/60,rc=Math.round(Math.min(97,Math.max(19,22+(s-5.5)*22+(i?r0:.4)*20))),h=Math.round(46+rc*.3+r()*9),b=Math.round(62-rc*.09+r()*3);
-  S['nights/'+q]={s,w:[],at:1,...Object.fromEntries(Object.entries({r:KIND[kind].up?Math.round(rc+(100-rc)*KIND[kind].up):rc,z:Math.round(Math.min(98,54+(s-5.7)*14+r0*6)),h,b}).filter(([q])=>KIND[kind].has.includes(q)))}}
+  S[q]={s,w:[],at:1,...(kind==='whoop'?{nd:Math.round((7.6+(i*37%11)/10)*60)/60}:{}),...Object.fromEntries(Object.entries({r:KIND[kind].up?Math.round(rc+(100-rc)*KIND[kind].up):rc,z:Math.round(Math.min(98,54+(s-5.7)*14+r0*6)),h,b}).filter(([q])=>KIND[kind].has.includes(q)))}}
+ return S}
+function nights(kind){
+ slept=true;const S=MOCK.data();for(const [d,n] of Object.entries(invent(kind)))S['nights/'+d]=n;
  PROFILE.sleepFrom=KIND[kind].from||KIND[kind].n;try{localStorage.setItem('baseline-kind',kind)}catch{}
- if(kind==='typed')MOCK.set('config/nights',null);else MOCK.set('config/nights',{at:Date.now()-6e5,exact:1});
+ if(kind==='typed')MOCK.set('config/nights',null);else MOCK.set('config/nights',{at:Date.now()-6e5,exact:2});
  const last='nights/'+today;MOCK.set(last,S[last])}
 const past=()=>Object.keys(history).filter(p=>p!=='cfg'&&p.startsWith('weights/')).map(p=>history[p]).sort((a,b)=>a.d<b.d?-1:1);
 let sample=0;const usual=()=>sample||=DL.rd((past().pop()?.kg||66)+.1);
@@ -60,7 +70,17 @@ function reveal(){
 /* ---------- Example meals: a different one each time ---------- */
 const MEALS=['Chicken rice bowl','Pasta with tomato sauce','Yogurt and a banana','Vegetable curry','Bean burrito','Salmon sushi','Vegetable ramen','Greek salad','Cheeseburger','Two eggs and coffee','Turkey sandwich and a banana','Mushroom pizza'];
 const mix=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
-function meal(){const K='bl-example';let last;try{last=localStorage.getItem(K)}catch{}const m=mix(MEALS.filter(x=>x!==last))[0];try{localStorage.setItem(K,m)}catch{}return m}
+/* On a phone three short names fit in one row. */
+const small=()=>matchMedia('(max-width:560px)').matches,three=()=>mix(small()?MEALS.filter(x=>x.length<13):MEALS).slice(0,3);
+
+/* ---------- Results shown early: three cards on the first screen, and one large result on a phone ---------- */
+const TONE={g:'var(--go)',m:'var(--mid)',l:'var(--low)'},tone=v=>TONE[Device.tone(v)];
+const pair=(r,W,H,w,gap,f)=>{const l=(W-w*2-gap)/2,top=f.v+10,foot=f.l+12,h=H-top-foot,hi=Math.max(r.x,r.y);return `<svg viewBox="0 0 ${W} ${H}" text-anchor="middle" aria-hidden="true">${[[r.x,'7 h or more'],[r.y,'Under 7 h']].map(([v,t],i)=>{const b=v/hi*h,x=l+i*(w+gap),y=top+h-b;return `<rect class="g-bar" x="${x}" y="${y.toFixed(1)}" width="${w}" height="${b.toFixed(1)}" rx="${f.r}" fill="${tone(v)}"/><text class="v" x="${x+w/2}" y="${(y-f.v*.35).toFixed(1)}" font-size="${f.v}">${Math.round(v)}%</text><text x="${x+w/2}" y="${H-3}" font-size="${f.l}">${t}</text>`}).join('')}</svg>`};
+const line=a=>{const X=a.map(p=>p[0]),Y=a.flatMap(p=>[p[1],p[2]]),x0=Math.min(...X),x1=Math.max(...X),y0=Math.min(...Y),y1=Math.max(...Y),x=v=>(4+(v-x0)/(x1-x0)*122).toFixed(1),y=v=>(82-(v-y0)/(y1-y0||1)*70).toFixed(1),d=i=>'M'+a.map(p=>x(p[0])+' '+y(p[i])).join('L'),z=a[a.length-1];return `<svg viewBox="0 0 132 92" fill="none" aria-hidden="true"><path d="${d(2)}" stroke="var(--go)" stroke-width="2" stroke-dasharray="1 5" stroke-linecap="round"/><path d="${d(1)}" stroke="var(--ink)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x(z[0])}" cy="${y(z[1])}" r="4.5" fill="#fff"/></svg>`};
+const cols=w=>{const n=w.days.length,g=n>5?5:8,b=Math.min(26,(128-g*(n-1))/n),l=(132-n*b-(n-1)*g)/2,hi=Math.max(w.T,...w.days.map(d=>d.k)),h=v=>v/hi*64;return `<svg viewBox="0 0 132 92" text-anchor="middle" aria-hidden="true">${w.days.map((d,i)=>`<rect x="${(l+i*(b+g)).toFixed(1)}" y="${(74-h(d.k)).toFixed(1)}" width="${b.toFixed(1)}" height="${h(d.k).toFixed(1)}" rx="4" fill="${d.ok?'var(--go)':'#737b80'}"/><text x="${(l+i*(b+g)+b/2).toFixed(1)}" y="89" font-size="11">${'MTWTFSS'[DL.dow(d.d)]}</text>`).join('')}<path d="M2 ${(74-h(w.T)).toFixed(1)}H130" stroke="var(--ink2)" stroke-width="1.2" stroke-dasharray="2 4"/></svg>`};
+const cards=()=>{const {sleep:s,weight:w,week:k}=peek||{};if(!s||!w||!k)return '';const by=Math.round(k.T-k.k),c=(n,t,g)=>`<li><div><h3>${n}</h3><p>${t}</p></div>${g}</li>`;
+ return `<section class="g-pv"><h2>After a few weeks, you see what it adds up to</h2><ul>${c('Sleep and recovery',`Recovery is <b>${s.d} points higher</b> after 7+ hours of sleep`,pair(s,132,92,44,20,{v:12,l:11,r:5}))}${c('Weight',w.text,line(w.at))}${c(k.now?'Food this week':'Food last week',by>0?`${DL.F(by)} kcal a day under goal`:'Calorie goal reached',cols(k))}</ul></section>`};
+const large=s=>`<h2>Recovery is ${s.d} points higher after 7+ hours of sleep</h2><p>One of the things a few weeks of logging can show you.</p>${pair(s,312,250,112,28,{v:26,l:15,r:14})}<div>${BACK('in')}<button type="button" class="g-go" data-g="go">Next</button></div>`
 
 /* ---------- Words ---------- */
 const PULSE='<svg class="g-pulse" viewBox="0 0 24 16" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 10.5c2-1.4 4-1.2 6 .3 1.500 1 2.600.7 3.400-1.800L12.300 3c.4-1.200 1.200-1.200 1.600 0l2 7.500c.5 1.700 1.500 2 3 1.300 1.300-.6 2.600-.8 4.100-.8" stroke="currentColor"/><path d="M11.300 6.200 12.300 3c.4-1.200 1.200-1.200 1.600 0l.9 3.200" stroke="var(--go)"/></svg>';
@@ -68,13 +88,15 @@ const TRAIN={T:'Logged. It counts toward your week.',M:'Logged as missed.',R:'Lo
 /* Only the weight card gets something extra: a number to use, and the other unit. */
 function words(){const lb=DL.unit()==='lb';return stage==='weight'&&phase==='do'?{wgt:`<div class="g-row"><button type="button" class="pill q" data-g="usual">Use ${DL.wtu(usual())}</button><button type="button" class="link" data-act="wunit" data-u="${lb?'kg':'lb'}">Switch to ${lb?'kilograms':'pounds'}</button></div>`}:{}}
 let kind='whoop';
-/* Every device at once, as buttons in the middle card. Pressing one opens the step with it. */
-const picker=()=>{const o=k=>`<button type="button" data-g="pick" data-k="${k}"${opened.has('sleep')&&k===kind?' aria-current="true"':''}>${KIND[k].n}</button>`;return `<div class="g-pick"><h3>Ready to connect</h3><div>${o('whoop')}</div><h3>Claude builds it with you</h3><div>${Object.keys(KIND).filter(k=>k!=='whoop').map(o).join('')}</div></div>`};
+/* One menu, already on the device that is ready, so the step opens with a single press like the others. */
+const how=k=>k==='whoop'?'Ready to connect.':k==='typed'?'One number each morning.':'Not built in yet. Claude builds it with you.';
+const picker=()=>{const o=k=>`<option value="${k}"${k===kind?' selected':''}>${KIND[k].n}</option>`,l=Object.keys(KIND).filter(k=>k!=='whoop'&&k!=='typed');return `<div class="g-pick"><label><span>Device</span><select id="g-kind">${o('whoop')}${l.map(o).join('')}${o('typed')}</select><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 4.500 3 3 3-3"/></svg></label><p role="status">${how(kind)}</p></div>`};
 /* On a Monday or Tuesday the current week is nearly empty, so show the last one. */
 const early=()=>DL.diff(today,DL.monday(today))<2;
 /* The recap to show: the newest full week with something to try. The monthly one needs a finished month with enough in it. */
 const lastWeek=()=>DL.add(DL.monday(today),-7),lastMonth=()=>DL.addMonth(today.slice(0,7),-1),recapWeek=()=>[1,2,3,4].map(n=>DL.add(DL.monday(today),-7*n)).find(m=>Recap.weekly(App.M,m)?.l.some(x=>x.tip))||lastWeek(),onMonth=()=>/^#recap-\d{4}-\d\d$/.test(location.hash);
 const other=()=>onMonth()?'<button type="button" class="g-lk" data-g="weekly">Back to the week</button>':Recap.has(App.M,lastMonth())?'<button type="button" class="g-lk" data-g="monthly">See the monthly one</button>':'';
+const lk=(g,t)=>`<button type="button" class="g-lk" data-g="${g}">${t}</button>`,span=()=>/^#sleep-[a-z]-(week|month)-/.exec(location.hash)?.[1]||'night';
 /* What the clue says while its step is open: [title, text, button, extra, quiet button] */
 const CLUE={
  est:()=>{const e=App.M.get(today),f=e.items.some(x=>x.k!=null),bad=e.items.length&&!f&&e.items.every(x=>x.st!=='wait');A.toggleAttribute('data-bad',!!bad);
@@ -84,20 +106,25 @@ const CLUE={
  weight:()=>App.M.get(today).w!=null?(told?[told,'']:[DL.wtu(App.M.get(today).w)+' is saved','Add another number, or go on.','Next']):['What do you weigh today?','A few mornings a week is enough. Type it in, or use the sample.'],
  week:()=>at()==='month'?['The month works the same way','It shows if the weeks are adding up.','Next','<button type="button" class="g-lk" data-g="toweek">Back to the week</button>']:[early()?'Last week, side by side':'This week so far','One day says little. A week shows the pattern.','Next','<button type="button" class="g-lk" data-g="tomonth">See the month</button>'],
  recap:()=>onMonth()?['The monthly recap looks further','It checks if your plan is working, and picks one thing for next month.','Next',other()]:['A week, summed up','What stood out in your log, and what to try next.','Next',other()],
- setup:()=>['Set it up your way','Goals, food and devices are all here.','Next'],
- sleep:()=>[{other:'Scores from your own device',typed:'Sleep without a device'}[kind]||'Scores from your '+KIND[kind].n,KIND[kind].say||LATER,'Finish','<button type="button" class="g-lk" data-g="devices">Other devices</button>']};
+ setup:()=>['Set it up your way','Goals, food and devices are all here.','Finish'],
+ /* The step opens on the week: the first screen already showed the pattern, and this is a real night behind it. One link leads on to last night, the month, and then other devices. */
+ sleep:()=>({month:['Worked out from your own log',`Your ${KIND[kind].from?'':KIND[kind].n+' '}nights, compared. On Month, press Monthly insights.${kind==='whoop'||kind==='typed'?'':' '+LATER}`,'Next',lk('devices','Other devices')],
+  night:[{other:'Last night on your own device',typed:'Sleep without a device'}[kind]||'Last night on your '+KIND[kind].n,KIND[kind].say||LATER,'Next',lk('smonth','See the month')],
+  week:['Which night stood out?','And what came before it, such as a short night or a training day.','Next',lk('snight','See last night')]})[span()]};
 /* Each new part of the tour starts in the middle, with everything else blurred: [title, text, button, extra]. The button opens it.
    The daily check-in is one part, so it runs through without stopping. */
 const READ={
  week:['One day says little','A week shows the pattern in your food, training and weight.','Show the week'],
  recap:['A week, summed up','What stood out in your log, and what to try next.','Show the recap'],
  setup:['Set it up your way','Goals, food and devices are all in Settings.','Open Settings'],
- sleep:['Have a watch, band or ring?','Choose one to see its scores in BaseLine.','',picker]};
-const STEPS=['Check in','Week','Recap','Settings','Devices'],AT={food:0,est:0,saved:0,train:0,weight:0,week:1,recap:2,setup:3,sleep:4,done:5},FIRST=['est','week','recap','setup','sleep'];
+ sleep:['See what helps you recover','Your nights, next to the sleep and training behind them.','Show the nights',picker]};
+const STEPS=['Check in','Week','Sleep','Recap','Settings'],AT={food:0,est:0,saved:0,result:0,train:0,weight:0,week:1,sleep:2,recap:3,setup:4,done:5},FIRST=['est','week','sleep','recap','setup'];
 /* How full the current part of the bar at the top is */
-const FULL={food:0,est:.2,saved:.4,train:.6,weight:.8};
+const FULL={food:0,est:.2,saved:.4,result:.4,train:.6,weight:.8};
 const steps=()=>{$('g-steps').style.setProperty('--g-p',FULL[stage]??.5);$('g-steps').querySelectorAll('li').forEach((l,i)=>{const n=AT[stage];l.className=i<n?'on':i===n?'now':i<=far?'been':'';l.firstChild.disabled=i>far;i===n?l.setAttribute('aria-current','step'):l.removeAttribute('aria-current')})};
 /* ---------- Steps ---------- */
+/* Three cards on a larger screen, or one large result on a phone, where it takes the place of saved meals. */
+const skipped=s=>s===(small()&&$('g-big')?'saved':'result'),near=by=>{let i=ORDER.indexOf(stage)+by;if(skipped(ORDER[i]))i+=by;return ORDER[i]};
 /* The clue is one panel. It opens in the middle with everything else blurred, then moves to the bottom and stays there. */
 /* Back sits opposite Next, in the same panel. On a phone an open step has it as a round arrow. */
 const BACK=c=>`<button type="button" class="g-back ${c}" data-g="back" aria-label="Back"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 2 3.500 6l4 4"/></svg><span>Back</span></button>`;
@@ -109,17 +136,22 @@ function clue(){
  if(!read&&!calm.matches)e.querySelector('.g-txt>div').animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:320,easing:'ease-out'})}
 /* The page always leaves room for the clue. */
 const fit=()=>{if(phase==='do'&&stage!=='food'&&stage!=='done')A.style.setProperty('--g-bar',$('g-clue').offsetHeight+'px')};
+/* First screen: the same space above the headline as below the foods, at any window size. */
+let slip=0;const level=()=>{if(stage!=='food'||!$('g-try'))return;const seen=q=>[...A.querySelectorAll(q)].filter(e=>e.getClientRects().length).map(e=>e.getBoundingClientRect()),next=seen('.g-pv,.g-info,.g-few')[0];if(!next)return;
+ const over=seen('.g-hero')[0].top-$('g-steps').getBoundingClientRect().bottom,under=next.top-Math.max(...seen('.g-try>div:first-child button').map(r=>r.bottom)),by=Math.round((under-over)/2);if(Math.abs(by)>1)A.style.setProperty('--g-s',(slip+=by)+'px')};
 function set(s,p='do'){
- if(stage===s&&phase===p)return;const e=$('g-clue'),from=p==='do'&&phase==='read'&&stage===s?e.getBoundingClientRect():null;
+ if(stage===s&&phase===p)return;/* A message such as "66.5 kg saved" belongs to the step it came from. */
+ if(App.U?.toast){App.U.toast=null;$('toast').classList.remove('on');inert($('toast'),true)}
+ const e=$('g-clue'),from=p==='do'&&phase==='read'&&stage===s?e.getBoundingClientRect():null;
  stage=s;phase=p;if(p==='do')opened.add(s);far=Math.max(far,Math.min(STEPS.length-1,AT[s]));was=mark();A.dataset.g=s;A.dataset.p=p;if(s==='done'){steps();return sync()}
  /* These steps happen on Today. A page opened along the way, such as Edit saved meals, would cover them. */
  if(AT[s]<1&&at()!=='today')App.go('today');
- steps();clue();sync();fit();
+ steps();clue();sync();fit();if(s==='result'){const b=$('g-big');$('g-live').textContent='Step 1 of 5, Check in. '+b.querySelector('h2').textContent;b.scrollTop=0;b.querySelector('.g-go').focus({preventScroll:true});return}
  /* The panel glides from the middle to its place at the bottom. */
  if(from&&!calm.matches){const to=e.getBoundingClientRect();e.animate([{translate:`0 ${from.top+from.height/2-to.top-to.height/2}px`,scale:'.96'},{translate:'0 0',scale:'1'}],{duration:520,easing:'cubic-bezier(.22,1,.36,1)'})}
  /* Without a stop in the middle, a small hop shows that the panel says something new. */
  else if(p==='do'&&AT[s]<1&&s!=='food'&&!calm.matches)e.animate([{translate:'0 0'},{translate:'0 -10px',offset:.35},{translate:'0 0'}],{duration:460,easing:'cubic-bezier(.22,1,.36,1)'});
- if(p==='read'){e.scrollTop=0;return (e.querySelector('.g-go')||e.querySelector('.g-pick [aria-current]')||e.querySelector('.g-pick button')).focus({preventScroll:true})}
+ if(p==='read'){e.scrollTop=0;return e.querySelector('.g-go').focus({preventScroll:true})}
  const c={est:'.food',saved:'.food',train:'.tr',weight:'.wgt'}[s];if(c)requestAnimationFrame(()=>{const q=V.querySelector(c);show(q);if(!calm.matches)q?.animate([{transform:'scale(.975)'},{transform:'none'}],{duration:520,easing:'cubic-bezier(.22,1,.36,1)'})})}
 /* The answer that was there when the step opened. Only a new one moves the tour on, so going back doesn't jump ahead again. */
 const mark=()=>{const e=App.M?.get(today);return e?(stage==='train'?e.t||'':stage==='weight'&&e.w!=null?e.w+'/'+e.wn:''):''};
@@ -138,13 +170,13 @@ function sync(){
  if(stage==='food'&&e.items.length)return set('est');if(stage==='est'&&!e.items.length){A.removeAttribute('data-bad');shown='';return set('food')}
  if(!read){if(!mark())was='';if(stage==='train'&&e.t&&mark()!==was){told=TRAIN[e.t];later('weight',1300)}if(stage==='weight'&&e.w!=null&&mark()!==was){told=DL.wtu(e.w)+' saved.';later('week',1300)}
   /* Closing a page of the tour counts as moving on. */
-  if(!moving&&stage==='recap'&&TAB.includes(at()))return enter('setup');if(!moving&&stage==='setup'&&TAB.includes(at()))return enter('sleep');if(!moving&&stage==='sleep'&&TAB.includes(at()))return GO.end();clue()}
+  if(!moving&&TAB.includes(at())){if(stage==='sleep')return enter('recap');if(stage==='recap')return enter('setup');if(stage==='setup')return GO.end()}clue()}
  const o=words();
  for(const [k,s] of [['food','est'],['tr','train'],['wgt','weight']]){const c=V.querySelector('.today .'+k);if(!c)continue;inert(c,read||stage!==s&&!(k==='food'&&stage==='saved'));let n=c.querySelector(':scope>.g-note');
   if(!o[k]){n?.remove();continue}if(!n){n=NOTES[k]||=el('aside','g-note','');c.append(n)}if(n.dataset.h!==o[k]){n.dataset.h=o[k];n.innerHTML=o[k]}}
  /* A question from the app inside the weight card should be fully in view, too. */
  const q=!!V.querySelector('.wgt .warn,.wgt .wait');if(q!==asked){asked=q;if(q&&stage==='weight')requestAnimationFrame(()=>show(V.querySelector('.wgt')))}
- inert(V,read||on);inert($('sheet'),read||!on);inert($('dock'),read||i>1&&stage!=='saved'||stage==='est'&&!A.hasAttribute('data-bad'));for(const q of ['nav1','nav2','when'])inert($(q),true);inert(A.querySelector('.top h1'),true);inert($('g-hero'),i>0);inert($('g-try'),i>0);inert($('g-clue'),!i)}
+ inert(V,read||on);inert($('sheet'),read||!on);inert($('dock'),read||i>1&&stage!=='saved'||stage==='est'&&!A.hasAttribute('data-bad'));for(const q of ['nav1','nav2','when'])inert($(q),true);inert(A.querySelector('.top h1'),true);inert($('g-hero'),i>0);inert($('g-try'),i>0);inert($('g-clue'),!i||stage==='result');inert($('g-big'),stage!=='result')}
 const wait=()=>{clearTimeout(moving);moving=setTimeout(()=>{moving=0;sync()},400)};
 /* After the tour: the first card on Today. It says what this page is, and leads to a real copy or back into the tour. */
 const OWN=el('section','g-card',`${PULSE}<div><h2>Make it your own</h2><p>This demo uses made-up data. Your own copy is private.</p></div><div class="g-two"><button type="button" class="g-alt g-tour" data-g="again">Show me around</button><button type="button" class="g-main" data-g="own">Get your own copy</button></div>`);
@@ -169,7 +201,7 @@ const said=(b,t)=>{const o=b.dataset.o||=b.textContent;b.textContent=t;clearTime
 const copy=async t=>{try{await navigator.clipboard.writeText(t);return true}catch{return false}};
 
 function finish(){clearTimeout(moving);moving=0;reveal();if(!slept)nights(kind);try{localStorage.setItem(KEY,stamp)}catch{}
- V.querySelectorAll('.g-note').forEach(n=>n.remove());V.querySelectorAll('.pane').forEach(p=>inert(p,false));for(const q of ['dock','nav1','nav2','when'])inert($(q),false);inert(A.querySelector('.top h1'),false);for(const q of ['g-hero','g-try','g-clue','g-top'])inert($(q),true);
+ V.querySelectorAll('.g-note').forEach(n=>n.remove());V.querySelectorAll('.pane').forEach(p=>inert(p,false));for(const q of ['dock','nav1','nav2','when'])inert($(q),false);inert(A.querySelector('.top h1'),false);for(const q of ['g-hero','g-try','g-clue','g-top','g-big'])inert($(q),true);
  $('sheet').setAttribute('aria-modal','true');A.removeAttribute('data-bad');for(const [q,x] of [[V,1],[$('sheet'),0]])inert(q,$('sheet').classList.contains('on')===!!x);stage='';set('done')}
 async function type(t){if(typing)return;typing=1;const i=$('eat');i.value='';if(!calm.matches)for(const c of t){i.value+=c;await new Promise(r=>setTimeout(r,26))}i.value=t;if(!calm.matches)await new Promise(r=>setTimeout(r,220));typing=0;if(stage==='food')$('food').requestSubmit()}
 /* Opens a step and the page it happens on. */
@@ -181,23 +213,28 @@ function enter(s,p=opened.has(s)||!READ[s]?'do':'read'){
  if(s==='train')V.querySelector('.tr [data-t]')?.focus({preventScroll:true});
  if(s==='weight'&&matchMedia('(hover:hover)').matches)V.querySelector('[data-form=weight]')?.kg.focus({preventScroll:true});
  /* Early in a month the current page is nearly empty, so show the last full one. */
- const to={week:()=>early()?'week-'+lastWeek():'week',recap:()=>'recap-'+recapWeek(),setup:()=>'setup',sleep:()=>KIND[kind].has.includes('r')?'sleep-r':'sleep-s'}[s];
+ const to={week:()=>early()?'week-'+lastWeek():'week',recap:()=>'recap-'+recapWeek(),setup:()=>'setup',sleep:()=>weekOf(KIND[kind].has.includes('r')?'r':'s')}[s];
  if(to)setTimeout(()=>{if(stage===s)App.go(to())},60)}
+const weekOf=q=>`sleep-${q}-week-${early()?lastWeek():DL.monday(today)}`,monthOf=q=>`sleep-${q}-month-${+today.slice(8)<8?lastMonth():today.slice(0,7)}`,toCompare=()=>setTimeout(()=>{if(stage==='sleep'&&span()==='month')$('sbody').querySelector('.gw')?.scrollIntoView({block:'start',behavior:calm.matches?'auto':'smooth'})},700);
+const num=()=>/^#sleep-([a-z])/.exec(location.hash)?.[1]||(KIND[kind].has.includes('r')?'r':'s');
 /* Closes the saved meals list and stops a step that was about to start. */
 const leave=()=>{if($('pmb').getAttribute('aria-expanded')==='true')$('pmb').click();told='';clearTimeout(moving);moving=0};
 const GO={
- try(b){type(b.textContent)},example(){type(meal())},
+ try(b){type(b.textContent)},
  usual(){const F=V.querySelector('[data-form=weight]');F.kg.value=DL.wt(usual());F.requestSubmit()},
  back(){
   const i=ORDER.indexOf(stage);if(i<1||moving&&!told)return;leave();
-  if(phase==='do'&&stage==='week'&&at()==='month')return GO.toweek();if(phase==='do'&&stage==='recap'&&onMonth())return GO.weekly();
+  if(phase==='do'&&stage==='week'&&at()==='month')return GO.toweek();if(phase==='do'&&stage==='recap'&&onMonth())return GO.weekly();if(phase==='do'&&stage==='sleep')return {week:GO.devices,night:GO.sweek,month:GO.snight}[span()]();
   if(stage==='est'){const S=MOCK.data();if(App.M.get(today).items.some(x=>x.st==='wait'))return;for(const p of Object.keys(S))if(p.startsWith('foods/')&&S[p].d===today)MOCK.set(p,null);return}
-  enter(ORDER[i-1])},
+  enter(near(-1))},
  /* Any step that was already reached, from the bar at the top */
  jump(b){const n=+b.dataset.i;if(n>far||n===AT[stage])return;leave();enter(FIRST[n])},
- go(){if(phase==='read'&&stage!=='sleep')return enter(stage,'do');if(stage==='sleep')return GO.end();leave();enter(ORDER[ORDER.indexOf(stage)+1])},
+ go(){if(phase==='read')return enter(stage,'do');if(stage==='setup')return GO.end();leave();enter(near(1))},
  toweek(){App.go(early()?'week-'+lastWeek():'week')},tomonth(){App.go(+today.slice(8)<8?'month-'+lastMonth():'month')},
- devices(){set('sleep','read')},pick(b){kind=b.dataset.k;enter('sleep','do')},
+ /* Stays on the number the visitor is looking at. On the month, the comparison is further down, so the page moves to it. */
+ snight(){App.go('sleep-'+num())},sweek(){App.go(weekOf(num()))},
+ smonth(){App.go(monthOf(num()));toCompare()},
+ devices(){set('sleep','read')},
  weekly(){App.go('recap-'+recapWeek())},monthly(){App.go('recap-'+lastMonth())},
  own(){page('own')},shut(){box.close()},
  async copy(b){if(await copy(PROMPT()))return said(b,'Copied');const d=box.querySelector('details');d.open=true;getSelection().selectAllChildren($('g-pr'));said(b,'Selected, now copy')},
@@ -212,14 +249,16 @@ function start(){
  /* The app asks to confirm a first weigh-in. Here an ordinary number is taken as it is, and only an unusual one is questioned. */
  document.addEventListener('submit',e=>{const F=e.target;if(stage!=='weight'||F.dataset.form!=='weight')return;const kg=DL.toKg(parseFloat(F.kg.value.replace(',','.')));const other=DL.toKg(parseFloat(F.kg.value.replace(',','.')),DL.unit()==='lb'?'kg':'lb'),ok=x=>x>=40&&x<=130;PROFILE.startKg=ok(kg)?kg:ok(other)?other:0},true);
  document.addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(b&&b!==A)GO[b.dataset.g]?.(b)});
+ document.addEventListener('change',e=>{if(e.target.id!=='g-kind')return;kind=e.target.value;e.target.closest('.g-pick').querySelector('p').textContent=how(kind)});
  if(stage!=='done'){if(location.hash)window.history.replaceState(null,'',location.pathname+location.search);
   const tp=el('div','g-top',`<ol class="g-steps" id="g-steps" aria-label="Progress">${STEPS.map((x,n)=>`<li><button type="button" data-g="jump" data-i="${n}"><i></i><span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6.4 4.8 9.2 10 3.4"/></svg>${x}</span></button></li>`).join('')}</ol><button type="button" class="g-skip" data-g="skip" aria-label="Skip to the full app">Skip<span>&nbsp;to the full app</span></button>`);tp.id='g-top';A.append(tp);steps();
-  const hero=el('div','g-hero','<h2>Start with something you ate</h2>');hero.id='g-hero';$('dock').before(hero);
-  const tr=el('div','g-try',`<div><span>Or try</span>${mix(MEALS).slice(0,3).map(x=>`<button type="button" data-g="try">${x}</button>`).join('')}</div><button type="button" class="g-ex" data-g="example">Use an example</button><div class="g-info"><p class="g-about">A private daily log for food, training, weight and sleep</p><p class="g-dev"><span>Sleep graphs for</span>${['whoop','watch','garmin'].map(k=>`<b>${KIND[k].i}${KIND[k].n}</b>`).join('')}<span>and more</span></p><p class="g-fine">Live demo with a made-up goal.<br>What you type stays in this browser.</p></div>`);tr.id='g-try';$('dock').after(tr);
+  const hero=el('div','g-hero','<h2>Start with something you ate</h2><p>Food, training, weight and sleep in one log</p>');hero.id='g-hero';$('dock').before(hero);
+  const tr=el('div','g-try',`<div><span>Or try</span>${three().map(x=>`<button type="button" data-g="try">${x}</button>`).join('')}</div>${cards()}<div class="g-info"><p class="g-about">A private daily log for food, training, weight and sleep</p><p class="g-dev"><span>Sleep graphs for</span>${['whoop','watch','garmin'].map(k=>`<b>${KIND[k].i}${KIND[k].n}</b>`).join('')}<span>and more</span></p><p class="g-fine">Live demo with a made-up goal.<br>What you type stays in this browser.</p></div><div class="g-few"><p>Sleep graphs for WHOOP, Apple Watch and more</p><p>Live demo. What you type stays in this browser.</p></div>`);tr.id='g-try';$('dock').after(tr);
+  if(peek?.sleep){const b=el('section','g-big',large(peek.sleep));b.id='g-big';b.setAttribute('aria-label','What it adds up to');$('sheet').after(b)}
   const en=el('section','g-clue','');en.id='g-clue';en.setAttribute('aria-label','What to do next');$('sheet').after(en);$('sheet').setAttribute('aria-modal','false');
   $('sheet').after(el('div','g-veil',''));document.addEventListener('keydown',e=>{if(e.key==='Tab')A.dataset.tab='';if(e.key==='Escape'&&phase==='read'){e.stopPropagation();GO.back()}},true);
   const lv=el('p','sr','');lv.id='g-live';lv.setAttribute('role','status');A.append(lv);
-  new ResizeObserver(fit).observe(en);if(matchMedia('(hover:hover) and (min-width:861px)').matches)setTimeout(()=>stage==='food'&&$('eat').focus(),700)}
+  new ResizeObserver(fit).observe(en);level();new ResizeObserver(level).observe(A);document.fonts?.ready.then(level);if(matchMedia('(hover:hover) and (min-width:861px)').matches)setTimeout(()=>stage==='food'&&$('eat').focus(),700)}
  new MutationObserver(sync).observe(V,{childList:true,subtree:true,attributes:true,attributeFilter:['inert']});new MutationObserver(sync).observe($('when'),{childList:true,subtree:true});addEventListener('hashchange',sync);sync();if(P.has('own')){window.history.replaceState(null,'',location.pathname+(P.get('now')?'?now='+P.get('now'):'')+location.hash);page('own')}}
 return {seed,start,get stage(){return stage}}
 })();

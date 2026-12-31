@@ -6,6 +6,8 @@ It is included as an [example for other devices](../../../../docs/how-it-works.m
 
 **Set it up:** turn on Sleep and recovery in Settings and pick WHOOP, or in [docs/prompts.md](../../../../docs/prompts.md).
 
+**Update it:** put the new whoop.py in the same folder first, with the same permissions (400), then update the app. The app runs only the version it was released with.
+
 **What it can access**
 
 - The page needs full access to the Mac to run the script. The standard app asks for none, so add this only if you are fine with that.

@@ -6,7 +6,7 @@
  --ink-rgb:244,246,246;--ink:rgb(var(--ink-rgb));--ink1:#e3e4e7;--ink2:#c4cacc;--ink3:#b0b7ba;--ink4:#8a8c92;
  /* Results: reached, still open or today, not good. Then the lighter ones for words. */
  --go-rgb:25,195,125;--go:rgb(var(--go-rgb));--mid:#ffe14d;--low:#d02536;--mark:var(--mid);--warn:#f54c54;
- --good:#3ddc97;--good2:#4fe3a1;--bad:#ff6b5e;--blue:#45aaff;
+ --good:#3ddc97;--good2:#4fe3a1;--bad:#ff6b5e;
  /* Text on green, yellow or white; the outline around numbers on charts */
  --on:#141517;--halo:#1a2124;
  /* Lines, fills and shadows, with see-through */
@@ -24,7 +24,7 @@ html,body{height:100%;margin:0}
 body{background:var(--page);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,system-ui,Roboto,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;overflow:hidden}
 button,input,textarea{font:inherit;color:inherit}
 button{border:0;background:none;padding:0;cursor:pointer}
-:focus-visible{outline:2px solid rgb(var(--white));outline-offset:2px}
+:focus{outline:0}:focus-visible{outline:1.5px solid rgb(var(--white));outline-offset:2px}
 h1,h2,h3,p,ul{margin:0;padding:0}
 .num{font-variant-numeric:tabular-nums}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -35,7 +35,8 @@ h1,h2,h3,p,ul{margin:0;padding:0}
 .wrap{max-width:1180px;margin:0 auto}
 
 /* Frosted panels: content layer */
-.pane{background:rgba(var(--pane),.42);-webkit-backdrop-filter:blur(30px) saturate(105%);backdrop-filter:blur(30px) saturate(105%);border-radius:26px;padding:22px 24px;box-shadow:inset 0 0 0 1px rgba(var(--white),.12),inset 0 1px 0 rgba(var(--white),.14),0 18px 40px -14px rgba(var(--black),.6)}
+/* No blur: the background behind a card is already smooth, and blurring it again made scrolling heavier. */
+.pane{background:rgba(var(--pane),.42);position:relative;isolation:isolate;border-radius:26px;padding:22px 24px;box-shadow:inset 0 0 0 1px rgba(var(--white),.12),inset 0 1px 0 rgba(var(--white),.14),0 18px 40px -14px rgba(var(--black),.6)}
 .pane h2{font-size:15px;font-weight:600;letter-spacing:-.005em}
 .hd{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .sheet .hd>h2+*{white-space:nowrap}.sheet .hd>h2{flex:1 1 0;min-width:0;white-space:normal;text-wrap:balance}
@@ -185,7 +186,7 @@ button.m{display:block;text-align:left;width:100%;border-radius:14px}button.m:ho
 .head .step{align-self:center}
 /* Detail views */
 .scrim{position:absolute;inset:0;z-index:5;background:rgba(var(--deep),.22);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);opacity:0;pointer-events:none;transition:opacity .25s}.scrim.on{opacity:1;pointer-events:auto}
-.sheet{position:absolute;z-index:6;top:24px;bottom:24px;left:50%;width:min(1080px,calc(100% - 64px));border-radius:32px;background:linear-gradient(115deg,rgba(var(--sky0,var(--pop)),.93),rgba(var(--sky1,var(--pop)),.93) 50%,rgba(var(--sky2,var(--pop)),.93));-webkit-backdrop-filter:blur(44px) saturate(140%);backdrop-filter:blur(44px) saturate(140%);box-shadow:inset 0 0 0 .5px rgba(var(--white),.2),inset 0 1px .5px rgba(var(--white),.22),0 40px 90px -20px rgba(var(--black),.8);display:flex;flex-direction:column;overflow:hidden;opacity:0;visibility:hidden;transform:translate(-50%,18px) scale(.985);transition:opacity .22s,transform .34s cubic-bezier(.22,1,.36,1),visibility 0s .25s}
+.sheet{position:absolute;z-index:6;top:24px;bottom:24px;left:50%;width:min(1080px,calc(100% - 64px));border-radius:32px;background:linear-gradient(115deg,rgba(var(--sky0,var(--pop)),.93),rgba(var(--sky1,var(--pop)),.93) 50%,rgba(var(--sky2,var(--pop)),.93));box-shadow:inset 0 0 0 .5px rgba(var(--white),.2),inset 0 1px .5px rgba(var(--white),.22),0 40px 90px -20px rgba(var(--black),.8);display:flex;flex-direction:column;overflow:hidden;opacity:0;visibility:hidden;transform:translate(-50%,18px) scale(.985);transition:opacity .22s,transform .34s cubic-bezier(.22,1,.36,1),visibility 0s .25s}
 .sheet.on{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .22s,transform .34s cubic-bezier(.22,1,.36,1)}
 .shd{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:14px 16px;gap:8px}.shd h2{font-size:17px;font-weight:600;text-align:center}.shd .back{justify-self:start;display:flex;align-items:center;gap:6px;height:44px;padding:0 16px 0 12px;border-radius:999px;background:var(--fill)}.shd .back svg{width:14px}.shd .step{justify-self:end}
 .sbody{flex:1;overflow-y:auto;padding:4px 24px 28px;scrollbar-width:none}.sbody::-webkit-scrollbar{display:none}
@@ -206,7 +207,7 @@ button.m{display:block;text-align:left;width:100%;border-radius:14px}button.m:ho
 .when button{white-space:nowrap}
 @container (max-width:860px){.when .lg{display:none}.when .nar{display:inline}}
 
-/* Colors: green is a goal reached or good, yellow is in between or today, red is low or missed. The shades are chosen for red-green color blindness: check any change with a simulation. Colored numbers in text use blue and light red instead, because thin letters show less color. */
+/* Colors: green is a goal reached or good, yellow is in between or today, red is low or missed. Colored numbers in text use blue and light red instead, because thin letters show less color. */
 .track.ok i{background:var(--go)}
 .legend span{display:inline-flex;align-items:center;gap:7px}.legend i{width:11px;height:11px;border-radius:3px;flex:none}
 .one{max-width:640px;margin:0 auto}
@@ -215,8 +216,8 @@ summary{display:flex;align-items:center;min-height:36px;height:auto;font-weight:
 
 /* ---- Meaning first: gauges and bars ---- */
 .lead{font-size:20px;line-height:1.3;font-weight:600;letter-spacing:-.015em;margin:10px 0 4px;max-width:46ch;text-wrap:balance}
-.say{color:var(--ink3)}.kg,.kw,.kl{font-weight:inherit;font-variant-numeric:tabular-nums;white-space:nowrap}/* Better or worse is green or red, always with an arrow, a sign or a word. Blue only marks the main figure in a headline. */
-.kg{color:var(--blue)}.up,.dn{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}.lead .up,.lead .dn{font-weight:inherit}.up{color:var(--good)}.dn{color:var(--bad)}.kw{color:var(--ink)}.kl{color:var(--bad)}.lead.sml{font-size:15px;letter-spacing:0;font-weight:400;color:var(--ink2)}
+.say{color:var(--ink3)}.kg,.kw,.kl{font-weight:inherit;font-variant-numeric:tabular-nums;white-space:nowrap}/* Better or worse is green or red, always with an arrow, a sign or a word. The main figure in a headline is white between gray words. */
+.kg{color:var(--ink)}.up,.dn{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}.lead .up,.lead .dn{font-weight:inherit}.up{color:var(--good)}.dn{color:var(--bad)}.kw,.kl{color:var(--ink)}.lead.sml{font-size:15px;letter-spacing:0;font-weight:400;color:var(--ink2)}
 .gz{position:relative;display:flex;gap:3px;height:8px;margin:16px 6px 32px 0}.gz i{border-radius:4px;opacity:.3;min-width:2px}.gz i.in{opacity:1}.gz b{position:absolute;top:50%;width:16px;height:16px;border-radius:50%;background:rgb(var(--white));box-shadow:0 0 0 4px var(--sheet);transform:translate(-50%,-50%);transition:left .5s cubic-bezier(.22,1,.36,1)}
 .slp .three{gap:36px}
 .wgt .cv.mini{flex:1;min-height:104px;height:auto;padding:0;margin-top:14px;position:relative}.wgt .cv.mini svg{position:absolute;left:0;bottom:0}
@@ -239,7 +240,7 @@ summary{display:flex;align-items:center;min-height:36px;height:auto;font-weight:
 .flist .fi{border-radius:0}.flist .fi+.fi{margin-top:0;border-top:.5px solid rgba(var(--white),.09)}.flist .fi.open{margin-block:0!important;box-shadow:none}
 .flist .row{border-radius:0;min-height:52px;padding:7px 14px}.flist .row b{font-size:15px}.flist .am b{font-size:17px;line-height:21px}.flist .row small{margin-top:0}.flist .ed,.flist .fx,.flist .q1{padding-inline:14px}
 .flist.many{flex:1 1 474px;min-height:0;height:474px;max-height:max-content}.flist.many:has(.open){flex-basis:494px;height:494px}
-.flist:has(>.below:not([hidden]):not([data-up])):not(:has(.open))>.items{-webkit-mask:linear-gradient(#000 calc(100% - 30px),transparent);mask:linear-gradient(#000 calc(100% - 30px),transparent)}
+.flist:not(.five):has(>.below:not([hidden]):not([data-up])):not(:has(.open))>.items{-webkit-mask:linear-gradient(#000 calc(100% - 30px),transparent);mask:linear-gradient(#000 calc(100% - 30px),transparent)}
 .below{flex:none;display:flex;align-items:center;justify-content:center;gap:7px;height:36px;font-size:13px;font-weight:500;color:var(--ink2);background:rgba(var(--white),.05);border-top:.5px solid rgba(var(--white),.12)}.below:hover{background:rgba(var(--white),.09);color:var(--ink)}.below[hidden]{display:none}.below svg{width:12px;height:12px;transform:rotate(90deg)}.below[data-up] svg{transform:rotate(-90deg)}
 /* Where there is room, the amount sits next to the name and the grams next to the calories */
 @container (min-width:1001px) or ((min-width:561px) and (max-width:860px)){.flist .row{min-height:44px;padding-block:5px}.flist .row:not(:has(.wait)) .nm{display:flex;align-items:baseline;gap:10px;min-width:0}.flist .row:not(:has(.wait)) .nm>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.flist .nm b{flex:none;max-width:100%}.flist .nm small{flex:0 1 auto}.flist.many{flex-basis:438px;height:438px}}
@@ -339,9 +340,9 @@ summary{user-select:none;-webkit-user-select:none;border-radius:10px}
 .when button[data-go=setup]{margin-left:6px;background:var(--fill);color:var(--ink)}.when button[data-go=setup] svg{width:22px;height:22px;stroke-width:1.2}
 /* Weight goal: start, now and goal on one bar */
 .gb{margin-top:22px}.gn{position:relative;height:28px;font-size:15px;color:var(--ink2)}.gn span{position:absolute;white-space:nowrap}.gn b{color:var(--ink);font-weight:600}
-.gt{position:relative}.gt .track{height:12px;border-radius:6px;margin:0}.gt .track i{border-radius:6px}.gp{position:absolute;top:-5px;height:22px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--mark);box-shadow:0 0 0 2px var(--solid)}
+.gt{position:relative}.gt .track{height:12px;border-radius:6px;margin:0}.gt .track i{border-radius:6px}.gp{position:absolute;top:-5px;height:22px;width:3px;margin-left:-1.5px;border-radius:2px;background:rgb(var(--white));box-shadow:0 0 0 2px var(--solid)}
 .ge{display:flex;justify-content:space-between;margin-top:12px;color:var(--ink2);font-size:13px}.ge span+span{text-align:right}.ge b{display:block;color:var(--ink);font-size:17px;font-weight:600}.ge small{display:block;font-size:13px}
-.gb .sub{display:flex;align-items:center;gap:9px;margin-top:16px}.gk{width:3px;height:14px;border-radius:2px;background:var(--mark);flex:none}
+.gb .sub{display:flex;align-items:center;gap:9px;margin-top:16px}.gk{width:3px;height:14px;border-radius:2px;background:rgb(var(--white));flex:none}
 
 /* Settings: sections on the left, one page on the right. On a phone the sections sit on top. */
 .sheet:has(.sets){width:min(860px,calc(100% - 64px))}
@@ -413,7 +414,7 @@ summary{user-select:none;-webkit-user-select:none;border-radius:10px}
 .vb .hi{background:var(--go)}.vb .md{background:var(--mid)}.vb .lo{background:var(--low)}
 @container (max-width:900px){.vs{grid-auto-flow:row}.vs>div,.vs>div:first-child{padding:14px 0;border:0}.vs>div:first-child{padding-top:0}.vs>div:last-child{padding-bottom:0}.vs>div+div{border-top:.5px solid var(--line)}.vs{--bar:52px}.vs>div{align-items:center}}@container (max-width:560px){.v1{grid-template-columns:minmax(0,1fr);margin-top:10px}.v1 .lead{font-size:20px}.v1 .vb{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Food page: the goal as one wide row, and calories by kind of food */
-.cgoal{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 44px;align-items:end}.cgoal p{margin:0;color:var(--ink2)}.cgoal .sm{margin-top:4px;color:var(--ink3)}
+.cgoal{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 44px;align-items:last baseline}.cgoal>:last-child{justify-self:end;max-width:62ch;text-align:right;text-wrap:balance}.cgoal p{margin:0;color:var(--ink2)}.cgoal .sm{margin-top:4px;color:var(--ink3)}
 .cfrom{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 48px}.cfrom:has(>.note){display:block}
 .cbar{height:132px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:7px}.cbar i{display:block;width:52px;border-radius:8px 8px 0 0;background:var(--off)}.cbar b{font-weight:600}.cbar small{color:var(--ink3)}
 .csize{display:grid;align-items:start;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:16px}.csize button{display:block;padding:0 0 4px;color:var(--ink2);text-align:center;border-radius:10px}.csize .cbar{border-bottom:1px solid rgba(var(--white),.22);margin-bottom:10px}.csize button>span:last-child{display:block;line-height:1.25;padding:0 4px}.csize [aria-pressed=true]{color:var(--ink)}.csize [aria-pressed=true] i{background:rgba(var(--white),.85)}.csize [aria-pressed=true]>span:last-child{font-weight:600}
@@ -458,11 +459,10 @@ input::placeholder{color:var(--ink2);opacity:1}
 @container (max-width:345px){.mw .fl.fl b{font-size:36px}}
 
 /* Today, side by side: Food and Weight end on the same line. The weight chart gives way first. With two or three foods the rows
-   are a little taller. One or two foods are too short to stand beside the chart, so it waits for the third. */
+   are a little taller. The numbers and the chart keep their places however many foods there are. */
 @container (min-width:861px){
  .view .wgt .cv.mini{min-height:72px}
  .view .today>.food:not(.fix),.view .wgt{align-self:stretch}.view .wgt:not(:has(.mini)){justify-content:space-between}
- .view .today:has(>.food .items .fi):not(:has(>.food .items .fi:nth-child(3),>.food .fi.open)) .wgt .mini{display:none}
  .view .flist .items:not(:has(.fi:nth-child(4),.open)) .row{min-height:58px}.view .flist .items:not(:has(.fi:nth-child(3),.open)) .row{min-height:64px}
 }
 
@@ -476,8 +476,6 @@ input::placeholder{color:var(--ink2);opacity:1}
 @container (max-width:359px){.seg.inset button{font-size:13px;letter-spacing:-.02em;padding-inline:0}}
 .wgt>[aria-live]:empty{display:none}
 @container (min-width:861px){
- /* One or two foods: the free height is shared above and below the numbers */
- .view .food:not(.fix):has(.items .fi):not(:has(.items .fi:nth-child(3),.fi.open))>.two{margin-top:auto}
  .dside:has(.three)>.food:not(.fix):not(:has(.open)){align-self:stretch}.dside:has(.three)>.food:not(.fix):not(:has(.open)) .flist:not(.many){flex:1;display:grid;grid-template-rows:auto 1fr}.dside:has(.three)>.food:not(.fix):not(:has(.open)) .flist:not(.many)>.items{display:grid}.dside:has(.three) .flist:not(.many) .fi:not(.open)>.row{height:100%}.dside>.col{grid-template-rows:auto auto 1fr}.dside .slp .three{grid-template-columns:1fr 1fr;gap:20px 28px}
  .dside .slp:not(:has(.three)){align-self:start}
 }
@@ -530,3 +528,59 @@ input::placeholder{color:var(--ink2);opacity:1}
 @container (max-width:560px){.flist{margin-inline:-10px}.lh,.flist .row{padding-inline:12px}.lh{grid-template-columns:minmax(0,1fr) 52px 46px 12px;column-gap:8px}.flist .row{grid-template-columns:minmax(0,1fr) auto 12px;column-gap:8px}.flist .am{grid-template-columns:52px 46px;column-gap:8px}.flist .nm small{white-space:normal}.flist .ed,.flist .fx,.flist .q1,.flist .svm{padding-inline:12px}
  .flist.many,.flist.many:has(.open){flex:none;height:auto;max-height:none}.few>.items>.fi:nth-child(n+6):not(.open):not(:has(.wait,.q1)){display:none}
  .fmo{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:46px;font-size:15px;font-weight:500;color:var(--ink2);background:rgba(var(--white),.05);border-top:.5px solid rgba(var(--white),.12)}.fmo svg{width:12px;height:12px;transition:transform .2s}.fmo[aria-expanded=true] svg{transform:rotate(180deg)}}
+
+/* ---- The pages behind the Sleep and recovery card ---- */
+.nts .lead{max-width:none}.nts>.hd{align-items:center;margin-top:-7px}.dim{color:var(--ink3);font-weight:500}
+.nfx{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:18px;margin-top:18px;padding-top:16px;border-top:.5px solid var(--line)}.nfx .mid{font-size:22px;margin-top:2px;white-space:nowrap}.nfx .mid>.hm:last-child,.nkv .mid>.hm:last-child{margin-left:.14em}.nkv .mid{white-space:nowrap}
+.ngt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 32px;align-items:end;--bar:112px}.ngt .ngl{align-self:start}.ngt .vb{grid-area:1/2/3/3}.ngt .nfx{grid-column:1}.ngt:not(:has(.vb)) .ngl,.ngt:not(:has(.vb)) .nfx{grid-column:1/-1}
+.vb .gy{background:rgba(var(--white),.34)}.vb .of{background:var(--off)}
+.wkn7{display:grid;grid-template-columns:104px repeat(7,minmax(0,1fr));margin-top:16px;text-align:center}.wkn7 .ln{grid-column:2/-1;margin:0;padding:0}.wkn7 .nc{height:176px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center}.wkn7 .nc b{font-size:14px;font-weight:600;line-height:18px;margin-bottom:6px;white-space:nowrap}.wkn7 .nc i{display:block;flex:none;width:min(44px,60%);border-radius:7px 7px 3px 3px}.wkn7.ws .nc i{height:calc(var(--h)*var(--k,1))}.wkn7 .nc .ms{border-radius:7px 7px 0 0;background:rgba(var(--white),.14)}.wkn7 .nc .ms+i{border-radius:0 0 3px 3px}
+.nwt{display:none}
+.wkn7 .d{font-size:13px;color:var(--ink3);min-height:40px;border-radius:12px;white-space:nowrap}.wkn7 .d.now{color:var(--ink);font-weight:600}.wkn7 .d:not(:disabled):hover{color:var(--ink)}.wkn7 .d:disabled{cursor:default}.wkn7 .r{border-top:.5px solid var(--line);padding:11px 0;font-size:14px;font-weight:600;line-height:20px}.wkn7 .n{text-align:left;color:var(--ink2);font-weight:500;font-size:13px}.low7{color:var(--ink3)}
+@container (max-width:800px){.ngt .nfx.f4{grid-template-columns:1fr 1fr;gap:14px 18px}}
+.gw{--bar:80px}.gw .vs{--bar:80px}.gw .vs p.same{font-size:26px;line-height:1.523}
+@container (max-width:1000px){.gw .vs{grid-auto-flow:row;--bar:60px}.gw .vs>div,.gw .vs>div:first-child{padding:14px 0;border:0;align-items:center}.gw .vs>div:first-child{padding-top:0}.gw .vs>div:last-child{padding-bottom:0}.gw .vs>div+div{border-top:.5px solid var(--line)}}
+@container (min-width:1001px){.gw .vs>div>div:first-child small{min-height:2.6em}}
+.mgo{display:inline-flex;align-items:center;gap:5px;font-weight:600;color:var(--ink);text-align:left}.mgo svg{width:12px;height:12px;color:var(--ink3)}.mgo:hover svg{color:var(--ink)}
+@container (max-width:560px){.nts>.hd{margin-top:-13px}}
+@container (max-width:700px){.lgt{display:none}
+ .ngt{grid-template-columns:minmax(0,1fr);--bar:96px}.ngt .vb,.ngt .nfx{grid-area:auto}.ngt .vb{margin-top:14px;justify-content:start}.nfx{gap:10px}.nfx .mid,.nkv .mid{font-size:20px}.nfx .mid .hm{font-size:12px}.nfx.f4{grid-template-columns:1fr 1fr;gap:14px}
+ .wkn7{grid-template-columns:repeat(7,minmax(0,1fr))}.wkn7 :is(.n,.r){display:none}.wkn7 .ln{grid-column:1/-1}.wkn7 .nc{height:172px}.wkn7 .nc b{font-size:12.5px;line-height:15px}.wkn7.ws{--k:.84}.wkn7.ws .nc{height:122px}.wkn7.ws .nc b{display:none}
+ .nwt{display:grid;grid-template-columns:repeat(3,max-content);justify-content:space-between;margin-top:16px;text-align:left;white-space:nowrap}.nwt>div{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:center;height:38px;border-top:.5px solid var(--line);font-size:15px;font-weight:500}.nwt.c1{grid-template-columns:1fr 1fr}.nwt.c3{grid-template-columns:repeat(4,max-content)}
+ .nwt>.hdr{height:26px;padding-bottom:4px;border:0;color:var(--ink3);font-size:13px}.nwt>div>:first-child{color:var(--ink2)}.nwt>.hdr>:first-child{color:inherit}.nwt>.now>:first-child{color:var(--ink);font-weight:600}.nwt .dim{font-weight:400}}
+@container (max-width:340px){.nwt>div{font-size:13.5px}.nwt>.hdr{font-size:11.5px}}
+
+/* Facts on the day page: a bar for a share of the goal, and a check when it was reached */
+.nfx .mid{font-size:24px}.mb{display:block;height:5px;border-radius:3px;margin:7px 0 6px;max-width:150px;background:linear-gradient(var(--c,rgba(255,255,255,.62)),var(--c,rgba(255,255,255,.62))) 0/calc(var(--p)*100%) 100% no-repeat rgba(var(--white),.12);overflow:hidden}
+.met .mb{background:var(--go)}.nfx .st{display:flex;align-items:center;gap:5px}.met .st{color:var(--good);font-weight:600}.nfx .st svg{width:14px;height:14px;flex:none}.nfx .fm{display:inline-flex;vertical-align:-3px;margin-right:8px}
+.ngt .vb{grid-template-columns:repeat(2,104px)}.ngt .vb i{width:72px}
+.ku{color:var(--good)}.kd{color:var(--bad)}.mb.no{visibility:hidden}.nfx:not(:has(.mb:not(.no))) .mb{display:none}.nfx .fm svg{width:22px;height:22px;display:block}
+.rcb{min-width:max-content}
+.st{display:flex;align-items:center;gap:5px}.st svg{width:14px;height:14px;flex:none}.wsay .mb{max-width:220px;margin:14px 0 8px}.wfood .wsay .st{margin-top:0;max-width:none}.pr0 .mb{margin-top:10px}.pr0 b{font-size:24px;letter-spacing:-.02em}
+@container (max-width:560px){.nfx .mid{font-size:18px}.nfx .fm{margin-right:5px;vertical-align:-2px}.nfx .fm svg{width:17px;height:17px}.nfx:not(.f4) .st svg{display:none}.nfx{gap:12px}.wsay .mb{max-width:none}}
+@container (max-width:800px){.ngt .nfx .mid{font-size:20px}.ngt .nfx{gap:14px}.ngt .nfx .fm{margin-right:5px}.ngt .nfx .fm svg{width:18px;height:18px}.ngt .vb{grid-template-columns:repeat(2,96px)}}
+@container (max-width:560px){.ngt .nfx .mid{font-size:18px}.ngt .nfx .fm svg{width:16px;height:16px}}
+@container (max-width:310px){.ngt .nfx .mid{font-size:16px}.ngt .nfx{gap:8px}.ngt .nfx .fm svg{width:14px;height:14px}}
+
+/* Month: one card per comparison */
+.cmps{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}.cmps.n1{grid-template-columns:minmax(0,1fr)}.cmps.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 20px;align-items:center;--bar:84px}.cmp .lead{margin-top:6px;max-width:15ch;font-size:19px;text-wrap:balance}.cmp .vb{grid-template-columns:repeat(2,84px)}.cmp .vb i{width:62px}.vb .li{background:rgba(var(--white),.72)}.cmn{padding:0 4px}
+/* Three cards side by side: the bars go under the sentence and fill the width */
+@container (min-width:781px){.cmps.n3 .cmp{grid-template-columns:minmax(0,1fr);grid-template-rows:1fr auto;gap:16px;align-items:start}.cmps.n3 .cmp .lead{max-width:none;text-wrap:balance}.cmps.n3 .cmp .vb{grid-template-columns:1fr 1fr;justify-self:stretch}.cmps.n3 .cmp .vb i{width:min(72px,70%)}}
+@container (max-width:780px){.cmps,.cmps.n3{grid-template-columns:minmax(0,1fr)}.cmp .lead{max-width:none}}
+@container (max-width:640px){.cmp .vb{grid-template-columns:repeat(2,74px)}.cmp .vb i{width:52px}.cmp{gap:0 12px;--bar:72px}.cmp .lead{font-size:17px}}
+.tone-g{--c:var(--go)}.tone-m{--c:var(--mid)}.tone-l{--c:var(--low)}.tone-g .st,.tone-m .st,.tone-l .st{font-weight:600}.tone-g .st{color:var(--good)}.tone-m .st{color:var(--mid)}.tone-l .st{color:var(--bad)}
+@container (max-width:700px){.cgoal>:last-child{justify-self:start;text-align:left}}
+/* Today: five foods at a time, the rest by scrolling */
+.five>.items{max-height:var(--h5)}
+/* Weight goal: the sentence on one line, a side note at the right. Under it where there is no room. */
+.gsay{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 44px;align-items:baseline}.gsay .lead{max-width:none}.gsay>p+p{margin:0;justify-self:end;max-width:70ch;text-align:right;text-wrap:balance;font-size:15px;line-height:1.4;color:var(--ink2)}
+@container (max-width:860px){.gsay{grid-template-columns:minmax(0,1fr)}.gsay>p+p{justify-self:start;max-width:none;text-align:left}}
+/* A week before the first log has sleep and recovery only, so its cards share the full width */
+@container (min-width:701px){.wgrid.early{grid-template-columns:repeat(2,minmax(0,1fr))}.wgrid.early>.pane{grid-column:auto}.wgrid.early>.two0{grid-column:1/-1}}
+/* The one way in to the month's findings that is always in sight */
+.insb{flex:none;display:flex;align-items:center;gap:6px;height:32px;margin:-6px 0;padding:0 12px 0 14px;border-radius:999px;background:var(--ink);color:var(--on);font-size:13px;font-weight:600;white-space:nowrap}.insb svg{width:14px;height:14px}.insb:hover{opacity:.9}
+.grp>.hd:has(.insb){align-items:center;gap:2px 16px}.grp>.hd:has(.insb)>h2{margin-right:auto}
+@container (max-width:700px){.grp>.hd:has(.insb)>.insb{flex:none;order:1}.grp>.hd:has(.insb)>:not(h2,.insb){order:2;flex:1 0 100%}}
+/* Small words that open a page: on a phone the area that takes the tap is 44 px tall, without moving anything */
+@container (max-width:560px){.mgo,.insb{position:relative}.mgo::after{content:'';position:absolute;inset:-13px -8px}.insb::after{content:'';position:absolute;inset:-6px 0}}

@@ -23,6 +23,14 @@ To run the demo from a download, open `src/demo/guided.html` in a browser. `src/
 
 The live demo is on the `gh-pages` branch: `guided.html` as its first page, with a copy of `src/app/` and `src/demo/`, and the update page as `update.html`.
 
+## Tests
+
+```bash
+node --test src/tests/*.test.js
+```
+
+Needs Node 22 or newer. They cover the rules. The page tests are started by hand, see the top of [src/tests/page-checks.js](../src/tests/page-checks.js).
+
 ## Saving
 
 Entries live in the artifact's own private database, which only its owner can read or write. Every change goes into a small queue in the browser first, shows at once, and is sent again if the connection drops.
@@ -32,7 +40,7 @@ Entries live in the artifact's own private database, which only its owner can re
 | `foods` | One entry: day, text, calories, protein, range, kind of food |
 | `days` | Training answer: `T` trained, `M` missed, `R` planned rest |
 | `weights` | One weigh-in, in kg |
-| `nights` | `s` hours slept, `r` the device's morning score (recovery, readiness or energy), `z` its sleep score, `h` HRV in ms, `b` resting heart rate |
+| `nights` | `s` hours slept, `r` the device's morning score (recovery, readiness or energy), `z` its sleep score, `h` HRV in ms, `b` resting heart rate, `nd` hours of sleep needed, if the device says so |
 | `reviews` | Three suggested foods for the week after, from Claude |
 | `config` | Settings, and the kinds of food chosen by hand |
 
@@ -48,13 +56,14 @@ A restore only fills gaps. A record that already exists stays as it is, and goal
 
 ## Which numbers are compared
 
-- Food trends go by full weeks, Monday to Sunday. The sleep page goes by the last 7 nights.
-- "Ahead of plan" and "behind plan" use the latest weigh-in. One older than 7 days is shown with its date, not as today's weight.
+- Food trends go by full weeks, Monday to Sunday.
+- A night is compared with nights like it from the 60 before: the same kind of day before, and the same side of 7 hours of sleep. With fewer than 5 of them, one of those conditions is dropped.
+- The cards on a month’s sleep pages compare that month with the one before, and up to six whole months of nights by sleep, training and food, such as July to December. They say “No clear difference” when the gap is small, or no larger than chance would make it.
+- The usual range comes from the last 30 nights. One night outside it is marked, and two or more in a row are filled in.
+- Today, Weight and Food say if the goal is on track with one calculation, `standing` in `logic.js`: the date the goal is reached at the pace of the last four weeks, against the goal date. Without enough weigh-ins it is left out. A weigh-in older than 7 days is shown with its date, not as today's weight.
 - A change from last week or last month only shows when both sides have enough days.
 
 ## Saved meals
-
-The protein goal is saved with the week it starts (`protein` in `config/main`), so earlier weeks keep theirs. Ask `M.protein(day)` for it.
 
 Saved meals are in `presets` in `config/main`, 13 at most. Adding one writes an ordinary food entry, so changing a saved meal never changes days already logged.
 
@@ -84,11 +93,18 @@ Both plans start after a week with at least 4 logged days, are checked every Mon
 | Safety | Stops at `maxKcal` (3,200) | Stops at the lowest goal from Settings (1,500 unless changed, never under 1,200), and goes up 150 if weight falls too fast, but not two weeks in a row |
 | A good day | At the goal or above | Between 80% of the goal and the goal, once the day is over |
 
+<picture>
+<source media="(max-width: 600px)" srcset="images/plans-phone.svg">
+<img src="images/plans.svg" width="100%" alt="Two weeks of calorie bars against a dotted goal line. Gain: days at the goal or above it are green. Lose: days at the goal or a little under it are green, and a day far under it stays gray.">
+</picture>
+
 "Too fast" depends on body weight: 1% of it a week, and never more than 0.9 kg (2 lb). For someone at 60 kg that is 0.6 kg. This follows common advice of 0.5 to 1% of body weight, or 1 to 2 lb, a week.
 
 "Fast enough" when losing never means more than 0.5 kg a week, whatever the goal date asks for. The form also refuses a goal weight under the healthy range (BMI 18.5) for the height in Settings. That is all height is used for, so Settings only asks for it while losing.
 
 `meets` in `logic.js` decides whether a day was good. Every page and chart asks it through `M.met` or `M.hit`, so use those and never compare calories with the goal by hand.
+
+The protein goal works the same way: it is saved with the week it starts (`protein` in `config/main`), so earlier weeks keep theirs. Ask `M.protein(day)` for it.
 
 ## Kinds of food
 
@@ -98,18 +114,18 @@ Claude names one of four kinds with each estimate: meal, snack, sweet, or shake 
 
 `recap.js` works out both recaps from the log, with no request to Claude. The same log always gives the same recap, and a late entry changes it.
 
-Both cover three topics in a fixed order: food (calories and protein together), training, then sleep and recovery. Within a topic, the clearest difference between two groups of days is shown, such as nights of 8 hours or more against nights under 7. For food while gaining, days that ended one snack under the goal come first, with a snack from the log that would have closed the gap. If a topic has nothing clear to say, a backup takes its place. If nothing holds up, less is shown. A comparison shows that two things happened together, not that one caused the other.
+Both cover three topics in a fixed order: food (calories and protein together), training, then sleep and recovery. Within a topic, the clearest difference between two groups of days is shown, such as nights of 7 hours or more against nights under 7. For food while gaining, days that ended one snack under the goal come first, with a snack from the log that would have closed the gap. If a topic has nothing clear to say, a backup takes its place. If nothing holds up, less is shown. A comparison shows that two things happened together, not that one caused the other.
 
 - **Week:** opened from the button beside the arrows on Week. Each insight has a headline, its numbers and, where it fits, one thing to try.
 - **Month:** opened from the button beside the arrows on Month, once the month is over and has at least 7 logged days. It sets weight against the plan, checks the training goal week by week, and ends with one thing for the next month.
 
-Weeks count towards the month they end in. Training days without an answer are never called missed. A month needs weigh-ins on at least six days, two weeks or more from first to last, before it says whether the plan is working.
+A week counts towards the month that holds most of its days, and one that runs into the next month joins once it is over. A week of only planned rest is shown but not counted. Training days without an answer are never called missed. A month needs weigh-ins on at least six days, two weeks or more from first to last, before it says whether the plan is working.
 
 Claude is asked for one thing after a week: three foods for the Suggestion card on Today. Their calories and protein are Claude's estimates.
 
 ## The Month page
 
-Every measure for one month. Each has its own kind of chart, so they are easy to tell apart. The change in weight is the average of the first three weigh-ins against the last three, and shows after weigh-ins on six days. Sleep and recovery shows only when it is turned on.
+Every measure for one month. Each has its own kind of chart, so they are easy to tell apart. The change in weight is the average of the first three weigh-ins against the last three, and shows after weigh-ins on six days. Sleep and recovery shows only when it is turned on. **Monthly insights** on that card opens what the month's nights went with.
 
 <img src="images/month.jpg" alt="The full Month page: food, weight, protein, training, sleep, recovery, HRV and resting heart rate">
 
@@ -132,7 +148,7 @@ function Source({Store, D, saveNights, changed}) {
 
 `name` picks the maker's own words and levels from `devices.js`, so spell it as it is there. Garmin's morning score is Training Readiness, Samsung's is Energy Score, and an Apple Watch has none. A name that isn't in the file gets plain words. Makers change their scales, so check an entry against their help pages before relying on it.
 
-`saveNights` keeps only `s`, `r`, `z`, `h` and `b`, within sensible ranges, plus weightlifting sessions. The app calls `sync` by itself only inside the installed Mac app. A source that works without it has to start itself.
+`saveNights` keeps only `s`, `r`, `z`, `h`, `b` and `nd`, within sensible ranges, plus weightlifting sessions. It takes nights from up to about three years back, so a source can hand over all it has. A year of nights draws as fast as a month. The app calls `sync` by itself only inside the installed Mac app. A source that works without it has to start itself.
 
 ## Updates
 

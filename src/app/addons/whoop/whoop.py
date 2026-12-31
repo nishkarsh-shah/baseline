@@ -87,10 +87,12 @@ def fresh(data, force=False):
     keep(data, answer)
 
 
-def records(data, path, start):
+def records(data, path, start, end=None):
     out, page = [], None
     for _ in range(20):
         q = {"limit": 25, "start": start}
+        if end:
+            q["end"] = end
         if page:
             q["nextToken"] = page
         url = f"{HOST}/developer{path}?{urllib.parse.urlencode(q)}"
@@ -104,8 +106,8 @@ def records(data, path, start):
         out += r.get("records") or []
         page = r.get("next_token")
         if not page:
-            break
-    return out
+            return out
+    raise Problem("WHOOP sent more than expected, so nothing was changed.")  # never a list with a part missing
 
 
 def local(when, offset):
@@ -121,26 +123,41 @@ def day(t):
     return (t - timedelta(hours=4)).strftime("%Y-%m-%d")  # BaseLine's day runs until 4 am
 
 
-def collect(data, days):
-    start = (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+def needed(score):
+    """Hours of sleep WHOOP says the night needed: the base plus sleep debt and strain, minus naps. None if it isn't there."""
+    n = score.get("sleep_needed")
+    parts = [n.get(k) for k in ("baseline_milli", "need_from_sleep_debt_milli", "need_from_recent_strain_milli",
+                                "need_from_recent_nap_milli")] if isinstance(n, dict) else [None]
+    if not isinstance(parts[0], (int, float)) or parts[0] <= 0:
+        return None
+    hours = sum(p for p in parts if isinstance(p, (int, float))) / 3.6e6
+    return round(hours, 4) if 0 < hours <= 24 else None
+
+
+def collect(data, days, back=0):
+    """The given number of days, ending today or `back` days ago."""
+    now, stamp = datetime.now(timezone.utc) - timedelta(days=back), "%Y-%m-%dT%H:%M:%S.000Z"
+    start, end = (now - timedelta(days=days)).strftime(stamp), now.strftime(stamp) if back else None
     out, nights, where = {}, {}, {}
-    for s in records(data, "/v2/activity/sleep", start):
+    for s in records(data, "/v2/activity/sleep", start, end):
         if s.get("nap") or s.get("score_state") != "SCORED" or not s.get("score"):
             continue
         g = s["score"]["stage_summary"]
         hours = (g["total_in_bed_time_milli"] - g["total_awake_time_milli"]) / 3.6e6
         d = day(local(s["end"], s.get("timezone_offset")))
         if d not in nights or hours > nights[d][0]:  # the longest sleep of the day is the night
-            nights[d] = (hours, s["id"])
-    for d, (hours, sid) in nights.items():
+            nights[d] = (hours, s["id"], needed(s["score"]))
+    for d, (hours, sid, need) in nights.items():
         out[d] = {"s": round(hours, 4)}
+        if need is not None:
+            out[d]["nd"] = need
         where[sid] = d
-    for r in records(data, "/v2/recovery", start):
+    for r in records(data, "/v2/recovery", start, end):
         d = where.get(r.get("sleep_id"))
         if d and r.get("score_state") == "SCORED" and r.get("score"):
             c = r["score"]
             out[d].update(r=round(c["recovery_score"]), h=round(c["hrv_rmssd_milli"]), b=round(c["resting_heart_rate"]))
-    for w in records(data, "/v2/activity/workout", start):
+    for w in records(data, "/v2/activity/workout", start, end):
         name = str(w.get("sport_name") or "").lower().replace("_", " ").replace("-", " ")
         if "weightlifting" not in name.replace(" ", "") and "strengthtrain" not in name.replace(" ", ""):
             continue  # only weightlifting is passed on to BaseLine
@@ -150,9 +167,10 @@ def collect(data, days):
              "st": a.strftime("%I:%M %p").lstrip("0").lower(), "id": str(w["id"])})
     for x in out.values():
         x.get("w", []).sort(key=lambda w: w["id"])
-    # The oldest nights may be cut off by the time window, so leave them out.
-    first = (datetime.now(timezone.utc) - timedelta(days=days - 2)).strftime("%Y-%m-%d")
-    return {d: x for d, x in out.items() if d >= first}
+    # Days at the edges of the time window may be cut off, so leave them out. The next window covers them.
+    first = (now - timedelta(days=days - 2)).strftime("%Y-%m-%d")
+    last = (now - timedelta(days=2)).strftime("%Y-%m-%d") if back else "9999"
+    return {d: x for d, x in out.items() if first <= d <= last}
 
 
 def only_one():
@@ -180,14 +198,14 @@ def remove():
           if data else "There was no WHOOP connection on this Mac.")
 
 
-def sync(days):
+def sync(days, back=0):
     # One at a time: WHOOP's sign-in key changes on every renewal, so two runs must not overlap.
     with only_one():
         data = load()
         if not data or "refresh" not in data:
             raise Problem("WHOOP isn't connected on this Mac yet. Run the setup command first.")
         fresh(data)
-        return collect(data, days)
+        return collect(data, days, back)
 
 
 def wait_for_code(state):
@@ -268,7 +286,8 @@ def main():
             setup("paste" in sys.argv[2:])
         elif what == "sync":
             days = int(sys.argv[2]) if len(sys.argv) > 2 else 10
-            print(json.dumps({"days": sync(max(3, min(90, days)))}))
+            back = int(sys.argv[3]) if len(sys.argv) > 3 else 0  # older days: how many days ago to stop
+            print(json.dumps({"days": sync(max(3, min(90, days)), max(0, min(1200, back)))}))
         elif what == "remove":
             remove()
         else:
