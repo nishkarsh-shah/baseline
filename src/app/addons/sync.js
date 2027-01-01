@@ -38,8 +38,8 @@ async function sync(desk,ask){
   const read=async(days,back)=>{const run=()=>desk.childProcess.exec(command(days,back),{timeout:90000});
    /* Claude can’t show its permission question while this window is hidden. After a press, bring the window up and try once more. */
    const r=await run().catch(async e=>{if(!String(e?.message||'').startsWith('ENOTSUP'))throw e;if(!ask)throw {m:AGAIN};await desk.window?.show?.().catch(()=>{});return run()});let j;
-   try{if(r.truncated)throw 0;j=JSON.parse(r.stdout)}catch{throw {m:'The sync didn’t work. Press Sync now to try again.'}}
-   if(j?.error)throw {m:String(j.error).slice(0,200)};if(!j?.days||typeof j.days!=='object')throw {m:'The sync didn’t work. Press Sync now to try again.'};
+   try{if(r.truncated)throw 0;j=JSON.parse(r.stdout)}catch{throw {m:'The sync didn’t finish. Press Sync now to try again.'}}
+   if(j?.error)throw {m:String(j.error).slice(0,200)};if(!j?.days||typeof j.days!=='object')throw {m:'The sync didn’t finish. Press Sync now to try again.'};
    for(const x of D.nightFaults?.(j.days,now)||[])left.add(x);state.left=[...left];return j.days};
   let n=saveNights(await read(D.syncDays(raw,Date.now()),0)),old=0,none=0,to='',back;
   while(ask&&(back=D.olderBack(Store.raw(),now))!=null){
@@ -49,5 +49,5 @@ async function sync(desk,ask){
    none=Object.keys(got).some(d=>D.isDate(d)&&d>=D.add(now,-back-PART)&&d<=D.add(now,-back))?0:none+1;to=D.add(now,2-back-PART);
    const far=D.diff(now,to);old+=saveNights(got,{to,...(far>=FAR||far>=365&&none>1?{all:1}:{})})}
   const many=(k,t)=>`${k} ${t}${k===1?'':'s'}`;say((old?`${many(old,'older day')} loaded.`:n?`${many(n,'day')} updated.`:'Nothing new.')+(left.size?' Some numbers didn’t fit and were left out. Press Check to see them.':''),left.size?1:0)}
- catch(e){const t=String(e?.message||'');say(e?.m||(t.startsWith('EPERM')?'This app isn’t allowed to run the sync. Press Sync now, then Allow.':t.startsWith('ECANCELED')?'The sync was cancelled.':t.startsWith('ENOTSUP')&&fullScreen()?'Claude can’t ask for your permission in full screen. Leave full screen with Control-Command-F, then press Sync now.':t.startsWith('ENOTSUP')?'Claude couldn’t ask for your permission. Quit both BaseLine and Claude. Open Claude first, then BaseLine, and press Sync now.':'The sync failed: '+(t.slice(0,120)||'unknown error')),1)}}
+ catch(e){const t=String(e?.message||'');say(e?.m||(t.startsWith('EPERM')?'This app isn’t allowed to run the sync. Press Sync now, then Allow.':t.startsWith('ECANCELED')?'The sync was cancelled. Press Sync now to try again.':t.startsWith('ENOTSUP')&&fullScreen()?'Claude can’t ask for your permission in full screen. Leave full screen with Control-Command-F, then press Sync now.':t.startsWith('ENOTSUP')?'Claude couldn’t ask for your permission. Quit both BaseLine and Claude. Open Claude first, then BaseLine, and press Sync now.':(console.warn('Sync:',t.slice(0,200)),'The sync didn’t finish. Press Sync now to try again.')),1)}}
 return {name,has,state,sync}}

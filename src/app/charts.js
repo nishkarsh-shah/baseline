@@ -1,5 +1,5 @@
 /* The number shown in Settings. src/demo/update.html lists what each version changed. */
-const VERSION='1.2.1';
+const VERSION='1.3';
 /* A second lock on everything drawn. Text is already escaped where it is written into the page; this also drops
    any element the page doesn't use and any attribute that could run code or load something. */
 const Clean=(()=>{
@@ -141,6 +141,8 @@ function tag(boxes,solid,words,x,y,c,W){
  return ''}
 /* Name, unit, decimals, short name. The names come from the device in use. */
 const MET={get r(){const x=Device.r();return [x.n,x.u,0,x.s]},s:['Sleep','',1,'Sleep'],get h(){const x=Device.h();return [x.n,'ms',0,x.s]},get b(){const x=Device.b();return [x.n,'bpm',0,x.s]}};
+/* The two ends of the usual range, in gray beside its band. In a thin band they move apart, so they never touch. */
+const ends=(x,b,y)=>{const t=y(b.hi),e=y(b.lo),m=(t+e)/2;return txt(x,Math.min(t,m-7)+4,b.hi,'end')+txt(x,Math.max(e,m+7)+4,b.lo,'end')};
 /* Nights in a row, from one day to another: 'h:2026-12-01:2026-12-31'. The day the page is about, or today, has a bold white date.
    Recovery and sleep are bars against fixed levels. HRV and resting HR have no fixed level, only this person's usual range:
    the line is each night, and it stands out where it leaves that range. For HRV higher is better, for resting HR lower is. */
@@ -152,35 +154,35 @@ function sleep(el,M,arg){
  else if(q==='r'){const y=z=>B-z/100*(B-T),bw=Math.max(3,Math.min(20,st-(W<560?3:7)));
   o+=Device.zones().slice(0,2).map(([z])=>dots(0,R,y(z))+txt(W,y(z)+4,z+MET.r[1],'end')).join('')+v.map((z,i)=>{if(z==null&&ds[i]>M.today)return '';const h=z==null?2:Math.max(3,B-y(z));return box(x(i)-bw/2,B-h,bw,h,z==null?NONE:tint(q,z))}).join('')}
  else{const u=nightRange(M,q,a,z),b=u&&D.band(u,u.m),T=30,B=H-46,[lo,hi]=span(ok.concat(b?[b.lo,b.hi]:[]),{h:12,b:8}[q],0),y=z=>B-(z-lo)/(hi-lo)*(B-T);
-  if(b){o+=`<rect x="0" width="${R}" y="${y(b.hi)}" height="${Math.max(2,y(b.lo)-y(b.hi))}" rx="8" fill="rgba(var(--white),.09)"/>`+[b.hi,b.lo].map((z,i)=>txt(W,y(z)+4+(y(b.lo)-y(b.hi)<14?i*7-4:0),z,'end')).join('')}
+  if(b){o+=`<rect x="0" width="${R}" y="${y(b.hi)}" height="${Math.max(2,y(b.lo)-y(b.hi))}" rx="8" fill="rgba(var(--white),.09)"/>`+ends(W,b,y)}
   /* The night the page is about, or the latest one of the month, is always named. */
   const at=v.findLastIndex(z=>z!=null),X=x(at),Y=y(v[at]),s=b?D.band(u,v[at]).out:0,up=s?s>0:at<1||v[at-1]==null||v[at-1]<=v[at],t=D.rd(v[at],0),w=String(t).length*4+2,c=shade(D.outs(v,q,u),at),L={x:Math.min(X,R-w+8),y:up?Y-13:Y+24,w};
   o+=nights(v.map((z,i)=>[x(i),z]),u,y,q,2.4,{mark:1,num:1,at,boxes:[L],W:R})+`<circle cx="${X}" cy="${Y}" r="4.5" fill="${c}" stroke="var(--sheet)" stroke-width="2.5" paint-order="stroke"/>`+txt(L.x,L.y,t,'middle',`font-size:15px;font-weight:600;fill:${c};paint-order:stroke;stroke:var(--halo);stroke-width:4px;stroke-linejoin:round`)}
  o+=dates(ds,x,H,R,few?z:M.today,z===M.today||!few?'Today':D.short(z),HERE);
  pick(el,svg(el,W,H,`${MET[q][0]}, ${n} nights`,o),n,0,st,B,i=>`${D.short(ds[i])}: ${ds[i]>M.today?'still to come':v[i]==null?'no data':q==='s'?D.hm(v[i]):D.rd(v[i],MET[q][2])+(MET[q][1]==='%'?'%':' '+MET[q][1])}`,i=>ds[i]>M.today||ds[i]<M.start&&v[i]==null?null:ds[i])}
-/* The usual range a graph shades: from the 30 nights before its last night, or for a month from the nights up to its end. */
-const nightRange=(M,q,a,z)=>D.usualNight(M,q,D.diff(z,a)<20?z:D.add(z<M.today?z:M.today,1));
+/* The usual range a graph shades: from the 30 nights before its last night, or for a month from the six months before it. */
+const nightRange=(M,q,a,z)=>D.diff(z,a)<20?D.usualNight(M,q,z):D.usualMonth(M,q,a.slice(0,7));
 /* A week of HRV or resting HR: every night has its number, over the same seven columns as the rows below it. */
 function wline(el,M,arg){
  const [q,m]=arg.split(':'),W=el.clientWidth,H=170;if(!W)return;const ds=D.range(m,D.add(m,6)),v=ds.map(d=>M.get(d)[q]),ok=v.filter(z=>z!=null);if(!ok.length)return nothing(el,'No nights yet this week');
  const u=D.usualNight(M,q,D.monday(M.today)===m?M.today:m),b=u&&D.band(u,u.m),[lo,hi]=span(ok.concat(b?[b.lo,b.hi]:[]),{h:12,b:8}[q],0),T=30,B=H-32,y=z=>B-(z-lo)/(hi-lo)*(B-T),st=W/7,x=i=>(i+.5)*st,R=D.outs(v,q,u),P=v.map((z,i)=>[x(i),z]),runs=[];
  P.forEach(([a,z],i)=>{if(z==null)return;if(i&&v[i-1]!=null)runs[runs.length-1].push([a,y(z)]);else runs.push([[a,y(z)]])});
- let o=b?`<rect x="0" width="${W}" y="${y(b.hi)}" height="${Math.max(2,y(b.lo)-y(b.hi))}" rx="8" fill="rgba(var(--white),.09)"/>`:'';o+=nights(P,u,y,q,2.4);
+ let o=b?`<rect x="0" width="${W}" y="${y(b.hi)}" height="${Math.max(2,y(b.lo)-y(b.hi))}" rx="8" fill="rgba(var(--white),.09)"/>`+(el.closest('.wkn7')?.clientWidth-W>60?ends(-10,b,y):''):'';o+=nights(P,u,y,q,2.4);
  v.forEach((z,i)=>{if(z==null)return;const Y=y(z),t=D.rd(z,0),w=String(t).length*3.9+1,l=over(runs,x(i),w),c=shade(R,i),hit=y0=>l?Math.max(0,Math.min(l[1],y0+3)-Math.max(l[0],y0-11)):0,R0=R.find(r=>r.a<=i&&r.b>=i),A=hit(Y-12),C=hit(Y+22),down=A===C?R0?.s<0:C<A;
   o+=`<circle cx="${x(i)}" cy="${Y}" r="4" fill="${c}"/>`+txt(x(i),down?Y+22:Y-12,t,'middle',`font-size:14px;font-weight:600;fill:${c}${hit(down?Y+22:Y-12)?';paint-order:stroke;stroke:var(--halo);stroke-width:4px;stroke-linejoin:round':''}`)});
- pick(el,svg(el,W,H,`${MET[q][0]} each night of the week`,o),7,0,st,H,()=>'',i=>canOpen(M,ds[i]),1)}
+ const G=svg(el,W,H,`${MET[q][0]} each night of the week`,o);G.style.overflow='visible';pick(el,G,7,0,st,H,()=>'',i=>canOpen(M,ds[i]),1)}
 
 /* One night in words. The line above the Month rows shows its date, and a screen reader hears all of it. */
 const nightLine=(M,d)=>{const x=M.get(d),t=D.WDL[D.dow(d)].slice(0,3)+' '+D.short(d),v=[x.s==null?'':D.hm(x.s)+' sleep',x.r==null?'':Math.round(x.r)+MET.r[1]+' '+MET.r[0],x.h==null?'':MET.h[0]+' '+Math.round(x.h)+' ms',x.b==null?'':Math.round(x.b)+' bpm'].filter(Boolean);return t+': '+(v.join(', ')||(d>M.today?'still to come':'no night recorded'))};
 /* The month, one measure per row. Every row shares the same days and week lines, so days line up from section to section. */
 function month(el,M,arg){
- const [q,m,last]=arg.split(':'),W=el.clientWidth;if(!W)return;const J=D.monthDays(m).map(d=>({...M.get(d),d,st:M.st(d)})),N=J.length,nar=W<520,st=W/N,x=i=>(i+.5)*st,bw=Math.min(16,Math.max(4,st-(nar?3:7))),h=52,T=8,B=T+h,H=B+(last?26:8),val=J.map(v=>v[q]),ok=val.filter(v=>v!=null),now=J.findIndex(v=>v.d===M.today);let o='';
+ const [q,m,last]=arg.split(':'),W=el.clientWidth;if(!W)return;const J=D.monthDays(m).map(d=>({...M.get(d),d,st:M.st(d)})),N=J.length,nar=W<520,R=W-(nar?28:38),st=R/N,x=i=>(i+.5)*st,bw=Math.min(16,Math.max(4,st-(nar?3:7))),h=52,T=8,B=T+h,H=B+(last?26:8),val=J.map(v=>v[q]),ok=val.filter(v=>v!=null),now=J.findIndex(v=>v.d===M.today);let o='';
  const bars=(hi,fill)=>J.map((v,i)=>{if(v[q]==null)return v.d>M.today||v.d<M.start&&q!=='r'?'':box(x(i)-bw/2,B-2,bw,2,NONE);const b=Math.max(3,Math.min(h,v[q]/hi*h));return box(x(i)-bw/2,B-b,bw,b,fill(v))}).join('');
  if(!ok.length)return nothing(el,'No nights this month');
- if(q==='s'){const hi=Math.max(9,...ok);o+=bars(hi,v=>tint('s',v.s))+dots(0,W,B-SLEEP/hi*h)}
+ if(q==='s'){const hi=Math.max(9,...ok);o+=bars(hi,v=>tint('s',v.s))+dots(0,R,B-SLEEP/hi*h)+txt(W,B-SLEEP/hi*h+4,SLEEP+' h','end')}
  if(q==='r')o+=bars(100,v=>tint('r',v.r));
- if(q==='h'||q==='b'){const u=D.usualNight(M,q,D.add(J[N-1].d<M.today?J[N-1].d:M.today,1)),b=u&&D.band(u,u.m),[lo,hi]=span(ok.concat(b?[b.lo,b.hi]:[]),q==='h'?8:5),Y=z=>B-4-(z-lo)/(hi-lo)*(h-8);
-  if(u)o+=`<rect x="0" width="${W}" y="${Y(b.hi)}" height="${Math.max(2,Y(b.lo)-Y(b.hi))}" rx="6" fill="rgba(var(--white),.08)"/>`;o+=nights(J.map((v,i)=>[x(i),v[q]]),u,Y,q,nar?1.6:2,{mark:1,W})}
+ if(q==='h'||q==='b'){const u=nightRange(M,q,J[0].d,J[N-1].d),b=u&&D.band(u,u.m),[lo,hi]=span(ok.concat(b?[b.lo,b.hi]:[]),q==='h'?8:5),Y=z=>B-4-(z-lo)/(hi-lo)*(h-8);
+  if(u)o+=`<rect x="0" width="${R}" y="${Y(b.hi)}" height="${Math.max(2,Y(b.lo)-Y(b.hi))}" rx="6" fill="rgba(var(--white),.08)"/>`+ends(W,b,Y);o+=nights(J.map((v,i)=>[x(i),v[q]]),u,Y,q,nar?1.6:2,{mark:1,W:R})}
  /* Weeks start on Monday, marked by the same faint line in every row. Dates: every day where there is room, else the first of each week. */
  const all=st>=17,wk=J.map((v,i)=>i&&!D.dow(v.d)?i:0).filter(Boolean),near=i=>!all&&now>=0&&i!==now&&Math.abs(i-now)*st<26;
  o=wk.map(i=>`<line x1="${(i*st).toFixed(1)}" x2="${(i*st).toFixed(1)}" y1="0" y2="${B+(last?4:8)}" stroke="rgba(var(--white),.1)"/>`).join('')+o;

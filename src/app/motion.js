@@ -3,7 +3,9 @@
 (()=>{
 const calm=matchMedia('(prefers-reduced-motion:reduce)'),EASE='cubic-bezier(.22,1,.36,1)',$=i=>document.getElementById(i);
 const go=(e,frames,duration,delay=0,at=0)=>{const a=e.animate(frames,{duration,delay,easing:EASE,fill:'backwards'});if(at)a.currentTime=at;return a};
-const page=()=>{const h=(location.hash.slice(1)||'today');return h.startsWith('sleep')?'sleep':h};
+const page=()=>{const h=(location.hash.slice(1)||'today');return /^sleep-[a-z]-all/.test(h)?'patterns':h.startsWith('sleep')?'sleep':h};
+/* A page opened from inside another one comes in from the right, and going back comes in from the left. The window grows or shrinks to fit along the way. */
+let tall=0;const push=(back)=>{const x=back?-64:64,s=$('sheet'),h=s.offsetHeight;for(const e of [$('sbody'),$('stitle')])if(e)go(e,[{opacity:0,transform:`translateX(${x}px)`},{opacity:1,transform:'none'}],460);if(tall&&Math.abs(tall-h)>8)go(s,[{height:tall+'px'},{height:h+'px'}],460)};
 
 /* ---- Cards and calendar days, once per page ---- */
 function enter(root,filled){
@@ -39,9 +41,11 @@ function look(list){
  if(calm.matches)return;if($('view').querySelector('.sk')){empty=true;return}
  for(const id of ['view','sbody']){const root=$(id),open=$('sheet').classList.contains('on');if(id==='sbody'&&!open){was.sbody='';continue}
   if(id==='view'&&open)continue;const k=page(),fresh=root.querySelector('.pane')&&was[id]!==k;
-  if(fresh){const back=id==='view'&&was.left===k;was[id]=k;if(id==='view')was.left=k;if(!back||id==='sbody')enter(root,empty&&id==='view');if(id==='view')empty=false}
+  if(fresh&&id==='sbody'&&(k==='patterns'&&was.sbody||was.sbody==='patterns')){push(k!=='patterns');was.sbody=k}
+  else if(fresh){const back=id==='view'&&was.left===k;was[id]=k;if(id==='view')was.left=k;if(!back||id==='sbody')enter(root,empty&&id==='view');if(id==='view')empty=false}
   root.querySelectorAll('[data-chart]').forEach(chart);root.querySelectorAll('.big,.mid').forEach(e=>count(e,fresh));
-  if(!fresh)for(const m of list)for(const n of m.addedNodes||[]){if(n.nodeType!==1)continue;if(n.matches('li.fi'))go(n,[{opacity:0,transform:'translateY(-8px)'},{}],380);if(n.matches('.track i'))fillUp(n);n.querySelectorAll('.track i').forEach(fillUp)}}}
+  if(!fresh)for(const m of list)for(const n of m.addedNodes||[]){if(n.nodeType!==1)continue;if(n.matches('li.fi'))go(n,[{opacity:0,transform:'translateY(-8px)'},{}],380);if(n.matches('.track i'))fillUp(n);n.querySelectorAll('.track i').forEach(fillUp)}}
+ if($('sheet').classList.contains('on')){const h=$('sheet').offsetHeight;requestAnimationFrame(()=>{tall=h})}else tall=0}
 const seen=new MutationObserver(look);for(const i of ['view','sbody'])seen.observe($(i),{childList:true,subtree:true});addEventListener('hashchange',()=>look([]));
 
 /* The day's mark answers the button that was pressed. */

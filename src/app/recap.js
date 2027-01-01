@@ -1,6 +1,6 @@
 /* The weekly and monthly recaps. Everything here is worked out from the log: which days are compared, whether the
    difference is large enough to mention, and the words around it. Nothing is guessed, so a late entry changes it by itself.
-   An insight always compares two groups of days. Topics keep one order: food, training, sleep and recovery, then backups. */
+   An insight always compares two groups of days. Topics keep one order: weight, training, food, then the one thing for the month. */
 const Recap=(()=>{
 const {add,diff,dow,monday,mean,num,rd,F,hm,gap,range,WDL,MON,stats,trainGoal,title,norm,one,qty,KINDS}=DL;
 const kc=v=>F(v)+' kcal',gr=v=>Math.round(v)+' g',R=()=>Device.r(),plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
@@ -24,18 +24,15 @@ function food(M,a,z,wk){
  const D=full(M,a,z),min=wk?2:5,bar=wk?.8:.5,lose=!!M.lose,o=[],T=M.target(z<M.today?z:M.today),ok=s=>s&&Math.abs(s.gap)>=(wk?200:120)&&s.clear>=bar;
  const lab=(n,w)=>wk?w:`${n} ${w.toLowerCase()}`,put=(key,s,w,A,B,qs,tip,extra={})=>o.push({topic:'Food',key,title:w,cols:[lab(s.A.length,A),lab(s.B.length,B)],rows:rows(M,s,qs),score:s.rel,tip:M.plan||key==='protein'?tip:'',n:[s.A.length,s.B.length],...extra});
  if(D.length<min*2)return o;
- /* What the better days had more of. Days are sorted by the goal, or by calories while there is no goal. */
- {const goal=D.every(e=>M.target(e.d)&&(M.loseAt(e.d)||M.protein(e.d))),both=e=>hit(M,e.d,e.k)&&(lose||e.p>=M.protein(e.d)),so=[...D].sort((x,y)=>y.k-x.k),h=Math.floor(D.length/2),hi=new Set(so.slice(0,h)),lo=new Set(so.slice(-h));
-  let g=goal&&split(M,D,both,'k',min),named=!!g;if(!g||g.clear<bar)named=false,g=split(M,D,e=>hi.has(e)?true:lo.has(e)?false:null,'k',min);
+ /* What the days that reached the goals had more of. Never the days with the most calories: those had more food by definition. */
+ {const goal=D.every(e=>M.target(e.d)&&(M.loseAt(e.d)||M.protein(e.d))),both=e=>hit(M,e.d,e.k)&&(lose||e.p>=M.protein(e.d));
+  const g=goal&&split(M,D,both,'k',min);
   if(ok(g)){const [k,d]=KINDS.map(k=>[k,avg(M,g.A,k)-avg(M,g.B,k)]).sort((x,y)=>(y[1]-x[1])*Math.sign(g.gap))[0],share=d/g.gap,n=SAY[k][0];
    if(share>=.4&&Math.abs(d)>=150){const b=best(M,D,k,k==='shake'?'p':'k'),up=d>0,it=b&&b.k>=80?` ${b.n} gave ${kc(b.k)} and ${gr(b.p)} protein.`:'';
-    const w=named?lose?`${n} made the difference on days over your goal`:`${n} decided if you reached both goals`:`Your highest days had more ${n.toLowerCase()}`;
+    const w=lose?`${n} made the difference on days over your goal`:`${n} decided if you reached both goals`;
     const tip=lose?k==='snack'||k==='sweet'?'pick the one you like most and have a smaller portion of the rest.':'':k==='snack'?'keep one filling snack ready.'+it:k==='shake'?'have one on any day without a big protein meal.'+it:k==='meal'?'on a low day, have one more meal like your biggest.'+it:'a snack with nuts or milk adds calories and more protein too.';
-    if(up===(g.gap>0)&&(!named||lose||g.gap>0))put('kind:'+k,g,w,named?lose?'Met the goal':'Reached both':'Highest days',named?lose?'Over the goal':'Didn’t':'Lowest days',[k,'k','p'],tip,{score:g.rel*Math.min(1,share)*(named?.7:.1),kind:k,labels:named&&!wk?[lose?'met the goal':'reached both','didn’t']:null})}}}
+    if(up===(g.gap>0)&&(lose||g.gap>0))put('kind:'+k,g,w,lose?'Met the goal':'Reached both',lose?'Over the goal':'Didn’t',[k,'k','p'],tip,{score:g.rel*Math.min(1,share)*.7,kind:k,labels:wk?null:[lose?'met the goal':'reached both','didn’t']})}}}
  {const s=split(M,D,e=>dow(e.d)<5,'k',min);if(ok(s)){const less=s.gap>0;put('weekend',s,wk?`You ate ${less?'less':'more'} on the weekend`:`You eat ${less?'less':'more'} on weekends`,'Weekdays',wk?'Weekend':'Weekend days',['k','p'],less&&!lose?'plan one extra snack for each weekend day.':!less&&lose?'choose the weekend’s treat ahead of time.':'',{less})}}
- /* The same for protein: what the days that reached it had more of. */
- {const s=split(M,D,e=>M.protein(e.d)?e.p>=M.protein(e.d):null,'p',min),P=(l,k)=>mean(l.map(e=>e.items.reduce((a,i)=>a+(M.kind(i)===k?num(i.p)||0:0),0)));if(s&&s.gap>=12&&s.clear>=bar){const [k,a,b]=KINDS.map(k=>[k,P(s.A,k),P(s.B,k)]).sort((x,y)=>(y[1]-y[2])-(x[1]-x[2]))[0],n=SAY[k][0];
-  if((a-b)/s.gap>=.5&&k!=='sweet'){const t=best(M,D,k,'p'),r=rows(M,s,['p']);put('protein',s,`${n} got you to your protein goal`,'Reached it','Didn’t',['p'],(k==='shake'?'have one on any day without a big protein meal.':k==='meal'?'on a low day, have one more meal with eggs, yogurt, beans or similar.':'pick a snack with protein in it.')+(t&&t.p>=8?` ${t.n} gave ${gr(t.p)}.`:''),{rows:[{n:n==='Shakes and bars'?n:'From '+n.toLowerCase(),a:gr(a),b:gr(b),va:a,vb:b},{...r[0],n:'Protein in all'}],score:s.rel*.6})}}}
  /* Days that ended one snack under the goal. The snack is one from this log, the smallest that closes most of the gaps. */
  if(!lose){const low=D.filter(e=>M.target(e.d)&&!hit(M,e.d,e.k)).map(e=>({e,miss:M.target(e.d)-e.k})),m=new Map();
   for(const e of D)for(const i of e.items){const kd=M.kind(i),t=title(i);if(i.k==null||kd!=='snack'&&kd!=='shake'||t.length>32)continue;const n=norm(t),x=m.get(n)||{t,l:[]};x.l.push(one(i).k);m.set(n,x)}
@@ -71,23 +68,33 @@ function training(M,m){
 /* ---- Backups ---- */
 function change(M,a,z,wk){
  const B=wk?[add(m0(a),-28),add(a,-1)]:[DL.addMonth(a.slice(0,7),-1)+'-01',add(a,-1)],now={k:full(M,a,z),s:nights(M,a,z)},old={k:full(M,...B),s:nights(M,...B)},o=[];now.p=now.k;old.p=old.k;now.r=now.s;old.r=old.s;
- for(const [q,least] of [['k',150],['p',10],['s',.4],['r',7]]){const A=now[q].filter(e=>e[q]!=null),C=old[q].filter(e=>e[q]!=null);if(A.length<(wk?4:10)||C.length<(wk?7:10))continue;const set=new Set(A),s=split(M,[...A,...C],e=>set.has(e),q,4);if(Math.abs(s.gap)<least||s.clear<.5)continue;
+ for(const [q,least] of [['k',150],['p',10]]){const A=now[q].filter(e=>e[q]!=null),C=old[q].filter(e=>e[q]!=null);if(A.length<(wk?4:10)||C.length<(wk?7:10))continue;const set=new Set(A),s=split(M,[...A,...C],e=>set.has(e),q,4);if(Math.abs(s.gap)<least||s.clear<.5)continue;
   const up=s.gap>0,g=Math.abs(s.gap),than=wk?'than usual':`than in ${MON[+B[0].slice(5,7)-1]}`;
-  o.push({topic:'Change',key:'change:'+q,title:q==='k'?`You ate ${kc(g)} a day ${up?'more':'less'} ${than}`:q==='p'?`You had ${gr(g)} ${up?'more':'less'} protein a day ${than}`:q==='s'?`You slept ${gap(g)} ${up?'more':'less'} ${than}`:`${R().n} was ${Math.round(g)} points ${up?'higher':'lower'} ${than}`,cols:wk?['This week','4 weeks before']:[MON[+a.slice(5,7)-1],MON[+B[0].slice(5,7)-1]],rows:rows(M,s,[q]),score:s.clear})}
+  o.push({topic:'Change',key:'change:'+q,title:q==='k'?`You ate ${kc(g)} a day ${up?'more':'less'} ${than}`:q==='p'?`You had ${gr(g)} ${up?'more':'less'} protein a day ${than}`:q==='s'?`You slept ${gap(g)} ${up?'more':'less'} ${than}`:`${R().n} was ${Math.round(g)} points ${up?'higher':'lower'} ${than}`,cols:wk?['That week','4 weeks before']:[MON[+a.slice(5,7)-1],MON[+B[0].slice(5,7)-1]],rows:rows(M,s,[q]),score:s.clear})}
  return o.sort((x,y)=>y.score-x.score)[0]||null}
 const m0=monday;
 function weight(M,m){const A=stats(M,m,add(m,6)),B=stats(M,add(m,-7),add(m,-1));if(A.wd<3||B.wd<3)return null;const g=rd(DL.wn(A.w)-DL.wn(B.w)),u=DL.unit();
- return {topic:'Weight',key:'weight',title:Math.abs(g)<(u==='lb'?.6:.3)?'Your weight held steady':`Your weight went ${g>0?'up':'down'} ${Math.abs(g).toFixed(1)} ${u}`,cols:['This week','Week before'],rows:[{n:'Average',a:DL.wtu(A.w),b:DL.wtu(B.w),va:A.w,vb:B.w}]}}
+ return {topic:'Weight',key:'weight',title:Math.abs(g)<(u==='lb'?.6:.3)?'Your weight held steady':`Your weight went ${g>0?'up':'down'} ${Math.abs(g).toFixed(1)} ${u}`,cols:['That week','Week before'],rows:[{n:'Average',a:DL.wtu(A.w),b:DL.wtu(B.w),va:A.w,vb:B.w}]}}
 
-/* ---- The week ---- Three insights, one for each topic. A topic with nothing to say gives its place to the next backup. */
+/* ---- The week ---- One card for each topic. How the body responded is on the sleep pages, in insights.js. */
 function weekly(M,m){
- const z=add(m,6),all=food(M,m,z,true),T=M.target(m),K=stats(M,m,z).k,kcal=x=>x.key!=='protein',f=T&&!M.lose&&K!=null&&K<T?[...all.filter(kcal),...all.filter(x=>!kcal(x))]:all,/* a week under its goal starts with the reason calories were low */
-  s=sleep(M,m,z,true)[0],t=training(M,m),l=[f[0],t,s].filter(Boolean);let n=l.filter(x=>x!==t||x.counts).length;
- for(const b of [()=>weight(M,m),()=>change(M,m,z,true),()=>f.find(x=>x.key.split(':')[0]!==f[0].key.split(':')[0])]){if(n>=3||l.length>=4)break;const x=b();if(x){l.push(x);n++}}
- return {l,few:n<3}}
+ const z=add(m,6),f=food(M,m,z,true),
+  t=training(M,m),o=step(M,m),l=[weight(M,m),t,f[0]].filter(Boolean);let n=l.filter(x=>x!==t||x.counts).length;
+ for(const b of [()=>change(M,m,z,true),()=>f.find(x=>x.key.split(':')[0]!==f[0].key.split(':')[0])]){if(n>=3||l.length>=4)break;const x=b();if(x){l.push(x);n++}}
+ if(o)l.push(o);
+ return {l,few:n<2&&!o}}
+/* How the week went on the one thing the last recap picked for this month. Training has its own card. */
+function step(M,m){
+ const mo=add(m,3).slice(0,7),p=DL.addMonth(mo,-1),x=has(M,p)?thing(M,p):null;if(!x?.day)return null;
+ const ds=range(m,add(m,6)).map(M.get),n=ds.filter(x.day).length;
+ return {topic:`Your one thing for ${MON[+mo.slice(5)-1]}`,key:'step',title:x.t,days:m,hit:d=>x.day(M.get(d)),cols:[],rows:[],note:`${n}/${x.of} ${x.u||'days'}${add(m,6)<M.today?'':' so far'}.`}}
 
-/* ---- The month ---- Its weeks are the ones with most of their days in it. One that runs into the next month joins once it is over. */
-const weeksOf=(M,mo)=>{const o=[];for(let m=monday(mo+'-01');add(m,3).slice(0,7)<=mo;m=add(m,7))if(add(m,3).slice(0,7)===mo&&add(m,6)>=M.start&&add(m,6)<M.today)o.push(week(M,m));return o};
+/* ---- The month ---- Its weeks are cut at the ends of the month, so every day is in one row, in its own month. */
+const weeksOf=(M,mo)=>{const ds=DL.monthDays(mo),end=ds[ds.length-1],o=[];for(let m=monday(ds[0]);m<=end;m=add(m,7)){const a=[m,ds[0],M.start].sort()[2],z=add(m,6)<end?add(m,6):end;if(a>z||z>=M.today)continue;
+ const n=diff(z,a)+1,w=n===7?{...week(M,m),n}:part(M,m,a,z,n);if(w)o.push({...w,a,z})}return o};
+/* A part of a week counts only its own days, so the rows add up to the month. The goal is for a whole week: a part has a tick when its own days
+   reached it, and otherwise just says how many sessions it had. */
+function part(M,m,a,z,n){const S=stats(M,a,z),w=week(M,m);return {...w,S,T:S.T,n,part:1,st:w.G&&S.T>=w.G?'met':!S.T&&S.R===n?'rest':S.un===n?'none':'part'}}
 const has=(M,mo)=>{const d=DL.monthDays(mo),z=d[d.length-1];return z<M.today&&stats(M,d[0],z).n>=7};
 /* Weight over the month. The ends are averages of three, so one odd morning can't decide it. Six days at least, so no day is in both averages. The recap also asks for two weeks, since it judges the pace and the food. */
 function gained(M,a,z){
@@ -98,33 +105,37 @@ function working(M,a,z){
  const S=stats(M,a,z),w=gained(M,a,z),u=DL.unit(),food=['You ate',S.k==null?'–':kc(S.k),`a day, over ${plural(S.n,'day')}`];
  if(!w.ok||w.span<14)return {title:'Too early to tell',facts:[food,['Days with a weigh-in',String(w.n),w.n<6?'6 needed':'all within two weeks']]};
  const sg=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1)+' '+u,x=w.g*w.dir,q=w.want?w.g/w.want:null,facts=[[!w.g?'Change':w.g<0?'Lost':'Gained',Math.abs(w.g).toFixed(1)+' '+u,w.want?`${w.want*w.g<0?sg(w.want):Math.abs(w.want).toFixed(1)} planned`:'over the month'],['You ate',food[1],'a day']];
- /* What the plan needs, from the food eaten and what weight did with it. 7,700 kcal is about 1 kg. */
- if(w.plan!=null&&S.n>=10){const per=(M.goal.kg-w.e)/diff(M.goal.by,w.d1),is=(w.e-w.s)/w.span,k=Math.round((S.k+(per-is)*7700)/10)*10,low=M.lose&&DL.floorAt?DL.floorAt(z,M.cfg):0;if(k>=Math.max(low,S.k*.75)&&k<=S.k*1.35)facts.push([`To reach ${DL.goalText(M.goal.kg)} on time`,'About '+kc(k),`a day, ${k<S.k?'lowered':'raised'} gradually`])}
+ /* One calorie number to aim for: the goal itself, the same one as in the thing for next month. */
+ const T=M.target(z),off=T&&S.k!=null?Math.round(T)-Math.round(S.k):null;if(off!=null)facts.push(hit(M,z,S.k)?['Goal reached',kc(T),'your goal']:[`${off>0?'Under':'Over'} your goal of ${F(T)}`,kc(Math.abs(off)),'a day'])
  if(!M.plan)return {title:Math.abs(x)<.2*(u==='lb'?2:1)?'Your weight held steady':`Your weight went ${w.g>0?'up':'down'}`,facts,w};
  return {title:x<.2*(u==='lb'?2:1)?x>-.2*(u==='lb'?2:1)?'Not yet, your weight held steady':`Not yet, your weight went ${w.g>0?'up':'down'}`:q==null?`Your weight went ${w.g>0?'up':'down'}`:q>=1.4?'Yes, faster than planned':q>=.85?'Yes, on plan':'Yes, but slower than planned',facts,w}}
-function months(M,W){const l=W.filter(w=>w.st!=='none');if(!l.length)return null;/* A week that was all planned rest had nothing to reach, so it isn't counted. */const j=l.filter(w=>w.G&&w.st!=='rest'),met=j.filter(w=>w.st==='met').length,goals=[...new Set(j.map(w=>w.G))],rest=l.every(w=>w.st==='rest'),n=j.length;
- if(!n&&!rest)return {q:'How often did you train?',title:plural(l.reduce((a,w)=>a+w.S.T,0),'session'),weeks:l};
- return {q:rest||goals.length>1?'Did you reach your training goal?':`Did you reach your ${plural(goals[0],'session')}?`,title:rest?'Planned rest, so nothing missed':met===n?`Yes, ${n===1?'in the one week':n===2?'both weeks':'every week'}`:met?`In ${met}/${n} weeks`:'Not this month',weeks:l}}
-function bestWeek(M,W){const l=W.filter(w=>w.S.n>=4);if(l.length<3)return null;const T=w=>M.target(w.m),b=[...l].sort((x,y)=>M.lose&&T(x)&&T(y)?Math.abs(x.S.k-T(x))-Math.abs(y.S.k-T(y)):y.S.k-x.S.k)[0],days=(w,k)=>full(M,w.m,add(w.m,6)).filter(e=>kindK(M,e,k)>=60).length;
+/* The month counts every session on every one of its days. Any month has each weekday at least four times, so four weeks of the goal fit any
+   training days: 12 for 3 a week. Sessions on the two or three days left are extra. A full week of only planned rest asks for nothing. */
+function months(M,W,mo){const l=W.filter(w=>w.st!=='none');if(!l.length)return null;const ds=DL.monthDays(mo),z=ds[ds.length-1],a=ds[0]<M.start?M.start:ds[0],S=stats(M,a,z),g=range(a,z).map(d=>trainGoal(d,M.cfg)),G=mean(g),n=Math.floor(g.length/7)-W.filter(w=>w.n===7&&w.st==='rest').length,goal=Math.floor(n*G+1e-9),/* a goal that changed during the month counts for its own days */T=plural(S.T,'session');
+ if(l.every(w=>w.st==='rest'))return {q:'Did you reach your training goal?',title:'Planned rest, so nothing missed',weeks:l};
+ if(goal<1)return {q:'How often did you train?',title:T,weeks:l};
+ return {q:`Did you reach ${plural(goal,'session')}${g.every(x=>x===G)?`, ${G} a week`:''}?`,title:S.T>=goal?`Yes, ${T}`:!S.T&&S.un?'Not enough answers to tell':`${S.T}/${plural(goal,'session')}`,goal,T:S.T,weeks:l.map(w=>{const T=w.T??w.S.T;return {...w,T,say:w.st==='rest'?'Rest':w.st==='part'?!T&&w.S.Mi?`${w.S.Mi} missed`:plural(T,'session'):w.G?`${T}/${w.G}`:plural(T,'session')}})}}
+function bestWeek(M,W){const l=W.filter(w=>w.n===7&&w.S.n>=4);if(l.length<3)return null;/* full weeks only, so a few days at the end of a month are never the best week */const T=w=>M.target(w.m),b=[...l].sort((x,y)=>M.lose&&T(x)&&T(y)?Math.abs(x.S.k-T(x))-Math.abs(y.S.k-T(y)):y.S.k-x.S.k)[0],near=M.lose&&T(b),days=(w,k)=>full(M,w.a,w.z).filter(e=>kindK(M,e,k)>=60).length;
  const o=l.filter(w=>w!==b),x=KINDS.map(k=>({k,n:days(b,k),u:mean(o.map(w=>days(w,k)/w.S.n))*b.S.n})).filter(x=>x.k!=='meal'&&Math.abs(x.n-x.u)>1).sort((p,q)=>Math.abs(q.n-q.u)-Math.abs(p.n-p.u))[0];
- return {title:DL.span(b.m,add(b.m,6)),k:kc(b.S.k),T:b.S.T,more:x?`${SAY[x.k][0]} on ${x.n}/${b.S.n} logged days, ${x.n>x.u?'more':'less'} often than usual.`:''}}
-/* One thing for the month after. done: how it went in the month it was for, counted from the log. */
+ return {name:near?'Your week closest to your goal':'Your highest-calorie week',title:DL.span(b.a,b.z),k:kc(b.S.k),T:b.S.T,n:b.S.n,more:x?`${SAY[x.k][0]} on ${x.n}/${b.S.n} logged days, ${x.n>x.u?'more':'less'} often than usual.`:near?'No other full week was closer to your calorie goal.':`${kc(Math.round(b.S.k)-Math.round(mean(o.map(w=>w.S.k))))} a day more than your other full weeks.`}}
+/* One thing for the month after. done: how it went in the month it was for, counted from the log. two: this month's numbers, for a card with no earlier
+   month to report on, and alone: the line above them, when the usual one would repeat them. */
 function thing(M,mo){
  const ds=DL.monthDays(mo),a=ds[0],z=ds[ds.length-1],S=stats(M,a,z),W=weeksOf(M,mo),live=range(a<M.start?M.start:a,z).length,G=trainGoal(z,M.cfg),T=M.target(z),wk=(f,of=()=>true)=>n=>{const l=weeksOf(M,n).filter(of);return l.length?[l.filter(f).length,l.length,'week']:null};
- const f=food(M,a,z,false),we=f.find(x=>x.key==='weekend'),N=S.days.filter(e=>e.s!=null),in5=w=>w.S.days.filter(e=>e.s>=7).length>=5,dy=t=>n=>{const q=DL.monthDays(n),l=full(M,q[0],q[q.length-1]).filter(t.of||(()=>true));return l.length?[l.filter(t.ok).length,l.length,'day']:null};
- if(S.n<live*.6)return {t:'Log food on 5 days a week',why:'Then the next recap has enough days to compare.',done:wk(w=>w.S.n>=5)};
- if(!T&&!G&&!M.protein(z))return {t:'Set your goals in Settings',why:'Then the next recap can say how often you reached them.',done:null};
- if(M.goal.kg&&W.filter(w=>w.S.wd>=3).length<W.length*.6)return {t:'Weigh in 3 mornings a week',why:`Then the next recap can say if you’re eating enough.`.replace('eating enough',M.lose?'on plan':'eating enough'),done:wk(w=>w.S.wd>=3)};
- if(T&&we&&we.less===!M.lose)return {t:M.lose?`Stay within ${kc(T)} on weekends`:`Eat ${kc(T)} on weekends`,why:`Weekends averaged ${we.rows[0].b}.`,done:dy({of:e=>dow(e.d)>4,ok:e=>M.lose?e.k<=T:e.k>=T})};
- if(T&&!M.lose&&S.k<T-100)return {t:'Have a filling snack every day',why:`You averaged ${kc(S.k)}, and your calorie goal is ${F(T)}.`,done:dy({ok:e=>kindK(M,e,'snack')>=150})};
- const V=W.filter(w=>w.G&&w.st!=='rest');if(G&&S.T+S.Mi&&V.filter(w=>w.st==='met').length<V.length*.75)return {t:`Reach ${plural(G,'session')} every week`,why:`This month ${plural(S.T,'session')} went in.`,done:wk(w=>w.st==='met',w=>w.st!=='rest')};
- if(M.protein(z)&&S.pOK<S.days.filter(e=>e.k!=null&&M.protein(e.d)).length*.6)return {t:`Reach ${M.protein(z)} g of protein on 5 days a week`,why:`This month it was ${S.pOK}/${S.n} days.`,done:wk(w=>w.S.pOK>=5)};
- if(N.length>9&&N.filter(e=>e.s>=7).length<N.length*.7)return {t:'Sleep 7 h or more on 5 nights a week',why:`This month it was ${N.filter(e=>e.s>=7).length}/${N.length} nights.`,done:wk(in5)};
- return {t:'Keep doing what you’re doing',why:'Every goal you set was met on most days.',done:null}}
+ const f=food(M,a,z,false),we=f.find(x=>x.key==='weekend'),N=S.days.filter(e=>e.s!=null),of7=(w,x)=>Math.round(x*w.n/7),long=w=>w.n>3,in5=w=>w.S.days.filter(e=>e.s>=7).length>=of7(w,5),dy=t=>n=>{const q=DL.monthDays(n),l=full(M,q[0],q[q.length-1]).filter(t.of||(()=>true));return l.length?[l.filter(t.ok).length,l.length,'day']:null};
+ if(S.n<live*.6)return {t:'Log food on 5 days a week',two:[[`${S.n}/${live}`,'Days logged'],['5','Days a week to aim for']],why:'Then the next recap has enough days to compare.',done:wk(w=>w.S.n>=of7(w,5),long),day:e=>e.k!=null,of:5};
+ if(!T&&!G&&!M.protein(z))return {t:'Set your goals in Settings',two:[[String(S.n),'Days logged'],[String(S.T),S.T===1?'Session':'Sessions']],why:'Then the next recap can say how often you reached them.',done:null};
+ if(M.goal.kg&&W.filter(long).filter(w=>w.S.wd>=of7(w,3)).length<W.filter(long).length*.6)return {t:'Weigh in 3 mornings a week',two:[[String(S.wd),S.wd===1?'Weigh-in':'Weigh-ins'],['3','A week to aim for']],why:`Then the next recap can say if you’re eating enough.`.replace('eating enough',M.lose?'on plan':'eating enough'),done:wk(w=>w.S.wd>=of7(w,3),long),day:e=>e.w!=null,of:3};
+ if(T&&we&&we.less===!M.lose)return {key:'weekend',t:M.lose?`Stay within ${kc(T)} on weekends`:`Eat ${kc(T)} on weekends`,two:[[we.rows[0].b,'Your weekends'],[kc(T),'Your goal']],alone:`That is ${kc(Math.abs(we.rows[0].vb-T))} a day ${we.rows[0].vb>T?'over':'under'} your goal.`,why:`Weekends averaged ${we.rows[0].b}.`,done:dy({of:e=>dow(e.d)>4,ok:e=>M.lose?e.k<=T:e.k>=T}),day:e=>dow(e.d)>4&&e.k!=null&&(M.lose?e.k<=T:e.k>=T),of:2};
+ if(T&&!M.lose&&S.k<T-100)return {t:'Have a filling snack every day',two:[[kc(S.k),'Your average'],[kc(T),'Your goal']],alone:`You were ${kc(Math.round(T)-Math.round(S.k))} a day under your goal.`,why:`You averaged ${kc(S.k)}, and your calorie goal is ${F(T)}.`,done:dy({ok:e=>kindK(M,e,'snack')>=150}),day:e=>e.k!=null&&kindK(M,e,'snack')>=150,of:7};
+ const tr=months(M,W,mo);if(tr?.goal&&S.T+S.Mi&&S.T<tr.goal)return {t:`Reach ${plural(4*G,'session')}, ${G} a week`,two:[[String(S.T),S.T===1?'Session':'Sessions'],[String(tr.goal),'Your goal']],alone:`You were ${plural(tr.goal-S.T,'session')} short of your goal.`,why:`This month ${plural(S.T,'session')} went in.`,done:n=>{const t=months(M,weeksOf(M,n),n);return t?.goal?[t.T,t.goal,'session']:null}};
+ if(M.protein(z)&&S.pOK<S.days.filter(e=>e.k!=null&&M.protein(e.d)).length*.6)return {t:`Reach ${M.protein(z)} g of protein on 5 days a week`,two:[[`${S.pOK}/${S.n}`,'Days you reached it'],['5','Days a week to aim for']],alone:`You averaged ${gr(S.p)} a day.`,why:`This month it was ${S.pOK}/${S.n} days.`,done:wk(w=>w.S.pOK>=of7(w,5),long),day:e=>e.p!=null&&e.p>=M.protein(e.d),of:5};
+ if(N.length>9&&N.filter(e=>e.s>=7).length<N.length*.7)return {t:'Sleep 7 h or more on 5 nights a week',two:[[`${N.filter(e=>e.s>=7).length}/${N.length}`,'Nights of 7 h or more'],['5','Nights a week to aim for']],alone:`You averaged ${hm(mean(N.map(e=>e.s)))} a night.`,why:`This month it was ${N.filter(e=>e.s>=7).length}/${N.length} nights.`,done:wk(in5,long),day:e=>e.s>=7,of:5,u:'nights'};
+ return {t:'Keep doing what you’re doing',two:[T?[`${S.days.filter(e=>e.k!=null&&e.d<M.today&&M.hit(e.d,e.k)).length}/${S.n}`,'Days you reached your calorie goal']:[String(S.n),'Days logged'],[String(S.T),S.T===1?'Session':'Sessions']],why:'Every goal you set was met on most days.',done:null}}
 function monthly(M,mo){
- const ds=DL.monthDays(mo),a=ds[0],z=ds[ds.length-1],W=weeksOf(M,mo),f=food(M,a,z,false),l=[f[0],trained(M,a,z,false),sleep(M,a,z,false)[0]].filter(Boolean),p=DL.addMonth(mo,-1),was=has(M,p)?thing(M,p):null,d=was?.done?.(mo);
+ const ds=DL.monthDays(mo),a=ds[0],z=ds[ds.length-1],W=weeksOf(M,mo),th=thing(M,mo),f=food(M,a,z,false).sort((x,y)=>(y.key===th.key)-(x.key===th.key)),/* what the one thing is about comes first */l=[f[0],trained(M,a,z,false)].filter(Boolean),p=DL.addMonth(mo,-1),was=has(M,p)?thing(M,p):null,d=was?.done?.(mo);
  for(const b of [()=>change(M,a,z,false),()=>f.find(x=>x.key.split(':')[0]!==f[0].key.split(':')[0])]){if(l.length>=3)break;const x=b();if(x)l.push(x)}
- return {work:working(M,a,z),train:months(M,W),l,best:bestWeek(M,W),next:MON[(+mo.slice(5))%12],thing:thing(M,mo),was:d?{of:MON[+p.slice(5)-1],t:was.t.charAt(0).toLowerCase()+was.t.slice(1),d:`${d[2]==='day'?'on':'in'} ${d[0]}/${plural(d[1],d[2])}`}:null}}
+ return {work:working(M,a,z),train:months(M,W,mo),l,best:bestWeek(M,W),next:MON[(+mo.slice(5))%12],thing:th,was:d?{of:MON[+p.slice(5)-1],t:was.t.charAt(0).toLowerCase()+was.t.slice(1),d:`${{day:'on ',week:'in '}[d[2]]||''}${d[0]}/${plural(d[1],d[2])}`}:null}}
 /* Claude's three foods for the week after, for the Suggestion card. */
 const next=b=>(Array.isArray(b?.next)?b.next:[]).map(o=>({n:DL.title({n:typeof o?.name==='string'?o.name:' '}).slice(0,40),k:Math.round(num(o?.kcal,0,1500)??0),p:Math.round(num(o?.protein,0,100)??0)})).filter(o=>o.n!=='Food'&&o.k>0).slice(0,3);
 return {gained,next,weekly,monthly,has,weeksOf,food,sleep,training,working,thing}})();

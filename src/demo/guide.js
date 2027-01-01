@@ -1,14 +1,15 @@
 /* The guided first visit. It sits on top of the app and never changes the app's own code:
    the step is kept on #app, which the app doesn't redraw, and the cards are lit or dimmed from guide.css. */
 const Guide=(()=>{
+const FOR='1.3',DATA=2;/* the version its data was made for, the same as VERSION in charts.js, which loads later. DATA goes up when only the data changes. */
 const KEY='baseline-guide',P=new URLSearchParams(location.search),ORDER=['food','est','saved','result','train','weight','week','sleep','recap','setup','done'];
 const get=()=>{try{return localStorage.getItem(KEY)}catch{return null}};
 const wipe=()=>{try{Object.keys(localStorage).filter(k=>k.startsWith('baseline')).forEach(k=>localStorage.removeItem(k))}catch{}};
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
-const seen=get(),now0=new Date(P.get('now')||Date.now()),stamp=now0.toDateString();
+const seen=get(),now0=new Date(P.get('now')||Date.now()),stamp=now0.toDateString()+' '+FOR+' '+DATA;
 let stage=seen?'done':'food',phase='do',opened=new Set,told='',slept=false,history={},today,A,V,seenDay=seen===stamp,moving=0,typing=0,asked=false,far=0,was='',peek=null;
 const kept=(()=>{try{return localStorage.getItem('baseline-kind')}catch{return null}})();
-/* A visit that was left halfway, or finished on another day, starts from clean data. */
+/* A visit that was left halfway, or finished on another day or in an older version, starts from clean data. */
 if(!seenDay){wipe();if(!seen)try{window.history.replaceState(null,'',location.pathname+(P.get('now')?'?now='+P.get('now'):''))}catch{}}
 
 const $=i=>document.getElementById(i);
@@ -48,9 +49,9 @@ const KIND={whoop:{n:'WHOOP',has:'rhb',i:svg('<rect x="4" y="5" width="8" height
 const kindOf=()=>{try{return localStorage.getItem('baseline-kind')}catch{return null}};
 /* Two patterns for Monthly insights to find: Friday and Saturday nights are shorter, and training lowers HRV the next morning. */
 function invent(kind){
- const S={},log=MOCK.data();let x=7;const r=()=>(x=(x*16807)%2147483647)/2147483647;r();
- for(let i=60;i>=0;i--){const q=DL.add(today,-i),s0=5.7+r()*2.7+(i<14?.25:0)+([5,6].includes(DL.dow(q))?-.75:.2),hard=log['days/'+DL.add(q,-1)]?.t==='T',r0=r(),s=Math.round((i?s0:7.7)*60)/60,rc=Math.round(Math.min(97,Math.max(19,22+(s-5.5)*22+(i?r0:.4)*20))),h=Math.round(46+rc*.3+r()*9-(i&&hard?9:0)),b=Math.round(62-rc*.09+r()*3);
-  S[q]={s,w:[],at:1,...(kind==='whoop'?{nd:Math.round((7.6+(i*37%11)/10)*60)/60}:{}),...Object.fromEntries(Object.entries({r:KIND[kind].up?Math.round(rc+(100-rc)*KIND[kind].up):rc,z:Math.round(Math.min(98,54+(s-5.7)*14+r0*6)),h,b}).filter(([q])=>KIND[kind].has.includes(q)))}}
+ const S={},log=MOCK.data(),put=(q,i,s,rc,h,b,x)=>{S[q]={s,w:[],at:1,...(kind==='whoop'?{nd:Math.round((7.6+(i*37%11)/10)*60)/60}:{}),...Object.fromEntries(Object.entries({r:KIND[kind].up?Math.round(rc+(100-rc)*KIND[kind].up):rc,z:Math.round(Math.min(98,54+(s-5.7)*14+x*6)),h,b}).filter(([q])=>KIND[kind].has.includes(q)))}};
+ const hard=q=>(log['days/'+q]||history['days/'+q])?.t==='T';MOCK.older(today,60).forEach(n=>put(n.d,n.i,n.s,n.r,n.h-(hard(DL.add(n.d,-1))?9:0),n.b,n.x));let x=7;const r=()=>(x=(x*16807)%2147483647)/2147483647;r();
+ for(let i=60;i>=0;i--){const q=DL.add(today,-i),s0=5.7+r()*2.7+(i<14?.25:0)+([5,6].includes(DL.dow(q))?-.75:.2),hard=log['days/'+DL.add(q,-1)]?.t==='T',r0=r(),s=Math.round((i?s0:7.7)*60)/60,rc=Math.round(Math.min(97,Math.max(19,22+(s-5.5)*22+(i?r0:.4)*20))),h=Math.round(46+rc*.3+r()*9-(i&&hard?9:0)),b=Math.round(62-rc*.09+r()*3);put(q,i,s,rc,h,b,r0)}
  return S}
 function nights(kind){
  slept=true;const S=MOCK.data();for(const [d,n] of Object.entries(invent(kind)))S['nights/'+d]=n;
@@ -106,17 +107,17 @@ const CLUE={
  train:()=>App.M.get(today).t?(told?[told,'']:['You already answered','Choose again to change it.','Next']):['Did you train today?','One answer a day keeps your week complete.'],
  weight:()=>App.M.get(today).w!=null?(told?[told,'']:[DL.wtu(App.M.get(today).w)+' is saved','Add another number, or go on.','Next']):['What do you weigh today?','A few mornings a week is enough. Type it in, or use the sample.'],
  week:()=>at()==='month'?['The month works the same way','It shows if the weeks are adding up.','Next','<button type="button" class="g-lk" data-g="toweek">Back to the week</button>']:[early()?'Last week, side by side':'This week so far','One day says little. A week shows the pattern.','Next','<button type="button" class="g-lk" data-g="tomonth">See the month</button>'],
- recap:()=>onMonth()?['The monthly recap looks further','It checks if your plan is working, and picks one thing for next month.','Next',other()]:['A week, summed up','What stood out in your log, and what to try next.','Next',other()],
+ recap:()=>onMonth()?['The monthly recap looks further','It checks if your plan is working, and picks one thing for next month.','Next',other()]:['A week, summed up','Weight, training and food against your plan, and what to try next.','Next',other()],
  setup:()=>['Set it up your way','Goals, food and devices are all here.','Finish'],
  /* The step opens on the week: the first screen already showed the pattern, and this is a real night behind it. One link leads on to last night, the month, and then other devices. */
- sleep:()=>({month:['Worked out from your own log',`Your ${KIND[kind].from?'':KIND[kind].n+' '}nights, compared. On Month, press Monthly insights.${kind==='whoop'||kind==='typed'?'':' '+LATER}`,'Next',lk('devices','Other devices')],
+ sleep:()=>({month:['Worked out from your own log',`Your ${KIND[kind].from?'':KIND[kind].n+' '}nights, next to the months before. On Month, press Monthly insights.${kind==='whoop'||kind==='typed'?'':' '+LATER}`,'Next',lk('devices','Other devices')],
   night:[{other:'Last night on your own device',typed:'Sleep without a device'}[kind]||'Last night on your '+KIND[kind].n,KIND[kind].say||LATER,'Next',lk('smonth','See the month')],
   week:['Which night stood out?','And what came before it, such as a short night or a training day.','Next',lk('snight','See last night')]})[span()]};
 /* Each new part of the tour starts in the middle, with everything else blurred: [title, text, button, extra]. The button opens it.
    The daily check-in is one part, so it runs through without stopping. */
 const READ={
  week:['One day says little','A week shows the pattern in your food, training and weight.','Show the week'],
- recap:['A week, summed up','What stood out in your log, and what to try next.','Show the recap'],
+ recap:['A week, summed up','Weight, training and food against your plan, and what to try next.','Show the recap'],
  setup:['Set it up your way','Goals, food and devices are all in Settings.','Open Settings'],
  sleep:['See what helps you recover','Your nights, next to the sleep and training behind them.','Show the nights',picker]};
 const STEPS=['Check in','Week','Sleep','Recap','Settings'],AT={food:0,est:0,saved:0,result:0,train:0,weight:0,week:1,sleep:2,recap:3,setup:4,done:5},FIRST=['est','week','sleep','recap','setup'];
@@ -192,7 +193,7 @@ const SHUT='<button type="button" class="g-x" data-g="shut" aria-label="Close"><
 const PAGE={
  end:()=>`${PULSE}<h2 id="g-ot">Want your own?</h2><p class="g-p">Your copy keeps a private log in your Claude account, and Claude estimates your real meals.</p><div class="g-act"><button type="button" class="g-main" data-g="own">Get your own copy</button><button type="button" class="g-alt" data-g="shut">Keep exploring</button></div>`,
  own:()=>{const m=phone();return `${SHUT}<h2 id="g-ot">Get your own copy</h2><p class="g-p">${m?'Set it up on a computer. You':'You'} need a paid Claude plan, because Claude Code does the setup.</p>${m?'<button type="button" class="g-main" data-g="send">Send this page to my computer</button>':''}
-  <ol class="g-how"><li><div><b>Download the project</b><span>Then unzip it.</span></div>${m?'':`<a class="g-main" href="${ZIP}">Download ZIP</a>`}</li><li><div><b>Open the folder in Claude Code</b><span>In the Claude desktop app, it’s the Code tab.</span></div></li><li><div><b>Paste this prompt</b><span>Claude sets it up and gives you your private link. Then set your goals in Settings.</span></div>${m?'':'<button type="button" class="g-alt" data-g="copy">Copy prompt</button>'}</li></ol>
+  <ol class="g-how"><li><div><b>Download the project</b><span>Then unzip it.</span></div>${m?'':`<a class="g-main" href="${ZIP}">Download ZIP</a>`}</li><li><div><b>Open the folder in Claude Code</b><span>In the Claude desktop app, it’s the Code tab.</span></div></li><li><div><b>Paste this prompt</b><span>Claude sets it up, then helps you install it on your computer and open it on your phone.</span></div>${m?'':'<button type="button" class="g-alt" data-g="copy">Copy prompt</button>'}</li></ol>
   <details><summary>Read the prompt</summary><pre id="g-pr">${esc(PROMPT())}</pre></details><p class="g-fine">A personal project, without support. <a href="${REPO}" target="_blank" rel="noopener">View on GitHub</a></p>`}};
 let box;
 /* The browser's own dialog: Escape closes it, and focus goes back to where it was. */

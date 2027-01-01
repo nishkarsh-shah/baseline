@@ -31,6 +31,10 @@ Why BaseLine works the way it does.
 | --- | --- |
 | **The app works out the insights, not Claude** | A language model gets some numbers wrong and picks something else each time. |
 | **Every finding is something you can change** | “Days with a big meal had more calories” is always true, so it was dropped. |
+| **Recaps ask if the plan was followed, insights ask how the body responded** | The two used to overlap. Sleep and recovery are now only in the insights. |
+| **The week follows up on one thing** | The monthly recap picks it, and each week shows how it went. |
+| **Every session of a month counts** | Weeks that were left out at the ends of a month could hide one. |
+| **Two numbers are written, not drawn** | Bars are kept for three values or more, or one clear gap. |
 | **Too little data is said plainly** | There is no pep talk to fill the space. |
 
 ## Sleep
@@ -38,6 +42,8 @@ Why BaseLine works the way it does.
 | Choice | Why |
 | --- | --- |
 | **Each device keeps its own words** | Recovery, Readiness and Energy Score measure different things. |
+| **A month is compared with the six before it** | A past month never changes, and the month isn’t compared with itself. |
+| **A pattern needs enough nights on both sides** | A few odd nights can look like a habit. |
 | **A missing score is left out** | An Apple Watch has no recovery score, so none is made up. |
 | **Food goes by week, sleep by the last seven nights** | On a Monday, “this week” would be a single night. |
 

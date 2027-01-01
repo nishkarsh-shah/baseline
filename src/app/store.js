@@ -45,5 +45,5 @@ async function start(cb){
    ()=>{clearTimeout(t);phase='gone';cb()})}}
 addEventListener('online',()=>{wait=4000;flush()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)flush()});
 return {start,put,add,all,get left(){return left()},raw,flush,get db(){return db},get phase(){return phase},get slow(){return slow},get shown(){return seen.size===COLS.length},
- get unsent(){return out.filter(o=>o.tried||o.err||o.old).length},get failed(){return out.filter(o=>o.err)},drop(){out=out.filter(o=>!o.err);keep();onChange()}}
+ get unsent(){return out.filter(o=>o.tried||o.err||o.old).length},get failed(){return out.filter(o=>o.err).map(o=>{const [c,id]=o.path.split('/');return {...o,had:!!server[c]?.has(id)}})},drop(){out=out.filter(o=>!o.err);keep();onChange()}}
 })();

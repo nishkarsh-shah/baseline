@@ -6,7 +6,7 @@ Plain HTML, CSS and JavaScript. No framework, no build step, no packages.
 |---|---|
 | `src/app/logic.js` | All rules: days, goals, trends, sentences. No page code, so Node can test it. |
 | `src/app/recap.js` | The weekly and monthly recaps: which comparisons to show, and their wording |
-| `src/app/insights.js` | Monthly insights: the rules for when an answer is clear enough to show |
+| `src/app/insights.js` | Monthly insights: what was different in a month, and the rules for when an answer is clear enough to show |
 | `src/app/questions.js` | The 24 questions Monthly insights asks, six for each number. Change or add one here. |
 | `src/app/app.js` | Screens and actions |
 | `src/app/charts.js` | Charts, drawn as SVG |
@@ -60,12 +60,15 @@ A restore only fills gaps. A record that already exists stays as it is, and goal
 
 - Food trends go by full weeks, Monday to Sunday.
 - A night is compared with nights like it from the 60 before: the same kind of day before, and the same side of 7 hours of sleep. With fewer than 5 of them, one of those conditions is dropped.
-- A month’s sleep pages first show that month beside up to seven others. Then they answer questions from up to a year of nights, ending with that month. A question without a clear answer has no card.
-- An answer shows when the difference is large enough to matter, larger than chance would make it, and points the same way in both halves of the nights. A question that tries more things is held to a stricter limit. It is still a pattern, not proof, and now and then one will be chance.
-- The first insight can show after 15 nights, as one card marked “Early sign”. From 30 nights there are up to four cards without the mark. Questions about food start after 30 logged days.
-- The usual range comes from the last 30 nights. One night outside it is marked, and two or more in a row are filled in.
+- A month’s sleep pages compare that month with the six before it, so a past month never changes. Cards show what was different: unusual nights, how steady a number was, and the longest run on the good side of the average. Each has one line on what the difference goes with, never advice.
+- Your patterns is a page of its own, for each month. It answers the questions in `questions.js` from the year of nights up to the end of that month, never from later ones. Two are shown large: new answers first, then the clearest. The rest are small cards with a sentence, what was measured and its two numbers. An answer that something made no difference is never counted as a pattern and has its own group. The headline holds only the finding, and a tip or a count is one quiet line under it. A page has one tip at most, and only when the nights say something a person wouldn’t guess. Bars are drawn for three values or more, or for one clear gap of a quarter or more; other pairs are written as two numbers. A question without a clear answer is left out.
+- An answer shows when the difference is large enough to matter and larger than chance would make it. A pattern must also point the same way in both halves of the nights, and a question that tries more things is held to a stricter limit. It is still a pattern, not proof, and now and then one will be chance.
+- The smaller of two groups needs twice the square root of the known nights: 11 of 30, 20 of 100, 39 of 365. A day without a training answer is unknown, never a day without training. A month needs nights on at least half its days.
+- The first pattern can show after 15 nights, as one card marked “Early sign”. From 30 nights the mark goes. Questions about food start after 30 logged days.
+- For the first seven days of a month, the insights button on Month opens the month before.
+- The usual range comes from the last 30 nights. For a month it comes from the six months before it, so a bad month can’t make itself look normal. HRV and resting HR count the nights that were usual or better, and the two ends of the range stand in gray on the graphs. One night on the worse side is marked, and two or more in a row are filled in. A night is saved under the morning it ended, and in words it belongs to the evening it started.
 - Today, Weight and Food say if the goal is on track with one calculation, `standing` in `logic.js`: the date the goal is reached at the pace of the last four weeks, against the goal date. Without enough weigh-ins it is left out. A weigh-in older than 7 days is shown with its date, not as today's weight.
-- A change from last week or last month only shows when both sides have enough days.
+- A change from last week or last month only shows when both sides have enough days. On Month, a change under a quarter of the usual spread reads as the same.
 
 ## Saved meals
 
@@ -106,32 +109,73 @@ Both plans start after a week with at least 4 logged days, are checked every Mon
 
 "Fast enough" when losing never means more than 0.5 kg a week, whatever the goal date asks for. The form also refuses a goal weight under the healthy range (BMI 18.5) for the height in Settings. That is all height is used for, so Settings only asks for it while losing.
 
+Settings shows how much a week the goal needs from the weight now. A goal that needs more than `fastest` in `app.js` isn’t saved, and the form offers the nearest date that works: 0.75 kg a week when gaining, and when losing the same limit as the weekly check, 1% of body weight and at most 0.9 kg (`maxPace` in `logic.js`).
+
 `meets` in `logic.js` decides whether a day was good. Every page and chart asks it through `M.met` or `M.hit`, so use those and never compare calories with the goal by hand.
 
 The protein goal works the same way: it is saved with the week it starts (`protein` in `config/main`), so earlier weeks keep theirs. Ask `M.protein(day)` for it.
 
 ## Kinds of food
 
-Claude names one of four kinds with each estimate: meal, snack, sweet, or shake and bar (`kd` on the entry). The Food page shows how the calories split between them. It counts calories, not servings, so a black coffee changes nothing. A kind changed by hand is kept by food name in `config/kinds` and wins over the estimate. Foods without a kind are sorted by name in one request.
+Claude names one of four kinds with each estimate: meal, snack, sweet, or shake and bar (`kd` on the entry). The Food page shows how the calories split between them. It counts calories, not servings, so a black coffee changes nothing. A sweet is a dessert or something with added sugar, so fruit, dried fruit and nuts are snacks. The kind says what a food is, not whether it is healthy.
+
+Every food on that page can be moved to another kind. The list includes today’s foods, while the averages wait until the day is over. A kind changed by hand is kept by food name in `config/kinds` (with `h`), wins over the estimate, and goes to Claude as an example for similar foods. Foods without a kind are sorted by name in one request.
+
+## Unanswered training days
+
+The Training page asks about the days of the open month only, one card at a time. `firstDay` in `logic.js` finds the day someone began: one or two entries on an old date, with more than two weeks of nothing after them, are kept but don’t count. Otherwise one late entry would make every day since look forgotten.
 
 ## The recaps
 
 `recap.js` works out both recaps from the log, with no request to Claude. The same log always gives the same recap, and a late entry changes it.
 
-Both cover three topics in a fixed order: food (calories and protein together), training, then sleep and recovery. Within a topic, the clearest difference between two groups of days is shown, such as nights of 7 hours or more against nights under 7. For food while gaining, days that ended one snack under the goal come first, with a snack from the log that would have closed the gap. If a topic has nothing clear to say, a backup takes its place. If nothing holds up, less is shown. A comparison shows that two things happened together, not that one caused the other.
+Both answer one question, whether the plan was followed, in a fixed order: weight, training, then food (calories and protein together). How the body responded is left to the insights on the sleep pages. Within food, the clearest difference between two groups of days is shown, such as days that reached the goals and days that didn’t. Days are never grouped by how much was eaten, because the days with the most calories had more food by definition. For food while gaining, days that ended one snack under the goal come first, with a snack from the log that would have closed the gap. Two numbers are written side by side, without bars. If nothing holds up, less is shown. A comparison shows that two things happened together, not that one caused the other.
 
-- **Week:** opened from the button beside the arrows on Week. Each insight has a headline, its numbers and, where it fits, one thing to try.
-- **Month:** opened from the button beside the arrows on Month, once the month is over and has at least 7 logged days. It sets weight against the plan, checks the training goal week by week, and ends with one thing for the next month.
+- **Week:** opened from the button beside the arrows on Week. Each card has a headline, its numbers and, where it fits, one short line under it. One card at most has something to try. The last card shows how the week went on the one thing the monthly recap picked. It is left out when that was training, which has its own card.
+- **Month:** opened from the button beside the arrows on Month, once the month is over and has at least 7 logged days. It sets weight and calories against the plan, checks the training goal week by week, and then picks one thing for the next month. What the food shows and the best week come last.
 
-A week counts towards the month that holds most of its days, and one that runs into the next month joins once it is over. A week of only planned rest is shown but not counted. Training days without an answer are never called missed. A month needs weigh-ins on at least six days, two weeks or more from first to last, before it says whether the plan is working.
+Weeks are cut at the ends of the month, so every day is in one row, in its own month. Training counts every session of the month against four weeks of the goal, such as 12 for 3 a week. Every month has each weekday at least four times, so any choice of training days can reach it. A part of a week at the edge counts only its own days: it has a tick when those days reached the goal, and otherwise shows how many sessions it had. A week of only planned rest is shown but not counted. Training days without an answer are never called missed. A month needs weigh-ins on at least six days, two weeks or more from first to last, before it says whether the plan is working.
 
 Claude is asked for one thing after a week: three foods for the Suggestion card on Today. Their calories and protein are Claude's estimates.
 
 ## The Month page
 
-Every measure for one month. Each has its own kind of chart, so they are easy to tell apart. The change in weight is the average of the first three weigh-ins against the last three, and shows after weigh-ins on six days. Sleep and recovery shows only when it is turned on. **Monthly insights** on that card opens what the month's nights went with.
+Every measure for one month. Each has its own kind of chart, so they are easy to tell apart. The change in weight is the average of the first three weigh-ins against the last three, and shows after weigh-ins on six days. With a weight goal, it is shown against the change planned for the month. Sleep and recovery shows only when it is turned on. **Monthly insights** on that card compares the month with the six before it, and leads on to **Your patterns**.
 
 <img src="images/month.jpg" alt="The full Month page: food, weight, protein, training, sleep, recovery, HRV and resting heart rate">
+
+## On your computer and phone
+
+The installed app, the phone and the private link all open the same artifact, so they show the same log.
+
+### Install it on a computer
+
+It needs the Claude desktop app, up to date and signed in to the account that holds the artifact.
+
+1. Open BaseLine in the main window of the Claude desktop app.
+2. Open the menu at its title, or right-click it, and choose **Install as app**. It may be under **Details**.
+3. Choose **Install**. BaseLine then opens in its own window.
+
+| Computer | Where the app is | Keep it close |
+| --- | --- | --- |
+| Mac | Applications, in the Claude Apps folder | Right-click its icon in the Dock, then Options, Keep in Dock |
+| Windows | The Start menu, in the Claude Apps folder | Pin it to the taskbar |
+| Linux | With your other apps. This differs by system | Add it to your favorites or panel |
+
+- **No Install as app?** Update Claude first: **Check for Updates** is in the Claude menu on a Mac and in the Help menu on Windows. In a Team or Enterprise account, an admin may have to turn it on.
+- **Still not there?** Bookmark the private link in the browser. Everything works there except syncing a device.
+- **Access:** the standard app asks for none. Only a device that syncs needs it, and only on a Mac.
+
+### Open it on a phone
+
+Claude can’t install apps on a phone, so this is a shortcut to the private link.
+
+1. Send the private link to yourself and open it in the phone’s browser.
+2. Sign in to the same Claude account.
+3. **iPhone:** in Safari, Share, then Add to Home Screen. **Android:** in Chrome, the menu, then Add to home screen.
+4. Open it from the home screen, add a food and wait for its calories. Allow Claude if it asks.
+
+Use the browser and not the Claude app, where asking Claude from inside an artifact may not work yet.
 
 ## Adding a sleep source
 
@@ -218,6 +262,6 @@ For a new version, change `VERSION` in `charts.js` and add an entry to `REL` in 
 
 ## Security
 
-- The standard app runs nothing on the computer and asks for no access to it.
+- The standard app runs nothing on the computer and asks for no access to it. Its `desktop` capability only lets it be installed as an app.
 - What is typed, saved or received is escaped before it is shown. A second filter then removes any element or attribute that could run code or load something. The app has one link, to the update page, and its address is fixed in the code.
 - An add-on for a device may need more access. The one included explains what it uses in [its own notes](../src/app/addons/whoop/README.md).

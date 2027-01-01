@@ -34,7 +34,7 @@ It puts food, training and weight side by side, so it's clear whether the daily 
 
 1. **Log the day.** Describe a meal in plain words, answer one training question, and weigh in a few times a week. Sleep is optional: type it in, or connect a watch, ring or band.
 2. **See it next to your goal.** Choose lose or gain. The calorie goal then moves in small steps, based on your own weeks.
-3. **Look back.** Week and Month show what changed. The recap shows what stood out, and what to try next.
+3. **Look back.** The recap shows whether the week or month went to plan, and what to try next. Monthly insights show what was different in your sleep and recovery, and which patterns keep coming back.
 
 <img src="docs/images/divider.svg" width="100%" alt="">
 
@@ -44,10 +44,10 @@ It puts food, training and weight side by side, so it's clear whether the daily 
 
 <picture>
 <source media="(max-width: 600px)" srcset="docs/images/recap-phone.png">
-<img src="docs/images/recap.png" width="600" alt="The recap for 7 to 13 December. Food: one snack short of the goal on 3 days, 2,210 against 2,400 calories. Training: goal met, with 3 sessions. Sleep and recovery: 81% recovery after 7 hours of sleep or more, 57% after less.">
+<img src="docs/images/recap.png" width="600" alt="The recap for 7 to 13 December. Weight: up 0.5 kg, to 65.7 from 65.2. Training: goal met, with 3 sessions. Food: one snack short of the goal on 3 days, 2,210 against 2,400 calories. Your one thing for December, have a filling snack every day: 5 of 7 days.">
 </picture>
 
-<sub>One card for each topic, with something to try where it helps.</sub>
+<sub>Weight, training and food, then the one thing picked for the month.</sub>
 
 </div>
 
@@ -65,7 +65,7 @@ It puts food, training and weight side by side, so it's clear whether the daily 
 
 ### Get your own
 
-You need a paid Claude plan and Claude Code. [Follow the three steps](https://nishkarsh-shah.github.io/baseline/?own). Your copy is private to your Claude account.
+You need a paid Claude plan and Claude Code. [Follow the three steps](https://nishkarsh-shah.github.io/baseline/?own). Your copy is private to your Claude account. The setup also installs it as an app on your computer (Mac, Windows or Linux) and puts the same log on your phone.
 
 Already have one? Press **Check for updates** in Settings, or use the [update page](https://nishkarsh-shah.github.io/baseline/update.html).
 
